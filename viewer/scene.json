@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "wisheda-3d-board",
+  "generatedAt": "2026-12-08T06:04:25.452Z",
+  "source": {
+    "project": "WishEDA Smoke 20261208",
+    "pcb": {
+      "name": "PCB1",
+      "uuid": null
+    },
+    "sessionId": null,
+    "exporter": "嘉立创EDA pcb_ManufactureData.get3DFile(obj)"
+  },
+  "copperLayers": 2,
+  "files": {
+    "zip": "board.zip",
+    "obj": "wisheda-board.obj",
+    "mtl": "wisheda-board.mtl"
+  },
+  "evidence": {
+    "zipSha256": "9394f64b9e80974fbd1c85946ef32482563e200d6e9e7fed84431eabcf8ebc53",
+    "objSha256": "afa572d0ff0df7b72d4603601ae855eebaa759c6de7b7dcb6ba34da8ecdd7ccf",
+    "mtlSha256": "bc91ee13c2d1ba6c6c83cb04b0238d256f274db804308f064beea098518b4f4f",
+    "zipBytes": 30864,
+    "objBytes": 90589
+  },
+  "stats": {
+    "vertices": 421,
+    "faces": 727,
+    "normals": 773,
+    "objects": [],
+    "materials": [
+      "mtl1",
+      "mtl2",
+      "mtl3",
+      "mtl4",
+      "mtl5"
+    ],
+    "materialFaces": {
+      "mtl1": 233,
+      "mtl2": 236,
+      "mtl3": 163,
+      "mtl4": 83,
+      "mtl5": 12
+    },
+    "bounds": {
+      "min": [
+        0.0127,
+        -40.6274,
+        -1.7
+      ],
+      "max": [
+        60.9474,
+        -0.0127,
+        0.5
+      ],
+      "size": [
+        60.9347,
+        40.6147,
+        2.2
+      ]
+    }
+  },
+  "note": "OBJ 由真实 EDA 3D 导出；当前 V0 只读，修改工程请走 ECO/Agent。",
+  "models": [
+    {
+      "name": "PCB",
+      "role": "board",
+      "obj": "wisheda-board.obj",
+      "mtl": "wisheda-board.mtl"
+    },
+    {
+      "name": "外壳",
+      "role": "enclosure",
+      "obj": "enclosure.obj",
+      "mtl": "enclosure.mtl"
+    }
+  ],
+  "modelPlan": {
+    "file": "model-plan.json",
+    "wish": "做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，前面开5个3mm散热孔，开个USB口",
+    "summary": "外壳 66.93 × 46.61 × 18.00 mm；壁厚 2，间隙 1，支撑柱 4 个，散热孔 5 个，带接口口。",
+    "stats": {
+      "volumeMm3": 13189.99,
+      "surfaceAreaMm2": 13886.94,
+      "triangles": 2180,
+      "vertices": 1082,
+      "genus": 5,
+      "bounds": {
+        "min": [
+          -2.9873,
+          -43.6274,
+          -4.7
+        ],
+        "max": [
+          63.9474,
+          2.9873,
+          13.3
+        ],
+        "size": [
+          66.9347,
+          46.6147,
+          18
+        ]
+      }
+    }
+  }
+}

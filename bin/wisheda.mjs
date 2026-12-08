@@ -9,6 +9,10 @@ import { LcedaCli } from '../src/lceda/cli.mjs';
 import { runDrc, summarizeDrc } from '../src/lceda/drc.mjs';
 import { runEco } from '../src/lceda/eco.mjs';
 import { checkHandoff, renderHandoff } from '../src/handoff/check.mjs';
+import { export3d } from '../src/lceda/export3d.mjs';
+import { unpack3dZip, summarizeObj, makeScene, writeSceneJson, sha256File } from '../src/viewer/obj.mjs';
+import { startViewer } from '../src/viewer/server.mjs';
+import { applyWish } from '../src/cad/apply.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
@@ -39,6 +43,9 @@ function printHelp() {
   wisheda drc <工程目录> [--out reports/board-drc.json] [--json]
   wisheda eco <工程目录> --ref C1 --value 2nF --allow-write [--json]
   wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]
+  wisheda 3d <工程目录> [--out viewer] [--session <id>] [--from-zip viewer/board.zip] [--project <名称>] [--pcb <名称>] [--layers <n>] [--json]
+  wisheda model "<许愿>" [--scene viewer/scene.json] [--out viewer] [--json]
+  wisheda viewer [--dir viewer] [--port 4173]
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
   wisheda ask "<愿望>" --project <工程目录> [--allow-write]
@@ -131,6 +138,149 @@ async function audit() {
     for (const f of findings.slice(0, 20)) console.log(`- [${f.severity}] ${f.id} ${f.title}`);
     if (findings.length > 20) console.log(`- ... 还有 ${findings.length - 20} 条，见报告`);
   }
+}
+
+async function threeD() {
+  const projectPath = positional()[0];
+  const fromZip = valueOf('--from-zip');
+  if (!projectPath && !fromZip) {
+    console.error('用法：wisheda 3d <工程目录> [--out viewer] [--session <id>] [--from-zip viewer/board.zip] [--project <名称>] [--pcb <名称>] [--layers <n>] [--json]');
+    process.exitCode = 1;
+    return;
+  }
+  const format = (valueOf('--format') || 'obj').toLowerCase();
+  if (format !== 'obj') {
+    console.error('V0 只支持 OBJ：STEP 需要 CAD 内核，当前查看器不加载 STEP。');
+    process.exitCode = 2;
+    return;
+  }
+  const outDir = path.resolve(valueOf('--out') || 'viewer');
+  const zipPath = fromZip ? path.resolve(fromZip) : path.join(outDir, 'board.zip');
+  const projectLabel = valueOf('--project') || (projectPath ? path.basename(path.resolve(projectPath)) : path.basename(zipPath, path.extname(zipPath)));
+  const pcbLabel = valueOf('--pcb') || null;
+  const layerLabel = valueOf('--layers');
+  let r;
+  if (fromZip) {
+    if (!fs.existsSync(zipPath)) {
+      console.error(`找不到 ZIP：${zipPath}`);
+      process.exitCode = 2;
+      return;
+    }
+    r = {
+      ok: true,
+      stage: 'from-zip',
+      zipFile: zipPath,
+      pcb: pcbLabel ? { name: pcbLabel, uuid: null } : null,
+      copperLayers: layerLabel != null ? Number(layerLabel) : null,
+      sessionId: null
+    };
+  } else {
+    const c = config();
+    r = await export3d(projectPath, {
+      bin: c.lcedaBin,
+      zipFile: zipPath,
+      format,
+      session: valueOf('--session') || null,
+      timeoutMs: Number(valueOf('--timeout') || 300000)
+    });
+    if (!r.ok) {
+      console.error(`3D 导出失败：${r.stage} ${r.error?.message || ''}`);
+      process.exitCode = 2;
+      return;
+    }
+  }
+  let unpacked;
+  let summary;
+  try {
+    unpacked = unpack3dZip(zipPath, outDir);
+    summary = summarizeObj(unpacked.objText);
+  } catch (e) {
+    console.error('3D 解包失败：' + (e?.message || e));
+    process.exitCode = 2;
+    return;
+  }
+  const scene = makeScene({
+    projectName: projectLabel,
+    pcb: r.pcb,
+    copperLayers: r.copperLayers,
+    objFile: unpacked.objPath,
+    mtlFile: unpacked.mtlPath,
+    zipFile: zipPath,
+    evidence: {
+      zipSha256: sha256File(zipPath),
+      objSha256: sha256File(unpacked.objPath),
+      mtlSha256: unpacked.mtlPath ? sha256File(unpacked.mtlPath) : null,
+      zipBytes: fs.statSync(zipPath).size,
+      objBytes: fs.statSync(unpacked.objPath).size
+    },
+    summary,
+    sessionId: r.sessionId
+  });
+  const scenePath = writeSceneJson(path.join(outDir, 'scene.json'), scene);
+  const ok = summary.vertices > 0;
+  if (has('--json')) {
+    console.log(JSON.stringify({ ok, stage: 'done', zip: zipPath, obj: unpacked.objPath, mtl: unpacked.mtlPath, scene: scenePath, pcb: r.pcb, copperLayers: r.copperLayers, stats: summary }, null, 2));
+  } else {
+    console.log(`工程：${projectPath ? path.basename(path.resolve(projectPath)) : path.basename(zipPath)}`);
+    console.log(`PCB：${r.pcb?.name || '-'}；铜层：${r.copperLayers ?? '-'}`);
+    console.log(`3D：顶点 ${summary.vertices} / 面 ${summary.faces} / 材质 ${summary.materials.length}`);
+    if (summary.bounds) console.log(`包围盒：${summary.bounds.size.join(' × ')}（OBJ 单位）`);
+    console.log(`OBJ：${unpacked.objPath}`);
+    console.log(`场景：${scenePath}`);
+    if (!ok) console.log('警告：OBJ 没有顶点。先在 EDA 里画板框 / 放器件，再重跑 3d。');
+  }
+  process.exitCode = ok ? 0 : 6;
+}
+
+async function model() {
+  const wish = positional()[0];
+  if (!wish) {
+    console.error('用法：wisheda model "<许愿>" [--scene viewer/scene.json] [--out viewer] [--json]');
+    process.exitCode = 1;
+    return;
+  }
+  const scenePath = path.resolve(valueOf('--scene') || 'viewer/scene.json');
+  const outDir = path.resolve(valueOf('--out') || 'viewer');
+  const r = await applyWish({ wish, scenePath, outDir });
+  if (!r.ok) {
+    console.error(r.error?.message || '建模失败');
+    process.exitCode = r.error?.code === 'KERNEL_FAILED' ? 3 : 2;
+    return;
+  }
+  if (has('--json')) {
+    console.log(JSON.stringify(r, null, 2));
+  } else {
+    console.log(r.summary);
+    console.log(`几何：${r.stats.vertices} 顶点 / ${r.stats.triangles} 三角形 / 体积 ${r.stats.volumeMm3} mm³`);
+    console.log(`包围盒：${r.stats.bounds.size.join(' × ')} mm`);
+    console.log(`OBJ：${r.files.objPath}`);
+    console.log(`计划：${r.plan}`);
+    console.log(`场景：${r.scene}`);
+    for (const w of r.warnings) console.log('注意：' + w);
+  }
+  process.exitCode = r.stats.triangles > 0 ? 0 : 6;
+}
+
+async function viewer() {
+  const root = path.resolve(valueOf('--dir') || 'viewer');
+  const port = Number(valueOf('--port') || 4173);
+  if (!fs.existsSync(path.join(root, 'scene.json'))) {
+    console.error('没有 scene.json：先运行 wisheda 3d <工程目录>。');
+    process.exitCode = 2;
+    return;
+  }
+  const r = await startViewer({
+    rootDir: root,
+    port,
+    onModel: (wish) => applyWish({ wish, scenePath: path.join(root, 'scene.json'), outDir: root })
+  });
+  console.log(`WishEDA 3D 查看器：${r.url}`);
+  console.log('按 Ctrl+C 停止。');
+  if (has('--open')) {
+    const { spawn } = await import('node:child_process');
+    spawn('cmd', ['/c', 'start', '', r.url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  }
+  await new Promise(() => {});
 }
 
 async function mcpTools() {
@@ -337,6 +487,9 @@ async function main() {
   if (cmd === 'drc') return drc();
   if (cmd === 'eco') return eco();
   if (cmd === 'handoff') return handoff();
+  if (cmd === '3d') return threeD();
+  if (cmd === 'model') return model();
+  if (cmd === 'viewer') return viewer();
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();
   if (cmd === 'ask') return ask();

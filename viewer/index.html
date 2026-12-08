@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WishEDA 3D · 板级透视</title>
+<style>
+  :root{
+    --bg:#0a0f13; --panel:#101920; --panel2:#0d151b; --line:#22313a;
+    --text:#dce8ee; --muted:#7e95a3; --dim:#536975;
+    --accent:#55e0b0; --cyan:#62c9ff; --warm:#ffb45c; --danger:#ff6b6b;
+    --mono:"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  header{
+    position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;
+    height:58px;padding:0 18px;background:rgba(10,15,19,.94);
+    border-bottom:1px solid var(--line);backdrop-filter:blur(10px)
+  }
+  .logo{width:28px;height:28px;border:2px solid var(--accent);border-radius:8px;position:relative;flex:0 0 auto}
+  .logo:before,.logo:after{content:"";position:absolute;background:var(--accent);opacity:.8}
+  .logo:before{left:5px;right:5px;top:12px;height:2px}
+  .logo:after{top:5px;bottom:5px;left:12px;width:2px}
+  .brand{display:flex;flex-direction:column;line-height:1.1}
+  .brand b{font-size:14px;letter-spacing:.08em}
+  .brand span{font-size:10px;color:var(--muted);letter-spacing:.16em}
+  .badge{font-size:10px;padding:4px 8px;border:1px solid #2c5548;background:#10251f;color:var(--accent);border-radius:999px;letter-spacing:.05em}
+  .badge.readonly{border-color:#3b4a53;background:#151f26;color:var(--muted)}
+  .grow{flex:1}
+  .hint{font-size:11px;color:var(--dim);white-space:nowrap}
+  main{display:grid;grid-template-columns:342px minmax(0,1fr);height:calc(100vh - 58px)}
+  aside{border-right:1px solid var(--line);background:linear-gradient(180deg,#0e171d,#0b1116);overflow:auto;padding:14px}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px;margin-bottom:12px}
+  .card h2{font-size:11px;letter-spacing:.14em;color:var(--muted);font-weight:600;margin:0 0 10px}
+  .meta{display:grid;grid-template-columns:72px 1fr;gap:7px 10px;font-size:12px}
+  .meta dt{color:var(--dim)}
+  .meta dd{margin:0;color:var(--text);word-break:break-word}
+  .meta dd.mono{font-family:var(--mono);font-size:11px}
+  .dims{display:flex;gap:6px;margin-top:10px}
+  .dim{flex:1;border:1px solid #263841;background:#0b1318;border-radius:7px;padding:7px 8px}
+  .dim span{display:block;font-size:9px;color:var(--dim);letter-spacing:.1em}
+  .dim b{display:block;margin-top:3px;font-family:var(--mono);font-size:12px;color:var(--cyan);font-weight:500}
+  .control{margin:11px 0}
+  .control label{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-bottom:6px}
+  .control label output{font-family:var(--mono);color:var(--text);font-size:11px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:4px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row.wide{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button,select{
+    font:inherit;font-size:11px;color:var(--text);background:#132029;border:1px solid #2a3d47;
+    border-radius:7px;padding:7px 10px;cursor:pointer;outline:none
+  }
+  button:hover,select:hover{border-color:#3c5a67;background:#162832}
+  button.primary{border-color:#2e6b58;background:#123027;color:var(--accent)}
+  button.ghost{background:transparent}
+  button:active{transform:translateY(1px)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none}
+  .switch input{accent-color:var(--accent);width:14px;height:14px}
+  .cmd-log{height:132px;overflow:auto;border:1px solid #1e2d35;background:#0a1115;border-radius:7px;padding:8px;font-size:11px;line-height:1.55}
+  .msg{margin:0 0 6px;color:var(--muted)}
+  .msg b{color:var(--cyan);font-weight:500}
+  .msg.agent b{color:var(--accent)}
+  .msg.warn{color:var(--warm)}
+  .cmd-form{display:flex;gap:7px;margin-top:8px}
+  .cmd-form input{
+    flex:1;min-width:0;font:inherit;font-size:11px;color:var(--text);background:#0a1115;
+    border:1px solid #2a3d47;border-radius:7px;padding:8px 9px;outline:none
+  }
+  .cmd-form input:focus{border-color:#3f7d6a}
+  .cmd-form button{padding:8px 11px}
+  .examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:10px;color:var(--muted);border:1px solid #22343d;background:#0d171d;border-radius:999px;padding:4px 8px;cursor:pointer}
+  .chip:hover{color:var(--accent);border-color:#356351}
+  .stage{position:relative;min-width:0;background:radial-gradient(circle at 50% 42%,#12212a 0,#0a0f13 62%)}
+  #canvas{position:absolute;inset:0}
+  #canvas canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;left:16px;top:14px;z-index:3;pointer-events:none}
+  .hud .line{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .hud b{font-size:12px;font-weight:600;letter-spacing:.04em}
+  .hud span{font-size:10px;color:var(--muted)}
+  .hud .mode{font-family:var(--mono);font-size:10px;color:var(--cyan);background:#0c1a20;border:1px solid #203b47;border-radius:5px;padding:3px 6px}
+  .legend{position:absolute;right:16px;bottom:14px;z-index:3;display:flex;gap:12px;font-size:10px;color:var(--muted);background:rgba(8,14,18,.72);border:1px solid #1d2c34;border-radius:8px;padding:7px 10px;backdrop-filter:blur(6px)}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:1px}
+  .loading{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(8,12,15,.74);backdrop-filter:blur(3px);font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
+  .loading .box{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:18px 22px;max-width:360px}
+  .loading b{display:block;color:var(--text);font-size:13px;margin-bottom:6px}
+  .spin{width:14px;height:14px;border:2px solid #2a3d47;border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:7px;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;grid-template-rows:minmax(260px,42vh) 1fr;height:auto;min-height:calc(100vh - 58px)}
+    aside{order:2;border-right:0;border-top:1px solid var(--line);max-height:none}
+    .stage{order:1;min-height:42vh}
+    header .hint{display:none}
+    body{overflow:auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <div class="brand"><b>WishEDA 3D</b><span>BOARD INSPECTION</span></div>
+  <span class="badge">真实 EDA 导出</span>
+  <span class="badge readonly">只读 V0</span>
+  <div class="grow"></div>
+  <div class="hint">OBJ + MTL · 本地加载 · 不修改工程</div>
+</header>
+
+<main>
+  <aside>
+    <section class="card">
+      <h2>场景 / SCENE</h2>
+      <dl class="meta">
+        <dt>工程</dt><dd id="metaProject">读取中…</dd>
+        <dt>PCB</dt><dd id="metaPcb">-</dd>
+        <dt>铜层</dt><dd id="metaLayers">-</dd>
+        <dt>顶点/面</dt><dd id="metaStats">-</dd>
+      </dl>
+      <div class="dims">
+        <div class="dim"><span>X / mm</span><b id="dimX">-</b></div>
+        <div class="dim"><span>Y / mm</span><b id="dimY">-</b></div>
+        <div class="dim"><span>Z / mm</span><b id="dimZ">-</b></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>视图 / VIEW</h2>
+      <div class="control">
+        <label for="xray">X-Ray 透明度 <output id="xrayOut">0%</output></label>
+        <input id="xray" type="range" min="0" max="100" value="0" step="1">
+      </div>
+      <div class="control">
+        <label class="switch"><input id="sectionOn" type="checkbox"> 剖视 Section View</label>
+        <div class="row" style="margin-top:8px">
+          <select id="axis" aria-label="剖切轴">
+            <option value="X">X 轴</option>
+            <option value="Y" selected>Y 轴</option>
+            <option value="Z">Z 轴</option>
+          </select>
+          <span style="font-size:10px;color:var(--dim)">位置</span>
+          <input id="sectionOffset" type="range" min="-100" max="100" value="0" step="1" style="flex:1">
+          <output id="sectionOut" style="font-family:var(--mono);font-size:10px;color:var(--muted)">0%</output>
+        </div>
+      </div>
+      <div class="control">
+        <label for="explode">爆炸 / 分层 <output id="explodeOut">0%</output></label>
+        <input id="explode" type="range" min="0" max="100" value="0" step="1">
+      </div>
+      <div class="row wide">
+        <button class="primary" id="btnReset">复位</button>
+        <button id="btnRotate">自动旋转</button>
+        <button class="ghost" id="btnFit">适应窗口</button>
+        <button class="ghost" id="btnTop">俯视</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>许愿式指令 / COMMAND</h2>
+      <div class="cmd-log" id="cmdLog" aria-live="polite">
+        <p class="msg agent"><b>WishEDA</b>：视图指令：“透明 40”“剖 Y”“看内部”“爆炸 50”。建模指令：“做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，开5个3mm散热孔”。</p>
+      </div>
+      <form class="cmd-form" id="cmdForm">
+        <input id="cmdInput" autocomplete="off" placeholder="说一句，例如：剖开看内部">
+        <button class="primary" type="submit">发送</button>
+      </form>
+      <div class="examples">
+        <span class="chip" data-cmd="透明 40">透明 40</span>
+        <span class="chip" data-cmd="剖 Y">剖 Y</span>
+        <span class="chip" data-cmd="看内部">看内部</span>
+        <span class="chip" data-cmd="爆炸 60">爆炸 60</span>
+        <span class="chip" data-cmd="复位">复位</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>证据 / EVIDENCE</h2>
+      <dl class="meta">
+        <dt>来源</dt><dd>嘉立创EDA<br><span class="mono" style="font-size:10px;color:var(--dim)">pcb_ManufactureData.get3DFile</span></dd>
+        <dt>文件</dt><dd class="mono" id="metaFiles">-</dd>
+        <dt>ZIP</dt><dd class="mono" id="metaZip">-</dd>
+        <dt>校验</dt><dd class="mono" id="metaHash" style="font-size:10px;word-break:break-all">-</dd>
+        <dt>材质组</dt><dd class="mono" id="metaMaterials">-</dd>
+        <dt>说明</dt><dd style="color:var(--muted);font-size:11px;line-height:1.5">OBJ 由真实工程导出；当前为只读查看，不写回 EDA。修改工程仍走 ECO/Agent。</dd>
+      </dl>
+    </section>
+  </aside>
+
+  <section class="stage" aria-label="3D 视图">
+    <div id="canvas"></div>
+    <div class="hud">
+      <div class="line"><span class="dot"></span><b>PCB 3D</b><span id="hudMode" class="mode">实体</span></div>
+      <span id="hudSub">旋转：拖拽 · 缩放：滚轮 · 平移：右键</span>
+    </div>
+    <div class="legend">
+      <span><i style="background:#55e0b0"></i>板 / 器件</span>
+      <span><i style="background:#62c9ff"></i>剖切面</span>
+      <span><i style="background:#ffb45c"></i>只读</span>
+    </div>
+    <div class="loading" id="loading">
+      <div class="box"><b><span class="spin"></span>正在加载 3D 场景</b><span id="loadingText">读取 scene.json / OBJ / MTL…</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  window.__wishedaError = function (msg) {
+    const el = document.getElementById('bootError');
+    if (!el) return;
+    el.style.display = 'block';
+    el.textContent = '启动错误：' + (msg && msg.message ? msg.message : String(msg || 'unknown'));
+  };
+  window.addEventListener('error', function (e) {
+    window.__wishedaError(e.message || e.error || 'script load error');
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__wishedaError(e.reason || 'unhandled rejection');
+  });
+</script>
+<div id="bootError" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:99;padding:10px 12px;border:1px solid #6b3434;background:#2a1414;color:#ff9d9d;border-radius:8px;font:12px/1.5 Consolas,monospace"></div>
+<script type="importmap">
+{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+
+const $ = (s) => document.querySelector(s);
+const state = {
+  xray: 0,
+  section: false,
+  axis: 'Y',
+  offset: 0,
+  explode: 0,
+  parts: [],
+  size: new THREE.Vector3(60, 40, 2),
+  center: new THREE.Vector3(),
+  plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+};
+
+const stage = $('#canvas');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0f13);
+scene.fog = new THREE.Fog(0x0a0f13, 180, 420);
+
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 4000);
+camera.up.set(0, 0, 1);
+camera.position.set(78, -96, 74);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.localClippingEnabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.autoRotateSpeed = 0.8;
+controls.maxDistance = 1200;
+controls.minDistance = 4;
+
+scene.add(new THREE.HemisphereLight(0xc8ecff, 0x15222a, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(70, -50, 120);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x62c9ff, 0.55);
+fill.position.set(-90, 60, 40);
+scene.add(fill);
+
+const grid = new THREE.GridHelper(240, 24, 0x2b4652, 0x18262d);
+grid.rotation.x = Math.PI / 2;
+grid.position.z = -1.8;
+grid.material.transparent = true;
+grid.material.opacity = 0.45;
+scene.add(grid);
+
+const axes = new THREE.AxesHelper(18);
+axes.position.set(-30, -24, 0);
+scene.add(axes);
+
+function resize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (!w || !h) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+new ResizeObserver(resize).observe(stage);
+
+function fmt(n, d = 2) {
+  return Number.isFinite(Number(n)) ? Number(n).toFixed(d).replace(/\.00$/, '') : '-';
+}
+
+function setHudMode() {
+  const bits = [];
+  if (state.xray > 0) bits.push(`X-Ray ${state.xray}%`);
+  if (state.section) bits.push(`剖视 ${state.axis} ${state.offset}%`);
+  if (state.explode > 0) bits.push(`爆炸 ${state.explode}%`);
+  $('#hudMode').textContent = bits.length ? bits.join(' · ') : '实体';
+}
+
+function materialList(mesh) {
+  return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+}
+
+function applyMaterials() {
+  const opacity = 1 - (state.xray / 100) * 0.92;
+  for (const mesh of state.parts) {
+    for (const m of materialList(mesh)) {
+      if (!m) continue;
+      if (!m.userData._wisheda) {
+        m.userData._wisheda = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side };
+      }
+      const orig = m.userData._wisheda;
+      m.transparent = opacity < 0.999;
+      const factor = mesh.userData._role === 'enclosure' ? 0.55 : 1;
+      m.opacity = opacity < 0.999 ? Math.max(0.08, opacity * factor) : orig.opacity;
+      m.depthWrite = opacity >= 0.999;
+      m.side = state.section ? THREE.DoubleSide : orig.side;
+      m.clippingPlanes = state.section ? [state.plane] : null;
+      m.clipIntersection = false;
+      m.needsUpdate = true;
+    }
+  }
+}
+
+function updatePlane() {
+  const axis = state.axis;
+  const idx = axis === 'X' ? 0 : axis === 'Y' ? 1 : 2;
+  const normal = new THREE.Vector3(0, 0, 0);
+  normal.setComponent(idx, 1);
+  const half = (state.size.getComponent(idx) || 20) * 0.62;
+  const point = state.center.clone().add(normal.clone().multiplyScalar((state.offset / 100) * half));
+  state.plane.setFromNormalAndCoplanarPoint(normal, point);
+  applyMaterials();
+  setHudMode();
+}
+
+function setXray(v) {
+  state.xray = Math.max(0, Math.min(100, Number(v) || 0));
+  $('#xray').value = state.xray;
+  $('#xrayOut').textContent = `${state.xray}%`;
+  applyMaterials();
+  setHudMode();
+}
+
+function setSection(on, axis = state.axis, offset = state.offset) {
+  state.section = !!on;
+  state.axis = axis;
+  state.offset = Math.max(-100, Math.min(100, Number(offset) || 0));
+  $('#sectionOn').checked = state.section;
+  $('#axis').value = state.axis;
+  $('#sectionOffset').value = state.offset;
+  $('#sectionOut').textContent = `${state.offset}%`;
+  updatePlane();
+}
+
+function setExplode(v) {
+  state.explode = Math.max(0, Math.min(100, Number(v) || 0));
+  $('#explode').value = state.explode;
+  $('#explodeOut').textContent = `${state.explode}%`;
+  const gap = (state.size.z || 2) * 1.2 * (state.explode / 100);
+  state.parts.forEach((mesh) => {
+    const base = mesh.userData._baseZ ?? 0;
+    const role = mesh.userData._role;
+    const lift = role === 'enclosure' ? 1 : role === 'board' ? 0 : 0.35;
+    mesh.position.z = base + gap * lift;
+  });
+  setHudMode();
+}
+
+function fitCamera() {
+  const d = Math.max(state.size.x, state.size.y, state.size.z * 8, 40);
+  camera.position.set(d * 1.15, -d * 1.35, d * 1.05);
+  controls.target.set(0, 0, state.size.z * 0.35);
+  controls.update();
+}
+
+function resetAll() {
+  setXray(0);
+  setSection(false, state.axis, 0);
+  setExplode(0);
+  controls.autoRotate = false;
+  $('#btnRotate').classList.remove('primary');
+  fitCamera();
+  setHudMode();
+}
+
+function addLog(role, text, cls = '') {
+  const p = document.createElement('p');
+  p.className = `msg ${cls}`;
+  p.innerHTML = `<b>${role}</b>：${escapeHtml(text)}`;
+  const log = $('#cmdLog');
+  log.appendChild(p);
+  log.scrollTop = log.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function reply(text, cls = 'agent') {
+  addLog('WishEDA', text, cls);
+}
+
+function handleCommand(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return;
+  addLog('你', text);
+  if (/复位|重置|回到原点/.test(text)) {
+    resetAll();
+    reply('已复位：实体、无剖切、无爆炸。');
+    return;
+  }
+  if (/自动旋转|转起来/.test(text)) {
+    controls.autoRotate = !controls.autoRotate;
+    $('#btnRotate').classList.toggle('primary', controls.autoRotate);
+    reply(controls.autoRotate ? '已开启自动旋转。' : '已停止自动旋转。');
+    return;
+  }
+  const isModelWish = /(外壳|壁厚|壳厚|支撑柱|螺柱|散热孔|通风孔|抽壳|开孔|开个|接口口|加高|建模)/.test(text)
+    && !/(透明|透视|看内部|剖|切|爆炸|复位|重置|旋转|俯视|适应窗口)/.test(text);
+  if (isModelWish) {
+    reply('收到，正在按这句话改外壳；几何由 Manifold 内核执行，不是 LLM 直接吐网格。');
+    fetch('/api/model', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ wish: text })
+    }).then(async (r) => {
+      const data = await r.json();
+      if (!r.ok || !data.ok) throw new Error(data?.error?.message || `HTTP ${r.status}`);
+      addLog('WishEDA', data.summary || '模型已更新。');
+      addLog('WishEDA', `体积 ${data.stats?.volumeMm3} mm³ / ${data.stats?.triangles} 三角形；正在重载 3D…`);
+      setTimeout(() => location.reload(), 900);
+    }).catch((e) => reply('建模失败：' + (e?.message || e), 'warn'));
+    return;
+  }
+  if (/看内部|内部结构|透视|透明|x-?ray/i.test(text)) {
+    const m = text.match(/(\d{1,3})\s*%?/);
+    const v = m ? Number(m[1]) : 38;
+    setXray(v);
+    if (/看内部|内部结构/.test(text)) setSection(true, 'Y', Number.isFinite(Number(text.match(/-?\d+/)?.[0])) ? Number(text.match(/-?\d+/)[0]) : 0);
+    reply(`已设为 X-Ray ${state.xray}%${state.section ? '，并打开 Y 向剖视' : ''}。`);
+    return;
+  }
+  if (/实体|不透明|关透视/.test(text)) {
+    setXray(0);
+    setSection(false);
+    reply('已恢复实体显示，关闭剖视。');
+    return;
+  }
+  if (/剖|切|截面/.test(text)) {
+    const axis = /x\s*轴|沿\s*x|剖\s*x/i.test(text) ? 'X' : /z\s*轴|沿\s*z|剖\s*z/i.test(text) ? 'Z' : 'Y';
+    const m = text.match(/(-?\d{1,3})\s*%?/);
+    setSection(true, axis, m ? Number(m[1]) : 0);
+    reply(`已打开 ${state.axis} 向剖视，位置 ${state.offset}%。拖动“位置”可移动剖切面。`);
+    return;
+  }
+  if (/爆炸|展开|分层/.test(text)) {
+    const m = text.match(/(\d{1,3})\s*%?/);
+    setExplode(m ? Number(m[1]) : 55);
+    reply(`已设置爆炸/分层 ${state.explode}%。`);
+    return;
+  }
+  if (/俯视|顶视/.test(text)) {
+    camera.position.set(0, 0, Math.max(state.size.x, state.size.y) * 1.8);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    reply('已切到俯视。');
+    return;
+  }
+  reply('没听懂这句。视图：透明 / 剖开 / 看内部 / 爆炸 / 复位 / 俯视；建模：外壳 / 壁厚 / 支撑柱 / 散热孔 / 接口口。', 'warn');
+}
+
+// UI wiring
+$('#xray').addEventListener('input', (e) => setXray(e.target.value));
+$('#sectionOn').addEventListener('change', (e) => setSection(e.target.checked));
+$('#axis').addEventListener('change', (e) => setSection(true, e.target.value, state.offset));
+$('#sectionOffset').addEventListener('input', (e) => setSection(true, state.axis, e.target.value));
+$('#explode').addEventListener('input', (e) => setExplode(e.target.value));
+$('#btnReset').addEventListener('click', resetAll);
+$('#btnFit').addEventListener('click', () => { fitCamera(); reply('已适应窗口。'); });
+$('#btnTop').addEventListener('click', () => {
+  camera.position.set(0, 0, Math.max(state.size.x, state.size.y) * 1.8);
+  controls.target.set(0, 0, 0);
+  controls.update();
+  reply('已切到俯视。');
+});
+$('#btnRotate').addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  $('#btnRotate').classList.toggle('primary', controls.autoRotate);
+  reply(controls.autoRotate ? '已开启自动旋转。' : '已停止自动旋转。');
+});
+$('#cmdForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('#cmdInput');
+  handleCommand(input.value);
+  input.value = '';
+  input.focus();
+});
+document.querySelectorAll('.chip').forEach((chip) => chip.addEventListener('click', () => {
+  const input = $('#cmdInput');
+  input.value = chip.dataset.cmd || chip.textContent;
+  input.focus();
+}));
+
+function splitMaterialGroups(object) {
+  const meshes = [];
+  object.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  if (meshes.length !== 1) return meshes;
+  const mesh = meshes[0];
+  const groups = mesh.geometry?.groups || [];
+  if (!mesh.geometry || groups.length <= 1) return meshes;
+  const parent = mesh.parent;
+  const split = new THREE.Group();
+  split.name = 'wisheda-material-groups';
+  for (const g of groups) {
+    const geo = mesh.geometry.clone();
+    geo.setDrawRange(g.start, g.count);
+    const mat = Array.isArray(mesh.material) ? mesh.material[g.materialIndex] : mesh.material;
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(mesh.position);
+    m.rotation.copy(mesh.rotation);
+    m.scale.copy(mesh.scale);
+    split.add(m);
+  }
+  parent.add(split);
+  parent.remove(mesh);
+  return split.children;
+}
+
+async function load() {
+  try {
+    const meta = await fetch('/scene.json', { cache: 'no-store' }).then((r) => {
+      if (!r.ok) throw new Error(`scene.json ${r.status}`);
+      return r.json();
+    });
+    $('#metaProject').textContent = meta.source?.project || '-';
+    $('#metaPcb').textContent = meta.source?.pcb?.name || '-';
+    $('#metaLayers').textContent = meta.copperLayers != null ? `${meta.copperLayers} 层` : '-';
+    $('#metaStats').textContent = meta.stats ? `${meta.stats.vertices} / ${meta.stats.faces}` : '-';
+    $('#metaFiles').textContent = [meta.files?.obj, meta.files?.mtl].filter(Boolean).join(' + ') || '-';
+    $('#metaZip').textContent = meta.files?.zip ? `${meta.files.zip} · ${meta.evidence?.zipBytes ?? '?'} B` : '-';
+    $('#metaHash').textContent = meta.evidence?.objSha256 ? `OBJ ${meta.evidence.objSha256.slice(0, 20)}…` : '-';
+    $('#metaMaterials').textContent = meta.stats?.materials?.length ? `${meta.stats.materials.length} 组` : '-';
+    if (meta.stats?.bounds?.size) {
+      const [x, y, z] = meta.stats.bounds.size;
+      state.size.set(x, y, z);
+      $('#dimX').textContent = fmt(x);
+      $('#dimY').textContent = fmt(y);
+      $('#dimZ').textContent = fmt(z);
+    }
+
+    const specs = Array.isArray(meta.models) && meta.models.length
+      ? meta.models
+      : [{ name: 'PCB', role: 'board', obj: meta.files?.obj, mtl: meta.files?.mtl }];
+    const assembly = new THREE.Group();
+    const loaded = [];
+    for (const spec of specs) {
+      if (!spec?.obj) continue;
+      const mtlLoader = new MTLLoader();
+      mtlLoader.setPath('/');
+      let materials = null;
+      if (spec.mtl) {
+        try {
+          materials = await mtlLoader.loadAsync(spec.mtl);
+          materials.preload();
+        } catch (e) {
+          console.warn('MTL 加载失败，回退单色材质', spec.mtl, e);
+        }
+      }
+      const objLoader = new OBJLoader();
+      if (materials) objLoader.setMaterials(materials);
+      const obj = await objLoader.loadAsync('/' + spec.obj);
+      obj.userData._role = spec.role || 'board';
+      obj.userData._name = spec.name || spec.role || 'model';
+      obj.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = false;
+          o.receiveShadow = false;
+        }
+      });
+      assembly.add(obj);
+      loaded.push(obj);
+    }
+    const meshes = [];
+    for (const obj of loaded) {
+      const parts = splitMaterialGroups(obj);
+      for (const m of parts) {
+        m.userData._role = obj.userData._role;
+        m.userData._name = obj.userData._name;
+        meshes.push(m);
+      }
+    }
+    const box0 = new THREE.Box3().setFromObject(assembly);
+    const center0 = box0.getCenter(new THREE.Vector3());
+    assembly.position.sub(center0);
+    assembly.updateMatrixWorld(true);
+    const box1 = new THREE.Box3().setFromObject(assembly);
+    assembly.position.z -= box1.min.z;
+    assembly.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(assembly);
+    state.center.copy(box2.getCenter(new THREE.Vector3()));
+    state.size.set(box2.max.x - box2.min.x, box2.max.y - box2.min.y, box2.max.z - box2.min.z);
+
+    scene.add(assembly);
+    state.parts = meshes.length ? meshes : [];
+    state.parts.forEach((m, i) => {
+      m.userData._baseZ = m.position.z;
+      m.userData._order = i;
+      m.updateMatrixWorld(true);
+    });
+    // 若 split 后父级 obj 被移走，重新收集当前场景中的网格
+    if (!state.parts.length) {
+      assembly.traverse((o) => { if (o.isMesh) state.parts.push(o); });
+      state.parts.forEach((m, i) => { m.userData._baseZ = m.position.z; m.userData._order = i; });
+    }
+    $('#dimX').textContent = fmt(state.size.x);
+    $('#dimY').textContent = fmt(state.size.y);
+    $('#dimZ').textContent = fmt(state.size.z);
+    updatePlane();
+    fitCamera();
+    resize();
+    $('#loading').style.display = 'none';
+    reply(`已加载：${specs.length} 个模型 / ${state.parts.length} 个网格，板级包围盒 ${fmt(state.size.x)} × ${fmt(state.size.y)} × ${fmt(state.size.z)} mm。`);
+  } catch (e) {
+    console.error(e);
+    $('#loading').innerHTML = `<div class="box"><b>场景加载失败</b><span style="color:var(--danger)">${escapeHtml(e?.message || e)}</span><br><span style="color:var(--dim)">先运行 <code>wisheda 3d &lt;工程&gt;</code> 生成 scene.json / OBJ。</span></div>`;
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+resize();
+animate();
+load();
+</script>
+</body>
+</html>

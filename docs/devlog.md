@@ -103,6 +103,27 @@
 - 第二个 commit `3643008`：加入 ECO 读回、交付核对、13/13 测试与文档同步。
 - 尚未推送 GitHub：本机没有 `gh`，也没有配置远程仓库/凭据；不伪造公开链接。
 
+### 14:10–15:10 V0 3D 查看器：从“加载中”到真实渲染
+
+- 现象：页面停在“正在加载 3D 场景”，`metaProject` 为“读取中…”，无 canvas，`bootError` 为空。
+- 排查：模块本身能执行（最小 `module-test.html` 的 `window.__module='yes'` 成立），但 `import('/vendor/three.module.js')` 报 `Failed to fetch dynamically imported module`。
+- 根因：`three@0.187.0` 的 `three.module.js` 顶部 `import { ... } from './three.core.js'`，而 `viewer/vendor/` 只复制了 `three.module.js`，漏了 `three.core.js`。模块解析失败时页面不会进入 `load()`，所以所有元数据都停在初始值。
+- 修复：复制 `node_modules/three/build/three.core.js` 到 `viewer/vendor/three.core.js`；新增 `test/viewer.test.mjs` 的 3D-05，专门断言分体模块存在，防止再漏。
+- 修复后：`metaProject=WishEDA Smoke 20261208`，`loading:none`，`canvas:true`，`bootError:""`。
+- 证据：`screenshot-live.png` 首次渲染；后续 `screenshot-assembly.png` 为板+外壳实体。
+
+### 15:10–15:50 V0 证据链与参数化外壳 V1
+
+- `src/viewer/obj.mjs` 增加 SHA256、`materialFaces`、`g/o` 组解析；`scene.json` 记录 ZIP/OBJ/MTL 哈希与字节数。
+- `bin/wisheda.mjs 3d --from-zip` 增加 `--project`/`--pcb`/`--layers`，解决 `--from-zip` 时来源写成 `"board"` 的问题；重新生成后 `source.project=WishEDA Smoke 20261208`、`pcb=PCB1`、`copperLayers=2`。
+- 安装 `manifold-3d@3.5.5`，新增 `src/cad/plan.mjs`（规则解析 FeaturePlan）与 `src/cad/kernel.mjs`（Manifold 抽壳/支撑柱/散热孔/矩形接口 → OBJ）。
+- 新增 `bin/wisheda.mjs model "<许愿>"`：读真实 `scene.json` 的板级包围盒，生成 `enclosure.obj`、`enclosure.mtl`、`model-plan.json`，并把 `scene.models` 更新为板+外壳两模型。
+- 实跑：外壳 66.93 × 46.61 × 18 mm，体积 13,189.99 mm³，2,180 三角形，genus 5；`model-plan.json` 记录 OBJ SHA256。
+- `viewer/index.html` 支持 `scene.models` 多模型：板+外壳同屏，X-Ray 时外壳更透明，爆炸时外壳上移、板留原位；证据面板显示 ZIP/哈希/材质组。
+- `src/viewer/server.mjs` 增加 `POST /api/model`，`wisheda viewer` 注入 `applyWish`；在 3D 页面输入“壁厚2mm/4个M3支撑柱/5个散热孔/开个USB口”会真的重算并写盘，然后页面重载。实测同一句话生成 127,011 B OBJ、13,189.99 mm³。
+- 新增 `test/cad.test.mjs`（CAD-01–06）、`test/viewer.test.mjs` 的建模接口用例；`npm test` 25/25 通过。
+- 限制：V0 真实导出仍来自临时会话（真实 `PCB1.epcb2` 无板框/器件），没有 `save()`；V1 规则解析不接 LLM，没有特征树回滚、圆角/螺纹/STEP。
+
 ### 待补（不写成已完成）
 
 - 真实工程导出 Gerber/BOM/坐标后跑一次交付核对。

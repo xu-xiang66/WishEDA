@@ -1,6 +1,6 @@
 # WishEDA 3D 协同建模方案 v0.1
 
-> 状态：**设计稿，未实现**。本文只定义方向、术语、架构与验收，不把“设想”写成“已落产线”。
+> 状态：**V0 已实现；V1 原型已跑通（规则解析 + Manifold 内核）**。本文仍保留“设计意图”和“实装记录”两部分，不把没做的写成已做。
 > 适用：WishEDA v0.2 方向探索；不改变本次嘉立创EDA热身赛 v0.1.0 的验收口径。
 
 ## 1. 先定名：这叫什么
@@ -203,14 +203,83 @@ Agent 每次只输出“变更补丁”，不是整段代码：
 - 不让 LLM 直接生成最终网格并宣称“可制造”。
 - 不在 v0.1.0 竞赛版本里塞 3D 功能，避免影响现有 DRC/ECO/交付验收。
 
-## 8. 结论
+## 8. 实装记录（2026-12-08）
+
+### 8.1 V0：真实 EDA 3D 导出 + Three.js 只读查看
+
+已完成：
+
+- `src/lceda/export3d.mjs`：等待工程树 → 打开 PCB → `pcb_ManufactureData.get3DFile('wisheda-board','obj',['Component Model','Via','Silkscreen','Wire In Signal Layer'],'Outfit',true)` → `sys_FileSystem.saveFileToFileSystem` 落 ZIP。
+- `src/viewer/obj.mjs`：ZIP 解包、OBJ 统计（顶点/面/材质面数/包围盒）、`scene.json`、SHA256 证据。
+- `src/viewer/server.mjs`：本地静态查看器，`/health`、MIME、404、越界拒绝。
+- `viewer/index.html`：Three.js 场景、X-Ray、X/Y/Z 剖视、爆炸、复位/自动旋转/适应窗口/俯视、许愿式视图指令、证据面板。
+- `bin/wisheda.mjs`：`3d` 与 `viewer` 命令；`3d --from-zip` 支持补项目名/PCB 名/铜层数与证据哈希。
+
+真实证据（不是合成 fixture）：
+
+- 工程：`WishEDA Smoke 20261208`，PCB1，铜层 2。
+- 导出 ZIP：`viewer/board.zip`，30,864 B；OBJ：`viewer/wisheda-board.obj`，90,589 B；MTL 425 B。
+- OBJ 统计：421 顶点 / 727 面 / 773 法线 / 5 个材质组；包围盒 60.9347 × 40.6147 × 2.2 mm。
+- `scene.json` 已带 `source.project`、`source.pcb.name`、`copperLayers`、ZIP/OBJ/MTL SHA256 与字节数。
+- 页面实测：`loading:none`、`canvas:true`、`bootError:""`、2 个模型 / 6 个网格加载成功。
+- 截图：`viewer/screenshot-assembly.png`（板+外壳实体）、`viewer/screenshot-assembly-xray.png`（X-Ray 55% + 剖视 Y 12% + 爆炸 55%）。
+- 汇总证据：`reports/3d-evidence.json`（ZIP/OBJ 哈希、页面状态、外壳体积/三角形、测试 25/25）。
+
+必须记住的限制：
+
+- `wisheda 3d <真实工程>` 直接重跑仍可能得到空 OBJ：真实 `PCB1.epcb2` 里没有板框/器件，当前有效 ZIP 来自临时 EDA 会话“画板框 + 放 C1 → 导出 → 不 save”。
+- `pcb_Document.save()` 已证实会把当前激活文档保存错；V0 没有再做任何 `save()`。后续写回必须先激活 PCB 标签页、确认文档类型、保存后读 `.epcb2` 并核验 size/mtime/docType。
+- 真实 DRC 仍是 `failed`（`Import Changes / Netlist Error`），3D 查看通过不代表 DRC 通过。
+
+### 8.2 V1：许愿式外壳原型（规则解析，不是 LLM）
+
+已跑通的链路：
+
+```text
+“壁厚2mm、留1mm间隙、4个M3支撑柱、5个3mm散热孔、开个USB口”
+  → src/cad/plan.mjs parseWish() 生成 FeaturePlan
+  → src/cad/kernel.mjs buildEnclosure() 用 Manifold WASM 执行抽壳/圆柱/布尔
+  → meshToObj() 输出 OBJ + MTL
+  → model-plan.json 记录参数、体积、包围盒、三角形、OBJ SHA256
+  → viewer 读取 scene.models，板 + 外壳同屏
+```
+
+同一条路径也开在查看器里：3D 页面输入含“外壳/壁厚/支撑柱/散热孔/接口口”的句子 → `POST /api/model` → `applyWish()` → 写盘 → 页面重载显示新模型。UI 里不是 LLM 在画 mesh，仍是规则解析 + 确定性内核。
+
+实测（真实板级包围盒 60.9347 × 40.6147 × 2.2 mm）：
+
+- 外壳外形 66.93 × 46.61 × 18 mm；体积 13,189.99 mm³；2,180 三角形；1,082 顶点；genus 5（4 个支撑柱孔 + 1 个 USB 口）。
+- 输出：`viewer/enclosure.obj`（127,011 B）、`viewer/enclosure.mtl`、`viewer/model-plan.json`。
+- 页面：2 个模型 / 6 个网格；X-Ray 时外壳比板更透明；爆炸时外壳上移、板留在原位；剖视切开两者。
+
+当前只支持：
+
+- 盒子类外壳、顶部开口抽壳、4 个（可配 0–12）支撑柱、前/后/侧面一排圆孔、前/后矩形接口口。
+- 规则解析器只认常见中文数量/尺寸表达；不认“做薄一点”“看起来更工业风”这类模糊话，会保留默认值或提示，不会假装理解。
+- 没有圆角/倒角、卡扣、螺纹、自由曲面、STEP 输出；这些在文档里明确标为未实现。
+- 没有接 LLM；`FeaturePlan` 是将来 LLM 的唯一输出格式，LLM 不允许直接吐 mesh。
+
+### 8.3 验收状态
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| 3D-01 真实 EDA 3D 导出 | 通过（临时会话） | `viewer/board.zip`、`scene.json` 哈希 |
+| 3D-02 Three.js 只读查看 | 通过 | `canvas:true`、`loading:none`、双模型截图 |
+| 3D-03 X-Ray / 剖视 / 爆炸 | 通过 | `screenshot-assembly-xray.png` |
+| 3D-04 许愿式外壳 FeaturePlan | 通过（规则版） | `model-plan.json` |
+| 3D-05 Manifold 抽壳/支撑柱/孔 | 通过 | 体积/包围盒/三角形读回，`npm test` 25/25 |
+| 3D-06 板壳同屏/透视看内部 + 页面建模接口 | 通过（V1 原型） | 2 模型 / 6 网格；`POST /api/model` |
+| 3D-07 模糊话追问 | 未实现 | 规则解析器不做澄清对话 |
+| 3D-08 改参数后保留孔/壁厚 | 未实现 | 尚无特征树 diff 与回滚 |
+
+## 9. 结论
 
 - 你描述的体验，准确叫 **对话式参数化建模 + 3D 剖视/透视**；“协同建模”只对“人机协同”这一层成立，不是多人协同。
 - 能自洽，但前提是 **FeaturePlan + 几何内核 + 校验 + 读回**，不是 LLM 直接吐模型。
 - 对 WishEDA，先做 **只读 3D 板视图**，再做 **盒子/外壳特征**，最后做 **板壳干涉**；不要跳过证据链。
-- 当前状态：**设计稿，未实现**。下一步先做 V0 的 `viewer/scene.json` 与 Three.js 页面，再用真实工程截图/视频补证据。
+- 当前状态：**V0 已实现，V1 原型已跑通**。V0 的真实导出仍依赖临时会话准备板框/器件；V1 是规则解析，不是 LLM，也没有特征树回滚。下一步是“FeaturePlan 补丁 + 写后读回 + 特征树”，不是继续堆 UI。
 
-## 9. 参考
+## 10. 参考
 
 - Zoo Zookeeper：conversational CAD agent，Plan → Act → Observe → Update，执行 KCL 并做几何校验。https://docs.zoo.dev/research/zookeeper
 - VibeCAD：自然语言 → 参数化特征树，可编辑 history tree。https://vibecad.studio/

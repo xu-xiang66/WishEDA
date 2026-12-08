@@ -153,6 +153,13 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 
 ## 8. 3D 方向
 
-3D 协同建模另见 `docs/WishEDA_3D协同建模_v0.1.md`，当前是设计稿，不是 v0.1.0 已实现能力。核心结论：对话式参数化建模 + 3D 剖视/透视，LLM 只出 FeaturePlan，几何内核执行并校验；先做只读 3D 板视图，再做盒子/外壳特征，最后做板壳干涉。
+3D 协同建模另见 `docs/WishEDA_3D协同建模_v0.1.md`。V0 只读板视图与 V1 外壳原型已跑通，但仍不是 v0.1.0 参赛验收项。模块边界：
+
+- `src/lceda/export3d.mjs`：真实 EDA 导出，只读，不 `save`。
+- `src/viewer/obj.mjs`、`src/viewer/server.mjs`、`viewer/index.html`：OBJ/MTL 场景、X-Ray/剖视/爆炸、证据面板。
+- `src/cad/plan.mjs`：口语 → FeaturePlan；当前规则解析，LLM 接入时只允许输出同构 JSON。
+- `src/cad/kernel.mjs`：Manifold WASM 执行抽壳/圆柱/布尔，输出 OBJ + 体积/包围盒/三角形读回。
+
+核心结论：对话式参数化建模 + 3D 剖视/透视；LLM 只出 FeaturePlan，几何内核执行并校验；先只读 3D 板视图，再盒子/外壳特征，最后板壳干涉。V1 没有特征树回滚，不能宣称“改任一参数都保持特征”。
 
 

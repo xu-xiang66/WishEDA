@@ -1,0 +1,124 @@
+{
+  "plan": {
+    "version": 1,
+    "kind": "board-enclosure",
+    "units": "mm",
+    "name": "board-enclosure",
+    "createdAt": "2026-12-08T06:14:59.349Z",
+    "wish": "做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，前面开5个3mm散热孔，开个USB口",
+    "board": {
+      "min": [
+        0.0127,
+        -40.6274,
+        -1.7
+      ],
+      "max": [
+        60.9474,
+        -0.0127,
+        0.5
+      ],
+      "size": [
+        60.9347,
+        40.6147,
+        2.2
+      ]
+    },
+    "params": {
+      "wall": 2,
+      "clearance": 1,
+      "floor": 2,
+      "height": 18,
+      "standoff": {
+        "count": 4,
+        "outerD": 6,
+        "holeD": 3.2,
+        "height": null
+      },
+      "vents": {
+        "face": "front",
+        "count": 5,
+        "diameter": 3,
+        "z": 6
+      },
+      "port": {
+        "face": "front",
+        "width": 9,
+        "height": 3.5,
+        "z": 4
+      }
+    },
+    "features": [
+      {
+        "type": "shell",
+        "wall": 2,
+        "floor": 2,
+        "clearance": 1,
+        "height": 18
+      },
+      {
+        "type": "standoff",
+        "count": 4,
+        "outerD": 6,
+        "holeD": 3.2,
+        "height": null
+      },
+      {
+        "type": "vent",
+        "face": "front",
+        "count": 5,
+        "diameter": 3,
+        "z": 6
+      },
+      {
+        "type": "port",
+        "face": "front",
+        "width": 9,
+        "height": 3.5,
+        "z": 4
+      }
+    ],
+    "warnings": []
+  },
+  "summary": "外壳 66.93 × 46.61 × 18.00 mm；壁厚 2，间隙 1，支撑柱 4 个，散热孔 5 个，带接口口。",
+  "stats": {
+    "volumeMm3": 13189.99,
+    "surfaceAreaMm2": 13886.94,
+    "triangles": 2180,
+    "vertices": 1082,
+    "genus": 5,
+    "bounds": {
+      "min": [
+        -2.9873,
+        -43.6274,
+        -4.7
+      ],
+      "max": [
+        63.9474,
+        2.9873,
+        13.3
+      ],
+      "size": [
+        66.9347,
+        46.6147,
+        18
+      ]
+    }
+  },
+  "geometry": {
+    "W": 66.9347,
+    "D": 46.6147,
+    "H": 18,
+    "bottom": -4.7,
+    "wall": 2,
+    "clearance": 1,
+    "floor": 2
+  },
+  "files": {
+    "obj": "enclosure.obj",
+    "mtl": "enclosure.mtl"
+  },
+  "evidence": {
+    "objSha256": "8f22a1e1f53f177e5897a06f564b35e536caeb8e62f51335cef3395ed8428753",
+    "objBytes": 127011
+  }
+}

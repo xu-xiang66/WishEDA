@@ -1,0 +1,6 @@
+newmtl enclosure
+Ka 0.22 0.30 0.34
+Kd 0.22 0.30 0.34
+Ks 0.55 0.62 0.66
+d 1.0
+endmtl

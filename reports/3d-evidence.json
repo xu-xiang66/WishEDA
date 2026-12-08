@@ -1,0 +1,66 @@
+{
+  "kind": "wisheda-3d-evidence",
+  "generatedAt": "2026-12-08T15:50:00+08:00",
+  "board": {
+    "project": "WishEDA Smoke 20261208",
+    "pcb": "PCB1",
+    "copperLayers": 2,
+    "source": "嘉立创EDA pcb_ManufactureData.get3DFile(obj)",
+    "zip": "viewer/board.zip",
+    "zipBytes": 30864,
+    "zipSha256": "9394f64b9e80974fbd1c85946ef32482563e200d6e9e7fed84431eabcf8ebc53",
+    "obj": "viewer/wisheda-board.obj",
+    "objBytes": 90589,
+    "objSha256": "afa572d0ff0df7b72d4603601ae855eebaa759c6de7b7dcb6ba34da8ecdd7ccf",
+    "stats": {
+      "vertices": 421,
+      "faces": 727,
+      "normals": 773,
+      "materials": 5,
+      "boundsSizeMm": [60.9347, 40.6147, 2.2]
+    }
+  },
+  "viewer": {
+    "url": "http://127.0.0.1:4173/",
+    "canvas": true,
+    "loading": "none",
+    "bootError": "",
+    "models": 2,
+    "meshes": 6,
+    "screenshots": [
+      "viewer/screenshot-assembly.png",
+      "viewer/screenshot-assembly-xray.png"
+    ]
+  },
+  "model": {
+    "wish": "做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，前面开5个3mm散热孔，开个USB口",
+    "entrypoints": ["wisheda model", "viewer POST /api/model"],
+    "plan": "viewer/model-plan.json",
+    "obj": "viewer/enclosure.obj",
+    "objBytes": 127011,
+    "objSha256": "8f22a1e1f53f177e5897a06f564b35e536caeb8e62f51335cef3395ed8428753",
+    "summary": "外壳 66.93 × 46.61 × 18.00 mm；壁厚 2，间隙 1，支撑柱 4 个，散热孔 5 个，带接口口。",
+    "stats": {
+      "volumeMm3": 13189.99,
+      "triangles": 2180,
+      "vertices": 1082,
+      "genus": 5,
+      "boundsSizeMm": [66.9347, 46.6147, 18]
+    }
+  },
+  "tests": {
+    "command": "npm test",
+    "total": 25,
+    "pass": 25,
+    "fail": 0,
+    "files": [
+      "test/viewer.test.mjs",
+      "test/cad.test.mjs"
+    ]
+  },
+  "limits": [
+    "V0 的真实 3D ZIP 来自临时 EDA 会话（画板框 + 放 C1 → 导出 → 不 save）；真实 PCB1.epcb2 没有板框/器件。",
+    "V1 是规则解析，不是 LLM；没有特征树 diff/回滚、圆角/螺纹、STEP。",
+    "真实 DRC 仍为 failed（Import Changes / Netlist Error），3D 查看通过不代表 DRC 通过。"
+  ]
+}

@@ -57,11 +57,35 @@ node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
 
 注意：真实 DRC 当前是 **failed**，原因是 PCB 与原理图网表未同步（`Import Changes`）。这是真实结果，不写成“通过”。
 
-## 3D 方向（设计稿，未实现）
+## 3D 方向（V0 已实现，V1 原型已跑通）
 
 你提到的“和 Agent 一句一句聊，3D 界面一步步长出立体，还能透视看内部”，准确叫 **对话式参数化建模（Conversational Parametric CAD）+ 3D 剖视/透视**；“协同建模”只在“人机协同”这一层成立，不是多人实时协同 CAD。
 
-方案已单独写在 `docs/WishEDA_3D协同建模_v0.1.md`：先做只读 3D 板视图（板框/层叠/器件 + X-Ray + 剖切），再做盒子/抽壳/孔/倒角，最后做板壳干涉。当前没有实现，不计入 v0.1.0 参赛验收。
+方案与实装记录写在 `docs/WishEDA_3D协同建模_v0.1.md`。
+
+已跑通：
+
+- 真实 EDA 3D 导出：`get3DFile` → ZIP → OBJ/MTL；真实板级 OBJ 421 顶点 / 727 面 / 5 个材质组，包围盒 60.93 × 40.61 × 2.2 mm。
+- Three.js 只读查看器：X-Ray、X/Y/Z 剖视、爆炸、复位/自动旋转/适应窗口/俯视、许愿式视图指令。
+- 许愿式外壳原型：中文口语 → FeaturePlan → Manifold WASM 抽壳/支撑柱/散热孔/接口口 → OBJ；板 + 外壳同屏。
+- 证据链：`scene.json` 带 ZIP/OBJ/MTL SHA256，`model-plan.json` 带体积/包围盒/三角形/OBJ SHA256。
+
+命令：
+
+```powershell
+# 真实工程导出（需要 EDA 里已有板框/器件；否则用 --from-zip）
+node bin/wisheda.mjs 3d "C:\path\to\project" --out viewer
+node bin/wisheda.mjs 3d --from-zip viewer/board.zip --project "真实工程名" --pcb PCB1 --layers 2
+
+# 本地查看器
+node bin/wisheda.mjs viewer --port 4173
+# 页面输入框也支持许愿式建模：说“壁厚2mm、4个M3支撑柱、5个3mm散热孔”，走 POST /api/model
+
+# 许愿式外壳（读 viewer/scene.json 的真实板级包围盒）
+node bin/wisheda.mjs model "做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，前面开5个3mm散热孔，开个USB口"
+```
+
+当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1 是规则解析，不是 LLM，没有特征树回滚、圆角/螺纹/STEP。3D 不计入 v0.1.0 参赛验收，作为 v0.2 演示分支。
 
 ## 快速开始
 
