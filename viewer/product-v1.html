@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WishEDA Product V1 · 真实封装落位</title>
+<style>
+  :root{--bg:#080d11;--panel:#0d161c;--line:#22343d;--text:#dce8ee;--muted:#7e95a3;--accent:#55e0b0;--cyan:#62c9ff;--warm:#ffb45c}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(1200px 700px at 65% 30%,#102029 0%,var(--bg) 60%);color:var(--text);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  header{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:14px;padding:16px 22px;background:linear-gradient(180deg,rgba(8,13,17,.94),rgba(8,13,17,0));pointer-events:none}
+  .mark{width:30px;height:30px;border:2px solid var(--accent);border-radius:9px;position:relative;flex:0 0 auto}
+  .mark:before,.mark:after{content:"";position:absolute;background:var(--accent);opacity:.85}
+  .mark:before{left:5px;right:5px;top:13px;height:2px}
+  .mark:after{top:5px;bottom:5px;left:13px;width:2px}
+  .title{display:flex;flex-direction:column;line-height:1.15}
+  .title b{font-size:15px;letter-spacing:.06em}
+  .title span{margin-top:4px;font-size:10px;letter-spacing:.16em;color:var(--muted)}
+  .badge{margin-left:auto;font-size:10px;padding:6px 10px;border:1px solid #2c5548;background:#10251f;color:var(--accent);border-radius:999px;letter-spacing:.08em}
+  .stats{position:fixed;left:22px;bottom:22px;z-index:3;display:grid;grid-template-columns:repeat(4,auto);gap:8px;pointer-events:none}
+  .stat{border:1px solid var(--line);background:rgba(13,22,28,.78);border-radius:8px;padding:8px 10px;backdrop-filter:blur(8px)}
+  .stat span{display:block;font-size:9px;letter-spacing:.12em;color:var(--muted)}
+  .stat b{display:block;margin-top:3px;font:12px "Cascadia Code",Consolas,monospace;color:var(--cyan);font-weight:500}
+  .note{position:fixed;right:22px;bottom:22px;z-index:3;max-width:330px;border:1px solid var(--line);background:rgba(13,22,28,.78);border-radius:8px;padding:10px 12px;font-size:10px;line-height:1.6;color:var(--muted);backdrop-filter:blur(8px)}
+  .note b{color:var(--warm);font-weight:500}
+  canvas{display:block}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);z-index:2}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark"></div>
+  <div class="title"><b>WishEDA Product V1</b><span>REAL FOOTPRINT PLACEMENT · PCB4</span></div>
+  <div class="badge">真实封装落位 · DRC PASS</div>
+</header>
+<div id="loading">加载真实 3D 网格…</div>
+<div class="stats">
+  <div class="stat"><span>BOARD</span><b>60.96 × 40.64 mm</b></div>
+  <div class="stat"><span>COMPONENTS</span><b>15</b></div>
+  <div class="stat"><span>MESH</span><b id="mesh">—</b></div>
+  <div class="stat"><span>DRC</span><b>0 violations</b></div>
+</div>
+<div class="note"><b>边界：</b>这是真实 EDA 封装落位与板框 DRC 通过，不含网络连接/铜箔布线，不能当作可投板文件。</div>
+
+<script type="importmap">
+{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080d11);
+scene.fog = new THREE.Fog(0x080d11, 160, 420);
+
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xc8ecff, 0x15222a, 1.25);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(80, -70, 90);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x62c9ff, 0.55);
+fill.position.set(-70, 50, 30);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0x55e0b0, 0.45);
+rim.position.set(-30, -80, -20);
+scene.add(rim);
+
+const grid = new THREE.GridHelper(220, 22, 0x21404b, 0x13232a);
+grid.position.z = -2.2;
+scene.add(grid);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.autoRotate = false;
+
+const mtlLoader = new MTLLoader();
+mtlLoader.load('/product-v1/wisheda-product-v1.mtl', (materials) => {
+  materials.preload();
+  const objLoader = new OBJLoader();
+  objLoader.setMaterials(materials);
+  objLoader.load('/product-v1/wisheda-product-v1.obj', (obj) => {
+    const group = new THREE.Group();
+    group.add(obj);
+    group.rotation.x = -Math.PI / 2;
+    scene.add(group);
+
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.material) {
+        o.material.side = THREE.DoubleSide;
+        o.material.roughness = 0.55;
+        o.material.metalness = 0.18;
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(group);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    group.position.sub(center);
+    const radius = Math.max(size.x, size.y, size.z) * 1.0;
+    const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 0.62;
+    const dir = new THREE.Vector3(1, 1.25, 0.95).normalize();
+    camera.position.copy(dir.multiplyScalar(dist));
+    camera.near = Math.max(0.1, dist / 200);
+    camera.far = dist * 12;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, 0);
+    controls.update();
+
+    let faces = 0;
+    obj.traverse((o) => { if (o.isMesh) faces += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    document.getElementById('mesh').textContent = `${Math.round(faces / 1000)}k tris`;
+    document.getElementById('loading').remove();
+    window.__wishedaReady = true;
+  }, undefined, (e) => { document.getElementById('loading').textContent = '加载失败：' + e; });
+}, undefined, (e) => { document.getElementById('loading').textContent = '材质加载失败：' + e; });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

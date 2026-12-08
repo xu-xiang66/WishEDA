@@ -88,3 +88,26 @@ test('BOM-04 缺主控：固件引脚检查保持可解释，产线包仍阻断'
   assert.ok(result.checks.some((c) => c.id === 'CHK-01' && /ESP32-C3/.test(c.detail)));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('BOM-05 EDA 落位证据：DRC pass 被接入产品态，但网络未连不放开量产', () => {
+  const dir = fixture();
+  fs.mkdirSync(path.join(dir, 'reports'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'reports', 'eda-placement.json'), JSON.stringify({
+    ok: true,
+    board: 'WishEDA Product V1',
+    schematic: 'Schematic4',
+    pcb: 'PCB4',
+    componentCount: 15,
+    drc: { state: 'passed', totalCount: 0, violations: [] },
+    netlist: { connected: false, note: 'no nets' }
+  }), 'utf8');
+  const result = buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected: defaultSelection() });
+  assert.equal(result.edaPlacement.status, 'passed');
+  assert.equal(result.edaPlacement.components, 15);
+  assert.equal(result.edaPlacement.connected, false);
+  assert.equal(result.productionReady, false);
+  const scene = JSON.parse(fs.readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+  assert.equal(scene.product.edaPlacement.status, 'passed');
+  assert.ok(scene.product.productionBlockers.some((b) => /原理图未连线/.test(b)));
+  fs.rmSync(dir, { recursive: true, force: true });
+});

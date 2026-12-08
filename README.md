@@ -34,7 +34,8 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
 - 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
-- 测试：`npm test`，**34/34 通过**。
+- EDA 实封装落位：staging 副本新建 `WishEDA Product V1` / `Schematic4` / `PCB4`，15 个立创编号器件，板框 60.96×40.64 mm，真实 DRC `passed` / 0 violations；3D ZIP 686,865 B，OBJ 12,195 顶点 / 21,586 面；见 `reports/eda-placement.json`。
+- 测试：`npm test`，**35/35 通过**。
 
 真实接入记录（可复现）：
 
@@ -55,7 +56,7 @@ node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
   - 警告：LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号
 ```
 
-注意：真实 DRC 当前是 **failed**，原因是 PCB 与原理图网表未同步（`Import Changes`）。这是真实结果，不写成“通过”。
+注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 只覆盖封装落位 + 板框 + 原理图/PCB 元件一致；原理图未连线、PCB 无网络/铜箔，不能写成“电路通过”或“可投板”。
 
 ## 3D 方向（V0 已实现，V1.1 增量许愿已跑通）
 
@@ -117,7 +118,7 @@ node bin/wisheda.mjs viewer --port 4173
 
 实测：默认 12 类 / 15 个器件 / BOM ¥18.30；14/14 检查通过；固件 `SIM_OK`，三场景 LED `[0,1,0]`；截图 `viewer/screenshot-bom.png`。
 
-**边界**：`productionReady=false`。器件包络不是 EDA 封装，选型尚未逐颗写入 `.eprj3`；真实 DRC 仍为 `failed`（Import Changes / Netlist Error）；没有上电、热、EMC、跌落测试。这一版是**原型试制包**，不是可直接投板/量产。详见 `docs/WishEDA_产品化选型与试制包_v0.1.md`。
+**边界**：`productionReady=false`。V1.2 的器件包络不是 EDA 封装；V0.2 已把 15 个选型写入 staging 的 `.eprj3`（`PCB4` DRC passed），但原理图未连线、PCB 无网络/铜箔，烟测工程 DRC 仍为 `failed`；没有 Gerber/坐标和实物测试。这一版是**原型试制包**，不是可直接投板/量产。详见 `docs/WishEDA_产品化选型与试制包_v0.1.md` 与 `docs/WishEDA_EDA封装落位_v0.1.md`。
 
 ## 快速开始
 

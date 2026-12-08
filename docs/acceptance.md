@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 34/34；`node bin/wisheda.mjs audit ... --drc` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 35/35；`node bin/wisheda.mjs audit ... --drc` |
 | A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 34 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 35 个测试，见第 3 节 |
 | A-08 | 演示视频 | 待录制 | `viewer/WishEDA_Demo.mp4` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 
@@ -48,8 +48,8 @@ npm test
 最近一次：
 
 ```text
-tests 34
-pass 34
+tests 35
+pass 35
 fail 0
 ```
 
@@ -96,18 +96,20 @@ fail 0
 6. 真实 DRC 已跑：`state: failed`、1 条 `Import Changes / Netlist Error`；原始结果在 `reports/real-smoke-drc.json`，报告在 `reports/real-smoke-report.md`。
 7. 真实 ECO 已跑：C1 `Value` 2.2nF → 2.4nF 读回；LCSC 料号/描述/数据手册仍指向旧值，已作为告警写入 `reports/real-eco.json`。
 8. 交付核对器已实现：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程正确报 3 个缺项。
+9. EDA 封装落位已跑：staging 副本 `WishEDA Product V1` / `Schematic4` / `PCB4`，15 个立创编号器件，板框 60.96×40.64 mm，真实 DRC `passed` / 0 violations；3D ZIP 686,865 B，OBJ 12,195 顶点 / 21,586 面；见 `reports/eda-placement.json`。
 
 待补：
 
 1. 真实工程导出 BOM/坐标/Gerber，跑一次 `handoff`。
-2. 处理 `Import Changes` 后重跑 DRC，验证能否转为 `passed`。
+2. 烟测工程 `Import Changes` 仍 failed；产品板 PCB4 已 pass，但下一步要在 `Schematic4` 连 11 条网表、PCB4 布铜，再跑带网络的 DRC。
 3. 把“只改 Value”升级为“换料号/换封装”的完整 ECO 语义，或明确限制为“参数值变更 + 人工换料确认”。
 
 每一步的输出放到 `reports/real-<日期>/`，并在 `docs/devlog.md` 追加记录。
 
 ## 5. 不能宣称的内容
 
-- 不能说“已通过 DRC”：当前真实 DRC 是 `failed`，只能写“已真实运行，未通过”。
+- 不能说“烟测工程已通过 DRC”：烟测工程 `WishEDA Smoke 20261208` 仍是 `failed`。
+- 不能说“电路 DRC 已通过”：产品板 `PCB4` 的 `passed` 只覆盖封装落位 + 板框 + 原理图/PCB 元件一致性；原理图未连线、PCB 无网络/铜箔，不能写成“电路通过”。
 - 不能说“已改版”，除非有读回值。
 - 不能用合成 fixture 的结果代表真实工程。
 - 不能把“已安装专业版”说成“所有场景都已接入”。
@@ -130,3 +132,16 @@ fail 0
 
 
 
+
+## 7. EDA 封装落位（v0.2 预览）
+
+| 编号 | 验收项 | 当前状态 |
+|---|---|---|
+| EDA-01 | 独立产品板，不动源工程 | 通过：staging 副本 `WishEDA Product V1` |
+| EDA-02 | 15 个选型落成真实符号/封装 | 通过：立创编号精确反查；见 `reports/eda-placement.json` |
+| EDA-03 | 板框 60.96 × 40.64 mm | 通过：2400 × 1600 EDA 单位 |
+| EDA-04 | 原理图/PCB 元件一致，Import Changes 消失 | 通过：DRC 0 violations |
+| EDA-05 | 真实 3D 可导出/可查看 | 通过：`viewer/product-v1.zip`、`viewer/screenshot-product-v1.png` |
+| EDA-06 | 网络连接与可投板 | **未通过**：无网络/铜箔/Gerber/坐标/实物测试 |
+
+> 设计、边界与复现步骤：`docs/WishEDA_EDA封装落位_v0.1.md`。

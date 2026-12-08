@@ -23,6 +23,27 @@ function readJson(file, fallback = null) {
   }
 }
 
+function readEdaPlacement(outDir) {
+  const candidates = [
+    path.resolve(outDir, '..', 'reports', 'eda-placement.json'),
+    path.resolve(outDir, 'reports', 'eda-placement.json')
+  ];
+  const evidencePath = candidates.find((p) => fs.existsSync(p));
+  if (!evidencePath) return null;
+  const j = readJson(evidencePath, null);
+  if (!j || j.ok !== true) return null;
+  return {
+    status: j.drc?.state || 'unknown',
+    board: j.board || null,
+    schematic: j.schematic || null,
+    pcb: j.pcb || null,
+    components: Number(j.componentCount || (Array.isArray(j.components) ? j.components.length : 0)),
+    connected: j.netlist?.connected === true,
+    evidence: path.relative(path.resolve(outDir, '..'), evidencePath).replace(/\\/g, '/'),
+    note: j.netlist?.note || null
+  };
+}
+
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
@@ -515,6 +536,7 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
   const totalCost = round(bom.reduce((s, b) => s + b.extended, 0), 2);
   const envelopes = items.map((c) => envelopeFor(c, ctx));
   const checksSummary = checked.summary;
+  const edaPlacement = readEdaPlacement(absOut);
 
   const packageState = {
     version: 1,
@@ -523,10 +545,11 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     readiness: 'prototype',
     productionReady: false,
     productionBlockers: [
-      '真实 EDA DRC 未通过（Import Changes / Netlist Error）',
-      '选型尚未逐颗写入 .eprj3 原理图/PCB',
+      'EDA 封装落位 DRC 已通过（PCB4 / 15 个实封装），但原理图未连线、PCB 无网络/铜箔',
+      '未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查',
       '未做实物上电、热、EMC、跌落测试'
     ],
+    edaPlacement,
     selectedIds,
     board: ctx.board,
     enclosure: {
@@ -577,6 +600,7 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     checks: checked.checks,
     checkSummary: checksSummary,
     allPassed: checked.allPassed,
+    edaPlacement,
     productionReady: false,
     productionBlockers: packageState.productionBlockers,
     manufacturing: null
@@ -618,6 +642,7 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     pins: pinMap,
     firmware: state.firmware,
     manufacturing: state.manufacturing,
+    edaPlacement,
     readiness: 'prototype',
     productionReady: false,
     productionBlockers: packageState.productionBlockers
@@ -640,6 +665,7 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     simulation: state.simulation,
     firmware: state.firmware,
     manufacturing: state.manufacturing,
+    edaPlacement,
     productionReady: false,
     productionBlockers: packageState.productionBlockers
   };

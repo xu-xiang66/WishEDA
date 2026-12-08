@@ -163,3 +163,18 @@
 - 演示视频录制。
 
 
+
+### 17:00–17:25 V0.2：把 15 个选型真的放进 EDA，DRC 从 failed 到 pass
+
+- 目标：不再停在“3D 包络/BOM 仿真”，把 V1.2 的 15 个选型落成真实 `.eprj3` 原理图符号/PCB 封装，再跑真实 DRC。
+- 安全边界：先复制真实工程到 `D:/path/to\WishEDA\.staging\WishEDA Product 20261208`；所有写入只落在副本，源工程不动。
+- 新建 `WishEDA Product V1`：原理图 `Schematic4` / 页 `P1`，PCB `PCB4`；板框 `['R',0,0,2400,1600,0,0]` = 60.96 × 40.64 mm。
+- 立创编号反查：USB-C `C9900026744`、AMS1117 `C2891839`、ESP32-C3 `C5290152`、SHT30 `C77361`、6×6×5 按键 `C2691649`、10uF `C15850`、1uF `C15849`、1k `C21190`、4.7k `C23162`、5.1k `C23186`、AO3400 `C30094725`、红色 LED `C9900005314`。
+- 第一次尝试：直接在 PCB 上 `pcb_PrimitiveComponent.create()` 放 15 个封装，DRC 报 `Import Changes / Netlist Error`；原因是 PCB 有 15 个元件、原理图 0 个。结论：不能绕过原理图，必须让两边元件一致。
+- 第二次：在 `Schematic4` 放 15 个符号，再 `pcb_Document.importChanges(schematicUuid,true)` 导入 PCB；DRC 仍报 `Import Changes`，因为 PCB 手工元件的 Unique ID 与原理图不一致。改为“先导入、再移动”，Import Changes 消失。
+- 第三次：DRC 通过但 3D 包围盒 y=76.65 mm，板框和器件分居两侧；原因是 PCB 的 Y 轴方向与板框 `R` 多边形方向相反。把 15 个器件 y 坐标整体减 1600 mil，3D 包围盒回到 60.93 × 40.61 × 6.70 mm，DRC 仍 `passed`。
+- 最终：`pcb_Drc.checkDetailed()` → `state: passed`，`totalCount: 0`；`pcb_Document.save()` / `sch_Document.save()` 落盘；`pcb/PCB4.epcb2` 493,161 B，`sch/Schematic4/P1.esch2` 616,796 B。
+- 3D：`get3DFile('wisheda-product-v1','obj',['Component Model','Via','Silkscreen','Wire In Signal Layer'],'Outfit',true)` → ZIP 686,865 B；OBJ 2,215,002 B / 12,195 顶点 / 21,586 面 / 13,956 法线；截图 `viewer/screenshot-product-v1.png`。
+- 产品态接入：`src/product/build.mjs` 读 `reports/eda-placement.json`，`product-state.json` / `scene.json` 增加 `edaPlacement`；UI 显示“PCB4 · DRC pass · 15 个；但网络/铜箔未连”。`productionBlockers` 改成三条真话，`productionReady` 仍为 `false`。
+- 新增 BOM-05；`npm test` **35/35**。
+- 边界：原理图未连线、PCB 无网络/铜箔；DRC pass 只证明封装落位/板框/元件一致，不代表电路或可投板。没有 Gerber/钻孔/坐标，没有实物测试。

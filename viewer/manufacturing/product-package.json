@@ -1,14 +1,24 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-08T07:45:13.959Z",
+  "generatedAt": "2026-12-08T09:19:36.264Z",
   "productName": "WishEDA 智能环境节点",
   "readiness": "prototype",
   "productionReady": false,
   "productionBlockers": [
-    "真实 EDA DRC 未通过（Import Changes / Netlist Error）",
-    "选型尚未逐颗写入 .eprj3 原理图/PCB",
+    "EDA 封装落位 DRC 已通过（PCB4 / 15 个实封装），但原理图未连线、PCB 无网络/铜箔",
+    "未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查",
     "未做实物上电、热、EMC、跌落测试"
   ],
+  "edaPlacement": {
+    "status": "passed",
+    "board": "WishEDA Product V1",
+    "schematic": "Schematic4",
+    "pcb": "PCB4",
+    "components": 15,
+    "connected": false,
+    "evidence": "reports/eda-placement.json",
+    "note": "原理图未连线，PCB 无网络/铜箔；DRC pass 只证明封装落位与板框一致，不代表电路可制造"
+  },
   "selectedIds": [
     "usb-c-16p",
     "ams1117-3.3",

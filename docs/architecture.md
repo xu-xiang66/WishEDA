@@ -106,7 +106,21 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 6. 全部 pass 才写 `manufacturing/01–04 + product-package.json`；否则按 `.generated.json` 清旧包，只写 `BLOCKED.md`。
 7. 写回 `scene.product`，页面用 `renderProduct()` 显示复选框、检查列表、网表/GPIO 摘要，用 `addComponentEnvelopes()` 把包络加入 Three.js assembly。
 
-**边界**：包络是装配预检，不是 EDA 封装；没有写 `.eprj3`。真实 DRC 仍为 `failed`，`productionReady` 固定 `false`。
+**边界**：V1.2 的包络只是装配预检，不是 EDA 封装；真正写 `.eprj3` 的路径在 2.7。烟测工程 DRC 仍为 `failed`；产品板 `PCB4` 的 `passed` 只覆盖封装落位，`productionReady` 固定 `false`。
+
+### 2.7 EDA 封装落位路径（V0.2）
+
+`src/product/build.mjs` 不直接操作 EDA；落位由 `lceda-pro invoke` 驱动，结果写成 `reports/eda-placement.json` 再被产品态读取。
+
+1. 复制源工程到 `.staging/WishEDA Product 20261208`，源工程只读。
+2. 在副本新建 `WishEDA Product V1`：原理图 `Schematic4` / `P1`，PCB `PCB4`。
+3. 用 `lib_Device.search` / `searchByProperties({supplierId})` 按立创编号反查 15 个系统库器件；`libraryUuid` 统一补 `0819f05c4eef4c71ace90d822a990e87`。
+4. 原理图放 15 个同料号符号；`pcb_Document.importChanges(schematicUuid, true)` 导入 PCB，再移动器件到板内。
+5. 板框 `['R',0,0,2400,1600,0,0]`，器件 y 取负值；`pcb_Drc.checkDetailed({})`。
+6. `pcb_Document.save()` / `sch_Document.save()`；`get3DFile(...)` 导出 ZIP/OBJ/MTL。
+7. `build.mjs` 的 `readEdaPlacement()` 把 `edaPlacement` 写进 `packageState`、`state`、`scene.product` 和 CLI 返回；UI 只显示证据和边界。
+
+**已验证死路**：`lib_Device.batchSearchDevices` 返回 `result.lists is not an array`；不要重复。短 stub + net label 在 USB-C/ESP32 密集引脚触发 `PARAM_INVALID 网络名冲突`；`Board3` 已删除。`importChanges` 初始把器件放在 y≈-2660，必须移到负 y 板内。
 
 ## 3. 工具与权限
 

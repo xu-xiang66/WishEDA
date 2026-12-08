@@ -467,7 +467,9 @@ function renderProduct(product) {
     + `${selected.length} 类 / ${bom.qty} 个器件 · BOM ¥${fmt(bom.totalCost, 2)} · `
     + `<b>${summary.passed}/${summary.total}</b> 项自洽检查通过`
     + (product.allPassed ? '' : '<span class="warnline">检查未通过：产线包被阻断，先修正红色项。</span>')
-    + (product.productionReady === false ? '<span class="warnline">量产门禁未过：真实 EDA DRC / 封装落位 / 实物测试仍缺。</span>' : '');
+    + (product.edaPlacement?.status === 'passed'
+      ? `<span style="display:block;margin-top:4px;color:var(--accent);font-size:10px">EDA 实封装落位：${escapeHtml(product.edaPlacement.pcb || 'PCB')} · DRC pass · ${product.edaPlacement.components || 0} 个；但网络/铜箔未连，仍不是可投板文件。</span>`
+      : '<span class="warnline">量产门禁未过：EDA 封装落位 / 网络 / 实物测试仍缺。</span>');
 
   $('#bomList').innerHTML = product.candidates.map((c) => {
     const tags = [
