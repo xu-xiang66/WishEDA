@@ -122,6 +122,8 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 **已验证死路**：`lib_Device.batchSearchDevices` 返回 `result.lists is not an array`；不要重复。短 stub + net label 在 USB-C/ESP32 密集引脚触发 `PARAM_INVALID 网络名冲突`；`Board3` 已删除。`importChanges` 初始把器件放在 y≈-2660，必须移到负 y 板内。
 
+**证据核验**：`wisheda eda-verify` 只读读取 `reports/eda-placement.json`，逐项核对 15 个器件、DRC `passed`/0、PCB/原理图/3D 文件字节数与 SHA256；任一不符即失败，不沿用旧 DRC 结论。它只证明“落位证据链一致”，不改变 `productionReady=false`。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：

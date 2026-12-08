@@ -35,7 +35,8 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
 - 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
 - EDA 实封装落位：staging 副本新建 `WishEDA Product V1` / `Schematic4` / `PCB4`，15 个立创编号器件，板框 60.96×40.64 mm，真实 DRC `passed` / 0 violations；3D ZIP 686,865 B，OBJ 12,195 顶点 / 21,586 面；见 `reports/eda-placement.json`。
-- 测试：`npm test`，**35/35 通过**。
+- EDA 落位证据核验：`wisheda eda-verify` 只读复核 15 个器件、DRC `passed`、PCB/原理图/3D 文件字节数与 SHA256；文件被改动或证据缺失都会失败，不会沿用旧 DRC 结论。
+- 测试：`npm test`，**39/39 通过**。
 
 真实接入记录（可复现）：
 
@@ -54,6 +55,10 @@ node bin/wisheda.mjs drc "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
 node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --ref C1 --value 2.4nF --allow-write
   ECO：C1.Value 2.2nF → 2.4nF（changed=true）
   - 警告：LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号
+
+node bin/wisheda.mjs eda-verify
+  EDA-V01 … EDA-V09：PASS
+  结论：证据链一致；量产门禁仍为 false，不能据此投板。
 ```
 
 注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 只覆盖封装落位 + 板框 + 原理图/PCB 元件一致；原理图未连线、PCB 无网络/铜箔，不能写成“电路通过”或“可投板”。
@@ -114,6 +119,9 @@ node bin/wisheda.mjs product --out viewer --select usb-c-16p,ams1117-3.3,esp32-c
 
 # 查看器里勾选并保存
 node bin/wisheda.mjs viewer --port 4173
+
+# 只读核验 EDA 落位证据链（不调用 EDA，不改工程）
+node bin/wisheda.mjs eda-verify
 ```
 
 实测：默认 12 类 / 15 个器件 / BOM ¥18.30；14/14 检查通过；固件 `SIM_OK`，三场景 LED `[0,1,0]`；截图 `viewer/screenshot-bom.png`。

@@ -109,5 +109,20 @@ test('BOM-05 EDA 落位证据：DRC pass 被接入产品态，但网络未连不
   const scene = JSON.parse(fs.readFileSync(path.join(dir, 'scene.json'), 'utf8'));
   assert.equal(scene.product.edaPlacement.status, 'passed');
   assert.ok(scene.product.productionBlockers.some((b) => /原理图未连线/.test(b)));
+  const checksMd = fs.readFileSync(path.join(dir, 'manufacturing', '04-检查与仿真.md'), 'utf8');
+  assert.match(checksMd, /PCB4/);
+  assert.match(checksMd, /原理图未连线/);
+  assert.doesNotMatch(checksMd, /尚未在 \.eprj3 中逐颗落位/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('BOM-06 无 EDA 证据：门禁写“未完成”，不冒充落位', () => {
+  const dir = fixture();
+  const result = buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected: defaultSelection() });
+  assert.equal(result.edaPlacement, null);
+  assert.ok(result.productionBlockers.some((b) => /未完成/.test(b)));
+  const checksMd = fs.readFileSync(path.join(dir, 'manufacturing', '04-检查与仿真.md'), 'utf8');
+  assert.match(checksMd, /真实 EDA 封装落位\/DRC 未完成/);
+  assert.doesNotMatch(checksMd, /DRC 已通过/);
   fs.rmSync(dir, { recursive: true, force: true });
 });

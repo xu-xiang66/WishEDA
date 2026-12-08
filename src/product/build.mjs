@@ -44,6 +44,17 @@ function readEdaPlacement(outDir) {
   };
 }
 
+function productionBlockersFor(edaPlacement) {
+  const eda = edaPlacement
+    ? `EDA 封装落位 DRC ${edaPlacement.status}（${edaPlacement.pcb || '-'} / ${edaPlacement.components} 个实封装），但${edaPlacement.connected ? '已连网络，仍需铜箔与可投板检查' : '原理图未连线、PCB 无网络/铜箔'}`
+    : '真实 EDA 封装落位/DRC 未完成';
+  return [
+    eda,
+    '未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查',
+    '未做实物上电、热、EMC、跌落测试'
+  ];
+}
+
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
@@ -399,7 +410,7 @@ function bomCsv(bom) {
   return '\ufeff' + lines.join('\r\n') + '\r\n';
 }
 
-function manufacturingFiles({ items, bom, netplan, checks, sim, ctx, firmware, pinMap }) {
+function manufacturingFiles({ items, bom, netplan, checks, sim, ctx, firmware, pinMap, productionBlockers }) {
   const total = round(bom.reduce((s, b) => s + b.extended, 0), 2);
   const mech = `# 01 机械加工清单（原型试制）
 
@@ -445,9 +456,7 @@ ${sim.stdout.trim() || '(无输出)'}
 
 ## 量产门禁（未通过，不能直接投板）
 
-- 真实 EDA DRC：仍为 failed（Import Changes / Netlist Error），需先在工程里修复网表并复跑。
-- 真实封装/焊盘：本包给出的是选型与包络建议，尚未在 .eprj3 中逐颗落位。
-- 电气/热/EMC/跌落：未做实物测试。
+${(productionBlockers || []).map((b) => `- ${b}`).join('\n')}
 `;
   const readme = `# WishEDA 原型试制包
 
@@ -544,11 +553,7 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     productName: PRODUCT_NAME,
     readiness: 'prototype',
     productionReady: false,
-    productionBlockers: [
-      'EDA 封装落位 DRC 已通过（PCB4 / 15 个实封装），但原理图未连线、PCB 无网络/铜箔',
-      '未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查',
-      '未做实物上电、热、EMC、跌落测试'
-    ],
+    productionBlockers: productionBlockersFor(edaPlacement),
     edaPlacement,
     selectedIds,
     board: ctx.board,
@@ -610,7 +615,8 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     outDir: absOut,
     allPassed: checked.allPassed,
     files: manufacturingFiles({
-      items, bom, netplan, checks: checked, sim, ctx, firmware, pinMap
+      items, bom, netplan, checks: checked, sim, ctx, firmware, pinMap,
+      productionBlockers: packageState.productionBlockers
     }),
     packageState
   });

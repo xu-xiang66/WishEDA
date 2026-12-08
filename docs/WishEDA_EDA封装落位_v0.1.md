@@ -104,9 +104,11 @@ DRC `passed` 证明的是：
 | EDA-04 | 原理图/PCB 元件一致，Import Changes 消失 | 通过 | DRC 0 violations |
 | EDA-05 | 真实 3D 可导出、可查看 | 通过 | `product-v1.zip` / OBJ / 截图 |
 | EDA-06 | 网络连接与可投板 | **未通过** | 无网络/铜箔/Gerber；不放开 productionReady |
+| EDA-07 | 证据链可独立核验 | 通过 | `wisheda eda-verify`：15 器件 / DRC pass / 文件字节数与 SHA256 全对 |
 
 ## 7. 下一步
 
+0. 先跑 `node bin/wisheda.mjs eda-verify`；证据链不一致就停下，不要拿旧 DRC 结论继续。
 1. 在 `Schematic4` 里按 11 条网表连引脚（或走网表导入），再做一次 `Import Changes`。
 2. 在 PCB4 里布铜/铺铜/过孔，跑一次带网络的 DRC。
 3. 导出 Gerber、钻孔、坐标文件，跑 `wisheda handoff`。

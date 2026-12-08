@@ -8,6 +8,7 @@ import { renderReport } from '../src/report/render.mjs';
 import { LcedaCli } from '../src/lceda/cli.mjs';
 import { runDrc, summarizeDrc } from '../src/lceda/drc.mjs';
 import { runEco } from '../src/lceda/eco.mjs';
+import { verifyPlacement } from '../src/lceda/placement.mjs';
 import { checkHandoff, renderHandoff } from '../src/handoff/check.mjs';
 import { export3d } from '../src/lceda/export3d.mjs';
 import { unpack3dZip, summarizeObj, makeScene, writeSceneJson, sha256File } from '../src/viewer/obj.mjs';
@@ -43,6 +44,7 @@ function printHelp() {
   wisheda inspect <工程目录> [--json]
   wisheda audit <工程目录> [--out reports/board.md] [--drc] [--json]
   wisheda drc <工程目录> [--out reports/board-drc.json] [--json]
+  wisheda eda-verify [--stage <staging目录>] [--evidence reports/eda-placement.json] [--json]
   wisheda eco <工程目录> --ref C1 --value 2nF --allow-write [--json]
   wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]
   wisheda 3d <工程目录> [--out viewer] [--session <id>] [--from-zip viewer/board.zip] [--project <名称>] [--pcb <名称>] [--layers <n>] [--json]
@@ -391,6 +393,29 @@ async function drc() {
   process.exitCode = r.stage === 'done' ? (r.ok ? 0 : 5) : 2;
 }
 
+async function edaVerify() {
+  try {
+    const result = verifyPlacement({
+      stageDir: valueOf('--stage') || undefined,
+      evidencePath: valueOf('--evidence') || undefined
+    });
+    if (has('--json')) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(`EDA 落位证据：${result.evidencePath}`);
+      console.log(`板：${result.project.board || '-'} / ${result.project.schematic || '-'} / ${result.project.pcb || '-'}`);
+      for (const c of result.checks) {
+        console.log(`- [${c.status === 'pass' ? 'PASS' : 'FAIL'}] ${c.id} ${c.detail}`);
+      }
+      console.log(`结论：${result.ok ? '证据链一致' : '证据链不一致'}；量产门禁仍为 false，不能据此投板。`);
+    }
+    process.exitCode = result.ok ? 0 : 5;
+  } catch (e) {
+    console.error('EDA 证据核验失败：' + (e?.message || e));
+    process.exitCode = 2;
+  }
+}
+
 async function eco() {
   const projectPath = positional()[0];
   if (!projectPath) {
@@ -548,6 +573,7 @@ async function main() {
   if (cmd === 'inspect') return inspect();
   if (cmd === 'audit') return audit();
   if (cmd === 'drc') return drc();
+  if (cmd === 'eda-verify') return edaVerify();
   if (cmd === 'eco') return eco();
   if (cmd === 'handoff') return handoff();
   if (cmd === '3d') return threeD();

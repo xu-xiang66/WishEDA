@@ -8,7 +8,7 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 35/35；`node bin/wisheda.mjs audit ... --drc` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 证据核验） | `npm test` 39/39；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
 | A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
@@ -48,7 +48,7 @@ npm test
 最近一次：
 
 ```text
-tests 35
+tests 39
 pass 35
 fail 0
 ```
@@ -143,5 +143,6 @@ fail 0
 | EDA-04 | 原理图/PCB 元件一致，Import Changes 消失 | 通过：DRC 0 violations |
 | EDA-05 | 真实 3D 可导出/可查看 | 通过：`viewer/product-v1.zip`、`viewer/screenshot-product-v1.png` |
 | EDA-06 | 网络连接与可投板 | **未通过**：无网络/铜箔/Gerber/坐标/实物测试 |
+| EDA-07 | 证据链可独立核验 | 通过：`wisheda eda-verify` 复核 15 器件 / DRC pass / 文件哈希；篡改或缺失即失败 |
 
 > 设计、边界与复现步骤：`docs/WishEDA_EDA封装落位_v0.1.md`。

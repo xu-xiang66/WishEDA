@@ -176,5 +176,8 @@
 - 最终：`pcb_Drc.checkDetailed()` → `state: passed`，`totalCount: 0`；`pcb_Document.save()` / `sch_Document.save()` 落盘；`pcb/PCB4.epcb2` 493,161 B，`sch/Schematic4/P1.esch2` 616,796 B。
 - 3D：`get3DFile('wisheda-product-v1','obj',['Component Model','Via','Silkscreen','Wire In Signal Layer'],'Outfit',true)` → ZIP 686,865 B；OBJ 2,215,002 B / 12,195 顶点 / 21,586 面 / 13,956 法线；截图 `viewer/screenshot-product-v1.png`。
 - 产品态接入：`src/product/build.mjs` 读 `reports/eda-placement.json`，`product-state.json` / `scene.json` 增加 `edaPlacement`；UI 显示“PCB4 · DRC pass · 15 个；但网络/铜箔未连”。`productionBlockers` 改成三条真话，`productionReady` 仍为 `false`。
-- 新增 BOM-05；`npm test` **35/35**。
+- 新增 BOM-05/06；`npm test` **39/39**。BOM-06 专门锁住“没有 EDA 证据时不能冒充落位”：门禁必须写“未完成”。
+- 同步修掉 `manufacturing/04-检查与仿真.md` 的旧口径：不再写“真实 EDA DRC 仍为 failed / 尚未逐颗落位”，改为从 `productionBlockers` 生成当前三条真话。
 - 边界：原理图未连线、PCB 无网络/铜箔；DRC pass 只证明封装落位/板框/元件一致，不代表电路或可投板。没有 Gerber/钻孔/坐标，没有实物测试。
+- 证据核验：新增 `src/lceda/placement.mjs` 与 `wisheda eda-verify`，只读核对 15 个器件、DRC pass、PCB/原理图/3D 文件字节数与 SHA256；文件被改动或证据缺失直接失败。新增 EDA-V10–12，`npm test` **39/39**。
+- 真实核验输出：`EDA-V01…V09 PASS`；结论“证据链一致；量产门禁仍为 false，不能据此投板”。这不是新 DRC，只是防止旧证据被复用。
