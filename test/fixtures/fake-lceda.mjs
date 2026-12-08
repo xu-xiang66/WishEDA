@@ -4,7 +4,7 @@ const args = process.argv.slice(2);
 const cmd = args[0] || '';
 
 if (cmd === 'doctor') {
-  console.log(JSON.stringify({ ok: true, endpoint: 'fake-lceda', mode: 'test' }));
+  console.log(JSON.stringify({ ok: true, connected: true, endpoint: 'fake-lceda', mode: 'test' }));
 } else if (cmd === 'open') {
   console.log(JSON.stringify({ ok: true, session: 'fake-session-001', value: { sessionId: 'fake-session-001' }, path: args[2] || '' }));
 } else if (cmd === 'invoke') {

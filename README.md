@@ -29,7 +29,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - **结论必须有证据**：文件、工具返回、DRC 结果、读回值，缺一不可。
 - **不假装成功**：工具报错、CLI 未启动、DRC 未运行，都会如实标注。
 
-## 当前状态（2026-12-08）
+## 当前状态（2026-12-09）
 
 已完成并通过离线测试：
 
@@ -49,7 +49,9 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 原理图连网 + PCB 铜箔：40 条带网络名短桩，`Protel2` 网表 11 条网络 / 40 端点；`Import Changes` 后两轮自动布线，140 段铜箔 / 16 过孔；带网络 DRC `passed` / 0 violations。
 - 真实生产资料：Gerber ZIP 29,273 B（15 条目）、BOM xlsx 7,719 B（14 行）、坐标 xlsx 8,519 B（16 行）、IPC-D-356A 13,002 B；落在 `viewer/manufacturing/`。
 - EDA 证据核验：`wisheda eda-verify` 只读复核 EDA-V01–V15：15 个器件、DRC `passed`、11 条网络、140 段铜箔、Gerber/BOM/坐标/IPC 与 PCB/原理图/3D 的字节数和 SHA256；文件被改动或证据缺失都会失败。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
-- 测试：`npm test`，**45/45 通过**。
+- 测试：`npm test`，**49/49 通过**。
+- 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
+- 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
 
 真实接入记录（可复现）：
 
@@ -178,7 +180,7 @@ npm ci
 npm test
 ```
 
-预期：`tests 45 / pass 45 / fail 0`。
+预期：`tests 49 / pass 49 / fail 0`。
 
 **案例 2：离线工程体检**
 
@@ -286,7 +288,9 @@ npm test
 | TC-02 | DFM012/013/020/010 规则与误报 |
 | TC-03 | 报告章节、证据、验收表、确定性 |
 | TC-04 | MCP initialize/list/call/未知工具 |
+| TC-04b | MCP 命令不存在：明确失败，不抛未捕获 ENOENT |
 | TC-05 | CLI doctor/open/invoke 契约 |
+| TC-05c | doctor 在 CLI 不存在时不得误报 connected |
 | TC-06 | Agent 只读工具循环 |
 | TC-06b | 写工具默认拒绝 |
 | TC-06c | 写工具显式放行 |
@@ -297,10 +301,10 @@ npm test
 | TC-09b | 真实 Gerber ZIP + BOM/坐标 xlsx 位号齐套 |
 | BOM-01–07 | 选型/缺件阻断/替代料/缺主控/EDA 证据/无证据不冒充落位/网表端点唯一 |
 | EDA-V10–V15 | 连网+铜箔+Gerber/BOM/坐标/IPC 证据链；篡改/缺失即失败 |
-| CAD-01–10 | 许愿解析、Manifold 抽壳、OBJ、增量参数、撤销 |
+| CAD-01–12 | 许愿解析、Manifold 抽壳、OBJ、增量参数、撤销、noop warning、移动口位不新建 |
 | 3D-01–07 | ZIP/OBJ/scene 证据、静态服务器、建模接口、选型接口 |
 
-最近一次结果：`tests 45 / pass 45 / fail 0`。
+最近一次结果：`tests 49 / pass 49 / fail 0`。
 
 ## 目标验收表
 
@@ -309,7 +313,7 @@ npm test
 | 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
 | 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
 | 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
-| 可复现 | 合成 fixture + 45 个自动化测试 | `test/`、`npm test` |
+| 可复现 | 合成 fixture + 49 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
 | 完整演示 | 2 分 45 秒中文演示视频，含真实终端输出与 Gerber/3D 画面 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |

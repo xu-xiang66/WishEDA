@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadEnv, config } from '../src/config.mjs';
 import { readProject, projectBrief } from '../src/lceda/project.mjs';
 import { runDfm, summarizeFindings } from '../src/rules/dfm.mjs';
@@ -38,6 +39,22 @@ function positional() {
   return rest.filter((x, i) => !x.startsWith('--') && !(i > 0 && rest[i - 1].startsWith('--')));
 }
 const ALLOW_WRITE = has('--allow-write') || process.env.AGENT_ALLOW_WRITE === '1';
+
+const VIEWER_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'viewer');
+
+function ensureViewerAssets(outDir) {
+  const absOut = path.resolve(outDir);
+  const absViewer = path.resolve(VIEWER_ROOT);
+  if (absOut === absViewer) return;
+  const indexPath = path.join(absOut, 'index.html');
+  if (!fs.existsSync(indexPath) && fs.existsSync(path.join(absViewer, 'index.html'))) {
+    fs.copyFileSync(path.join(absViewer, 'index.html'), indexPath);
+  }
+  const vendorPath = path.join(absOut, 'vendor');
+  if (!fs.existsSync(vendorPath) && fs.existsSync(path.join(absViewer, 'vendor'))) {
+    fs.cpSync(path.join(absViewer, 'vendor'), vendorPath, { recursive: true });
+  }
+}
 
 function printHelp() {
   console.log(`WishEDA ${PKG.version}
@@ -239,6 +256,7 @@ async function threeD() {
     sessionId: r.sessionId
   });
   const scenePath = writeSceneJson(path.join(outDir, 'scene.json'), scene);
+  ensureViewerAssets(outDir);
   const ok = summary.vertices > 0;
   if (has('--json')) {
     console.log(JSON.stringify({ ok, stage: 'done', zip: zipPath, obj: unpacked.objPath, mtl: unpacked.mtlPath, scene: scenePath, pcb: r.pcb, copperLayers: r.copperLayers, stats: summary }, null, 2));

@@ -13,16 +13,29 @@ export class McpStdioClient {
     this.nextId = 0;
     this.stderr = '';
     this.closed = false;
+    this.startError = null;
     this.onNotification = opts.onNotification || (() => {});
   }
 
   async start() {
     if (this.child) return this;
-    this.child = spawn(this.command, this.args, {
-      cwd: this.cwd,
-      env: this.env,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true
+    try {
+      this.child = spawn(this.command, this.args, {
+        cwd: this.cwd,
+        env: this.env,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true
+      });
+    } catch (e) {
+      this.startError = e;
+      throw new Error(`MCP 进程启动失败：${e?.message || e}`);
+    }
+    this.child.on('error', (e) => {
+      this.closed = true;
+      this.startError = e;
+      const error = new Error(`MCP 进程启动失败：${e?.message || e}`);
+      for (const [, p] of this.pending) { clearTimeout(p.timer); p.reject(error); }
+      this.pending.clear();
     });
     this.child.stdout.on('data', (chunk) => this._ingest(chunk));
     this.child.stderr.on('data', (chunk) => { this.stderr = (this.stderr + String(chunk)).slice(-4000); });
@@ -32,12 +45,17 @@ export class McpStdioClient {
       for (const [, p] of this.pending) { clearTimeout(p.timer); p.reject(error); }
       this.pending.clear();
     });
-    await this.request('initialize', {
-      protocolVersion: '2024-11-05',
-      capabilities: {},
-      clientInfo: { name: 'wisheda', version: '0.1.0' }
-    }, 20000);
-    this.notify('notifications/initialized', {});
+    try {
+      await this.request('initialize', {
+        protocolVersion: '2024-11-05',
+        capabilities: {},
+        clientInfo: { name: 'wisheda', version: '0.1.0' }
+      }, Math.min(this.timeoutMs, 20000));
+      this.notify('notifications/initialized', {});
+    } catch (e) {
+      this.close();
+      throw e;
+    }
     return this;
   }
 
@@ -47,6 +65,7 @@ export class McpStdioClient {
   }
 
   request(method, params = {}, timeoutMs = this.timeoutMs) {
+    if (this.startError) return Promise.reject(new Error(`MCP 进程启动失败：${this.startError?.message || this.startError}`));
     if (!this.child || this.closed) return Promise.reject(new Error('MCP 未启动'));
     const id = ++this.nextId;
     return new Promise((resolve, reject) => {

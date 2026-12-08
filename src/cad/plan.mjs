@@ -284,7 +284,8 @@ export function parseWishPatch(text, board, basePlan = null, opts = {}) {
 
   // 接口口
   const removePort = /(不要|不用|去掉|取消|删掉|封掉).{0,8}(USB|Type-?C|接口|开孔)/i.test(raw);
-  const wantsPort = /(USB|Type-?C|接口口|开个口|开口)/i.test(raw) && !removePort;
+  const moveOnly = /(左移|右移|前移|后移|移到|挪到)/.test(raw);
+  const wantsPort = /(USB|Type-?C|接口口|开个口|开口)/i.test(raw) && !removePort && !moveOnly;
   if (removePort) {
     p.port = null;
   } else if (wantsPort) {

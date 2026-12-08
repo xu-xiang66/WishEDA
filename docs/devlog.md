@@ -219,3 +219,16 @@
 - 删除 README、`.env.example` 中的临时本地端点字样；仓库扫描无 API Key、无临时端点。
 - 补视频发布说明 `viewer/WishEDA_Demo_发布说明.md`，README 与视频说明均保留统一话题。
 - 边界：这次模型测试是只读 DRC，不改变 `productionReady=false`，未打样、未做实物测试。
+
+### 2026-12-09 06:30–07:00 鲁棒性回归：连接误报、MCP 崩溃、许愿静默
+
+- 评估先跑：`npm test` 45/45；Windows 真机 `doctor` 连接 4.1.126、`PCB4` 真实 DRC `passed / 0`、`eda-verify` 15/15、`handoff` 齐套；同时复现三个问题：
+  - CLI 不存在时 `doctor` 同时输出 `ok:false` 和 `connected:true`。
+  - 无 EDA 时 `mcp-tools` / `ask` 抛未捕获 `spawn ENOENT`。
+  - `model` 对“移动 USB 口 / 加圆角”返回 `ok:true` 但 `action:noop`，且 `warnings` 丢失。
+- 修复 `src/lceda/cli.mjs`：`connected` 必须同时满足 CLI 执行成功、JSON 存在、`value.connected === true`；新增 TC-05c。
+- 修复 `src/lceda/mcp-client.mjs`：监听子进程 `error`，拒绝 pending 请求并清理；`start()` 初始化超时受 `timeoutMs` 约束；新增 TC-04b。
+- 修复 `src/cad/apply.mjs`：`noop` 返回保留 `warnings`；修复 `src/cad/plan.mjs`：带“左移/右移/移到”的口修许愿不再被当成“新建 USB 口”；新增 CAD-11 / CAD-12。
+- 修复 `bin/wisheda.mjs`：`3d --out` 到新目录时自动补 `index.html` 和 `vendor/`，查看器不再首页 404。
+- 修复后 `npm test` **49/49 通过**；Windows 真机复跑 `doctor` / `drc` / `eda-verify` / `handoff` 均通过。
+- 边界：staging 副本内部索引名仍是 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；这是同一个 staging 工程的源名/板名，不是第二个产品。

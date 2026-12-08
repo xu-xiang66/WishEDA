@@ -25,3 +25,12 @@ test('TC-04 MCP 客户端：initialize / tools/list / tools/call', async () => {
     client.close();
   }
 });
+
+test('TC-04b MCP 客户端：命令不存在时明确失败，不产生未捕获 ENOENT', async () => {
+  const client = new McpStdioClient('definitely-not-a-real-lceda-binary', [], { timeoutMs: 3000 });
+  try {
+    await assert.rejects(() => client.start(), /MCP 进程启动失败|spawn|ENOENT/);
+  } finally {
+    client.close();
+  }
+});

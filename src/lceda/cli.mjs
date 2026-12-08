@@ -75,7 +75,9 @@ export class LcedaCli {
   async doctor() {
     const r = await this.run(['doctor'], { timeoutMs: 15000 });
     const value = r.json?.value || r.json || {};
-    const connected = value.connected !== false;
+    // 只有 CLI 真正执行成功，且返回 connected=true，才算连上。
+    // 不能把空对象/ENOENT 当成“未明确否认连接”，否则第一次安装就会误报。
+    const connected = r.ok === true && r.json != null && value.connected === true;
     return {
       ...r,
       bin: this.bin,

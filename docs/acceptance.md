@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 45/45；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 49/49；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
 | A-04 | GitHub 公开仓库 | 通过（公开仓库） | https://github.com/xu-xiang66/WishEDA |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 45 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 49 个测试，见第 3 节 |
 | A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒）；发布说明见 `viewer/WishEDA_Demo_发布说明.md` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 | A-10 | AI Agent 赛道模型实测 | 通过 | `qwen4-35b-a3b-ud-iq3_xxs`；真实 `ask` 2 步；PCB4 DRC passed / 0；见 `docs/model-verification.md` |
@@ -30,7 +30,7 @@
 | P-06 | 报告确定性 | 同一输入两次输出一致（除时间） | 通过 |
 | P-07 | 写操作默认拒绝 | 无 `--allow-write` 时写工具不执行 | 通过 |
 | P-08 | 写操作显式放行 | 有 `--allow-write` 时写工具执行 | 通过 |
-| P-09 | 真实 DRC | 调 CLI 跑 DRC 并保留原始结果 | 通过（真实返回 `failed`，1 条 Import Changes） |
+| P-09 | 真实 DRC | 调 CLI 跑 DRC 并保留原始结果 | 通过（烟测工程 `failed`，1 条 Import Changes；产品板 `PCB4` `passed` / 0，见本次回归） |
 | P-10 | 真实改版读回 | before/after 值一致 | 通过（C1 2.2nF → 2.4nF 读回；元数据不一致已告警） |
 | P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 通过（真实工程已导出 Gerber/BOM/坐标/IPC；`handoff` 可复核） |
 | P-12 | 选型与 3D 包络 | 15 个候选、12 个默认件，勾选后 3D 同步 | 通过（`screenshot-bom.png`；`scene.product.components=12`） |
@@ -50,8 +50,8 @@ npm test
 最近一次：
 
 ```text
-tests 45
-pass 45
+tests 49
+pass 49
 fail 0
 ```
 
@@ -62,7 +62,9 @@ fail 0
 | TC-02 | `test/rules.test.mjs` | DFM012=1 high；DFM013=2 medium；DFM020=0；DFM010=0 |
 | TC-03 | `test/report.test.mjs` | 固定章节、证据、验收表、确定性 |
 | TC-04 | `test/mcp-client.test.mjs` | initialize/list/call/未知工具 |
+| TC-04b | `test/mcp-client.test.mjs` | 命令不存在时明确失败，不产生未捕获 ENOENT |
 | TC-05 | `test/cli.test.mjs` | doctor/open/invoke 契约 |
+| TC-05c | `test/cli.test.mjs` | CLI 不存在时 doctor 不得误报 connected |
 | TC-06 | `test/agent-loop.test.mjs` | 只读工具循环收敛 |
 | TC-06b | `test/agent-loop.test.mjs` | 写工具默认拒绝 |
 | TC-06c | `test/agent-loop.test.mjs` | 写工具显式放行 |
@@ -81,6 +83,8 @@ fail 0
 | CAD-08 | `test/cad.test.mjs` | 多加散热孔后撤销，回到上一版 |
 | CAD-09 | `test/cad.test.mjs` | 去掉 USB 口；重新开始回默认 |
 | CAD-10 | `test/cad.test.mjs` | 没有上一步时撤销明确失败 |
+| CAD-11 | `test/cad.test.mjs` | 不支持的许愿返回 noop + warning，不静默成功 |
+| CAD-12 | `test/cad.test.mjs` | 移动口位不会被误解成新建 USB 口 |
 | BOM-01 | `test/product.test.mjs` | 推荐选型 14/14；固件 `SIM_OK`；试制包 8 个文件 |
 | BOM-02 | `test/product.test.mjs` | 缺关键件阻断；旧 BOM 被清；`BLOCKED.md` 存在 |
 | BOM-03 | `test/product.test.mjs` | AHT20 替换 SHT30 仍 14/14；网表同步 |
@@ -94,6 +98,31 @@ fail 0
 | EDA-T03 | `test/eda-placement.test.mjs` | 证据缺失，明确失败 |
 | EDA-T04 | `test/eda-placement.test.mjs` | Gerber 缺失，制造证据链失败 |
 | 3D-07 | `test/viewer.test.mjs` | `POST /api/product` 把勾选数组交给构建器 |
+
+### 3.1 2026-12-09 回归修复
+
+| 项 | 修复 | 证据 |
+|---|---|---|
+| CLI 误报 | `doctor` 只在 CLI 执行成功且 `value.connected === true` 时返回 `connected:true` | TC-05c；无 CLI 实跑 |
+| MCP 崩溃 | `spawn` 的 `error` 事件会拒绝 pending，`mcp-tools` / `ask` 返回可读错误 | TC-04b；无 CLI 实跑 |
+| 许愿静默 | `applyWish` 的 `noop` 分支保留 `warnings`；“移动 USB 口”不再被当成新建口 | CAD-11 / CAD-12 |
+| 3D 新目录 | `3d --out` 自动补 `index.html` / `vendor` | 本次临时目录实跑 |
+
+真机回归：
+
+```text
+node bin/wisheda.mjs doctor
+  connected: true / bridge 4.1.126.e878aa07
+
+node bin/wisheda.mjs drc ".staging/WishEDA Product 20261208" --pcb PCB4
+  DRC：passed，0 条
+
+node bin/wisheda.mjs eda-verify
+  EDA-V01–V15：PASS
+
+node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/manufacturing
+  Gerber 1 / BOM 2 / 坐标 1，齐套
+```
 
 ## 4. 实机接入验收（已完成/待补）
 

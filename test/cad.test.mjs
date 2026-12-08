@@ -196,3 +196,32 @@ test('CAD-10 增量许愿：没有上一步时撤销必须明确失败', async (
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('CAD-11 不支持的许愿：noop 必须带 warning，不能静默成功', async () => {
+  const { dir, scenePath } = makeApplyFixture();
+  try {
+    const first = await applyWish({
+      wish: '壁厚2mm，高20mm，4个M3支撑柱，5个3mm散热孔，开个USB口',
+      scenePath,
+      outDir: dir
+    });
+    assert.equal(first.ok, true);
+
+    const noop = await applyWish({ wish: '把USB口往左移5mm', scenePath, outDir: dir });
+    assert.equal(noop.ok, true);
+    assert.equal(noop.action, 'noop');
+    assert.equal(noop.params.height, 20);
+    assert.equal(noop.params.wall, 2);
+    assert.ok((noop.warnings || []).some((w) => /孔位移动/.test(w)));
+    assert.equal(noop.step, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CAD-12 移动口位不能被误解成“新建 USB 口”', () => {
+  const r = parseWish('把USB口往左移5mm', board);
+  assert.equal(r.plan.params.port, null);
+  assert.equal(r.action, 'noop');
+  assert.ok((r.warnings || []).some((w) => /孔位移动/.test(w)));
+});

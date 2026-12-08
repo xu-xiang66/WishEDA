@@ -32,3 +32,11 @@ test('TC-05b CLI --help 版本必须与 package.json 一致', async () => {
   const { stdout } = await execFileAsync(process.execPath, [path.join(here, '..', 'bin', 'wisheda.mjs'), '--help']);
   assert.match(stdout, new RegExp(`^WishEDA ${pkg.version.replaceAll('.', '\\.')}\\b`));
 });
+
+test('TC-05c doctor 在 CLI 不存在时不得误报 connected', async () => {
+  const cli = new LcedaCli('definitely-not-a-real-lceda-binary', { timeoutMs: 3000 });
+  const doctor = await cli.doctor();
+  assert.equal(doctor.ok, false);
+  assert.equal(doctor.connected, false);
+  assert.equal(doctor.json, null);
+});

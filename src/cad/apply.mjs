@@ -112,6 +112,7 @@ export async function applyWish({ wish, scenePath, outDir }) {
       summary: parsed.summary,
       stats: state.current.stats,
       params: state.current.params,
+      warnings: parsed.warnings || [],
       state: statePath,
       plan: planPath,
       history: publicHistory(state.history)
