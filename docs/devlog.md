@@ -232,3 +232,8 @@
 - 修复 `bin/wisheda.mjs`：`3d --out` 到新目录时自动补 `index.html` 和 `vendor/`，查看器不再首页 404。
 - 修复后 `npm test` **49/49 通过**；Windows 真机复跑 `doctor` / `drc` / `eda-verify` / `handoff` 均通过。
 - 边界：staging 副本内部索引名仍是 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；这是同一个 staging 工程的源名/板名，不是第二个产品。
+
+### 2026-12-09 07:10 Release 附件补传
+
+- 补传 `WishEDA_Demo_v0.3.0.mp4`（7,541,668 B）到 `v0.3.0` Release；README 里的演示视频链接不再 404，实测 HTTP 200 / 可下载。
+- `WishEDA_v0.3.0.zip` 仍是旧源码包，本轮未替换；`main` 已包含 49/49 测试与本次鲁棒性修复。没有把旧 tag 强行指向新代码，避免版本语义混乱。
