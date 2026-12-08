@@ -4,4 +4,4 @@
 
 - 设计自洽检查：14/14 通过；总体 PASS
 - BOM：¥18.3（12 行，不含 PCB/贴片/外壳加工费）
-- 文件：01 机械、02 BOM、03 网表/固件、04 检查/仿真、product-package.json
+- 文件：01 机械、02 BOM、03 网表/固件、04 检查/仿真、05 EDA 生产资料、product-package.json

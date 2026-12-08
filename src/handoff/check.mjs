@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { unzipSync, strFromU8 } from 'fflate';
 
 const GERBER_EXT = new Set(['.gbr', '.ger', '.gtl', '.gbl', '.gts', '.gbs', '.gto', '.gbo', '.drl', '.xln']);
+const GERBER_ZIP_HINT = /(gerber|pcb|制板|嘉立创)/i;
 const BOM_HINT = /(bom|物料|用料)/i;
 const POS_HINT = /(坐标|pick|place|pos|cpn|centroid)/i;
 const DESIGNATOR_RE = /\b[A-Z]{1,4}\d{1,4}\b/g;
@@ -17,8 +19,40 @@ function walk(dir, out = []) {
   return out;
 }
 
+function unzipEntries(file) {
+  try {
+    return unzipSync(new Uint8Array(fs.readFileSync(file)));
+  } catch {
+    return null;
+  }
+}
+
+function isGerberZip(file) {
+  if (path.extname(file).toLowerCase() !== '.zip') return false;
+  if (!GERBER_ZIP_HINT.test(path.basename(file))) return false;
+  const entries = unzipEntries(file);
+  if (!entries) return false;
+  return Object.keys(entries).some((name) => GERBER_EXT.has(path.extname(name).toLowerCase()));
+}
+
+function readText(file) {
+  if (path.extname(file).toLowerCase() === '.xlsx') {
+    const entries = unzipEntries(file);
+    if (!entries) return '';
+    return Object.entries(entries)
+      .filter(([name]) => /^xl\/(sharedStrings|worksheets\/.*)\.xml$/i.test(name))
+      .map(([, data]) => strFromU8(data))
+      .join('\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>');
+  }
+  return fs.readFileSync(file, 'utf8');
+}
+
 function readDesignators(file, known) {
-  const text = fs.readFileSync(file, 'utf8');
+  const text = readText(file);
   const found = new Set();
   for (const m of text.matchAll(DESIGNATOR_RE)) {
     const d = m[0].toUpperCase();
@@ -30,9 +64,11 @@ function readDesignators(file, known) {
 export function checkHandoff(project, opts = {}) {
   const root = path.resolve(opts.dir || project.root);
   const files = walk(root);
-  const gerbers = files.filter((f) => GERBER_EXT.has(path.extname(f).toLowerCase()));
+  const standaloneGerbers = files.filter((f) => GERBER_EXT.has(path.extname(f).toLowerCase()));
+  const gerberZips = files.filter((f) => isGerberZip(f));
+  const gerbers = [...standaloneGerbers, ...gerberZips];
   const boms = files.filter((f) => /\.(csv|xlsx|xls)$/i.test(f) && BOM_HINT.test(path.basename(f)));
-  const positions = files.filter((f) => /\.(csv|txt)$/i.test(f) && POS_HINT.test(path.basename(f)));
+  const positions = files.filter((f) => /\.(csv|xlsx|txt)$/i.test(f) && POS_HINT.test(path.basename(f)));
   const known = new Set((project.components || []).map((c) => String(c.designator || '').toUpperCase()).filter(Boolean));
   const findings = [];
   const add = (id, severity, title, detail, evidence, suggestion) => findings.push({ id, severity, title, detail, evidence, suggestion });

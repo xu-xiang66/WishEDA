@@ -39,18 +39,47 @@ function readEdaPlacement(outDir) {
     pcb: j.pcb || null,
     components: Number(j.componentCount || (Array.isArray(j.components) ? j.components.length : 0)),
     connected: j.netlist?.connected === true,
+    routed: Boolean(j.routing && Number(j.routing.lines) > 0 && j.routing.drcState === 'passed'),
+    copperLines: Number(j.routing?.lines) || 0,
+    vias: Number(j.routing?.vias) || 0,
+    netCount: Number(j.netlist?.netCount) || 0,
+    gerber: j.manufacturing?.gerber?.path || null,
+    gerberBytes: Number(j.manufacturing?.gerber?.bytes) || 0,
+    gerberSha256: j.manufacturing?.gerber?.sha256 || null,
+    bom: j.manufacturing?.bom?.path || null,
+    bomBytes: Number(j.manufacturing?.bom?.bytes) || 0,
+    bomSha256: j.manufacturing?.bom?.sha256 || null,
+    pickAndPlace: j.manufacturing?.pickAndPlace?.path || null,
+    pnpBytes: Number(j.manufacturing?.pickAndPlace?.bytes) || 0,
+    pnpSha256: j.manufacturing?.pickAndPlace?.sha256 || null,
+    ipc: j.manufacturing?.ipcD356A?.path || null,
+    ipcBytes: Number(j.manufacturing?.ipcD356A?.bytes) || 0,
+    ipcSha256: j.manufacturing?.ipcD356A?.sha256 || null,
+    drcCheckedAt: j.drc?.checkedAt || null,
+    engineeringRelease: j.engineeringRelease === true,
     evidence: path.relative(path.resolve(outDir, '..'), evidencePath).replace(/\\/g, '/'),
     note: j.netlist?.note || null
   };
 }
 
 function productionBlockersFor(edaPlacement) {
+  const state = !edaPlacement
+    ? '真实 EDA 封装落位/DRC 未完成'
+    : edaPlacement.routed
+      ? '连网+铜箔+带网络 DRC pass'
+      : edaPlacement.connected
+        ? '已连网络但铜箔/带网络 DRC 未完成'
+        : '原理图未连线、PCB 无网络/铜箔';
   const eda = edaPlacement
-    ? `EDA 封装落位 DRC ${edaPlacement.status}（${edaPlacement.pcb || '-'} / ${edaPlacement.components} 个实封装），但${edaPlacement.connected ? '已连网络，仍需铜箔与可投板检查' : '原理图未连线、PCB 无网络/铜箔'}`
-    : '真实 EDA 封装落位/DRC 未完成';
+    ? `EDA ${state}（${edaPlacement.pcb || '-'} / ${edaPlacement.components} 个实封装 / ${edaPlacement.copperLines} 段铜箔 / ${edaPlacement.vias} 个过孔 / ${edaPlacement.netCount} 条网络）`
+    : state;
+  const manufacturingReady = Boolean(edaPlacement?.gerber && edaPlacement?.bom && edaPlacement?.pickAndPlace);
+  const mfg = manufacturingReady
+    ? 'Gerber/BOM/坐标/IPC 已生成（DRC 0），但尚未下单打样、未做拼板与嘉立创工艺复核'
+    : '未生成完整 Gerber/钻孔/坐标/BOM 文件，未做拼板与工艺检查';
   return [
     eda,
-    '未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查',
+    mfg,
     '未做实物上电、热、EMC、跌落测试'
   ];
 }
@@ -157,7 +186,7 @@ function buildNetplan(items) {
       note: '公共地',
       endpoints: filter([
         'J1.GND', 'U1.GND', 'C1.2', 'C2.2', 'C3.2', 'U2.GND', 'U3.GND',
-        'Q1.S', 'R1.2', 'SW1.2', 'R4.2', 'R5.2', 'BZ1.2'
+        'Q1.S', 'SW1.2', 'R4.2', 'R5.2', 'BZ1.2'
       ])
     },
     {
@@ -410,7 +439,7 @@ function bomCsv(bom) {
   return '\ufeff' + lines.join('\r\n') + '\r\n';
 }
 
-function manufacturingFiles({ items, bom, netplan, checks, sim, ctx, firmware, pinMap, productionBlockers }) {
+function manufacturingFiles({ items, bom, netplan, checks, sim, ctx, firmware, pinMap, productionBlockers, edaPlacement }) {
   const total = round(bom.reduce((s, b) => s + b.extended, 0), 2);
   const mech = `# 01 机械加工清单（原型试制）
 
@@ -458,20 +487,45 @@ ${sim.stdout.trim() || '(无输出)'}
 
 ${(productionBlockers || []).map((b) => `- ${b}`).join('\n')}
 `;
+  const edaMd = edaPlacement
+    ? `# 05 EDA 生产资料（真实导出）
+
+- 板：${edaPlacement.board || '-'} / ${edaPlacement.schematic || '-'} / ${edaPlacement.pcb || '-'}
+- 证据：${edaPlacement.evidence}
+- 带网络 DRC：${edaPlacement.status}（${edaPlacement.drcCheckedAt || '时间未记录'}）
+- 网络：${edaPlacement.netCount} 条 / ${edaPlacement.components} 个实封装
+- 铜箔：${edaPlacement.copperLines} 段 / ${edaPlacement.vias} 个过孔
+
+## 导出文件
+
+| 文件 | 字节 | SHA256 |
+|---|---|---|
+| ${edaPlacement.gerber || '-'} | ${edaPlacement.gerberBytes || 0} | ${edaPlacement.gerberSha256 || '-'} |
+| ${edaPlacement.bom || '-'} | ${edaPlacement.bomBytes || 0} | ${edaPlacement.bomSha256 || '-'} |
+| ${edaPlacement.pickAndPlace || '-'} | ${edaPlacement.pnpBytes || 0} | ${edaPlacement.pnpSha256 || '-'} |
+| ${edaPlacement.ipc || '-'} | ${edaPlacement.ipcBytes || 0} | ${edaPlacement.ipcSha256 || '-'} |
+
+> Gerber/BOM/坐标/IPC 由嘉立创 EDA 专业版真实导出，文件位于 \`viewer/manufacturing/\`。DRC 0 只代表软件规则检查通过，未代表嘉立创工艺复核、打样或实物测试。交付核对照见 \`reports/real-handoff.md\`（Gerber 1 / BOM 2 / 坐标 1，15 个位号齐套）。
+`
+    : `# 05 EDA 生产资料（未生成）
+
+未读取到 \`reports/eda-placement.json\` 的真实证据，不能把 Gerber/BOM/坐标/IPC 写成已生成。
+`;
   const readme = `# WishEDA 原型试制包
 
 这是“构思 → 选型 → 3D 包络 → 软件骨架 → 自洽检查 → 分段清单”的原型交付，不是可直接量产的全套生产资料。
 
 - 设计自洽检查：${checks.summary.passed}/${checks.summary.total} 通过；总体 ${checks.allPassed ? 'PASS' : 'FAIL'}
 - BOM：¥${total}（${bom.length} 行，不含 PCB/贴片/外壳加工费）
-- 文件：01 机械、02 BOM、03 网表/固件、04 检查/仿真、product-package.json
+- 文件：01 机械、02 BOM、03 网表/固件、04 检查/仿真、05 EDA 生产资料、product-package.json
 `;
   return {
     'README.md': readme,
     '01-机械加工.md': mech,
     '02-电气BOM.csv': bomCsv(bom),
     '03-网表与固件.md': net,
-    '04-检查与仿真.md': checksMd
+    '04-检查与仿真.md': checksMd,
+    '05-EDA生产资料.md': edaMd
   };
 }
 
@@ -616,7 +670,8 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
     allPassed: checked.allPassed,
     files: manufacturingFiles({
       items, bom, netplan, checks: checked, sim, ctx, firmware, pinMap,
-      productionBlockers: packageState.productionBlockers
+      productionBlockers: packageState.productionBlockers,
+      edaPlacement
     }),
     packageState
   });

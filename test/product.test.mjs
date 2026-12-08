@@ -126,3 +126,22 @@ test('BOM-06 无 EDA 证据：门禁写“未完成”，不冒充落位', () =>
   assert.doesNotMatch(checksMd, /DRC 已通过/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('BOM-07 网表端点唯一：R1.2 只在 LED_A，不能同时出现在 GND', () => {
+  const dir = fixture();
+  const result = buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected: defaultSelection() });
+  const gnd = result.netplan.find((n) => n.net === 'GND');
+  const ledA = result.netplan.find((n) => n.net === 'LED_A');
+  assert.ok(gnd);
+  assert.ok(ledA);
+  assert.equal(gnd.endpoints.includes('R1.2'), false);
+  assert.equal(ledA.endpoints.includes('R1.2'), true);
+  const seen = new Map();
+  for (const net of result.netplan) {
+    for (const endpoint of net.endpoints) {
+      assert.equal(seen.has(endpoint), false, `${endpoint} 同时出现在 ${seen.get(endpoint)} 和 ${net.net}`);
+      seen.set(endpoint, net.net);
+    }
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+});

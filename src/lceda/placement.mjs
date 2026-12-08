@@ -96,6 +96,65 @@ export function verifyPlacement({ stageDir, evidencePath } = {}) {
   const obj = fileFingerprint(objPath, { bytes: evidence.threed?.objBytes, sha256: evidence.threed?.objSha256 });
   checks.push(check('EDA-V09', obj.ok, `OBJ：${obj.detail}`));
 
+  const routing = evidence.routing || null;
+  const byNet = routing?.byNet && typeof routing.byNet === 'object' ? routing.byNet : {};
+  const routeLines = Number(routing?.lines) || 0;
+  const routeVias = Number(routing?.vias) || 0;
+  const routeNetCount = Object.keys(byNet).length;
+  const byNetSum = Object.values(byNet).reduce((s, n) => s + Number(n || 0), 0);
+  const routeOk = Boolean(
+    routing &&
+    routeLines >= 100 &&
+    routeVias >= 8 &&
+    routeNetCount === 11 &&
+    byNetSum === routeLines &&
+    routing.drcState === 'passed'
+  );
+  checks.push(check('EDA-V10', routeOk, `routing.lines=${routeLines} / vias=${routeVias} / nets=${routeNetCount} / byNetSum=${byNetSum} / drcState=${routing?.drcState || '-'}`));
+
+  function verifyManufacture(key, id, label, extraOk, extraDetail) {
+    const m = evidence.manufacturing?.[key];
+    const p = resolveEvidenceFile(m?.path, stage);
+    const fp = fileFingerprint(p, { bytes: m?.bytes, sha256: m?.sha256 });
+    const ok = fp.ok && Boolean(m) && extraOk(m);
+    checks.push(check(id, ok, `${label}：${fp.detail}${extraDetail ? ` / ${extraDetail(m)}` : ''}`));
+    return { ok, path: p, meta: m || null };
+  }
+
+  const gerber = verifyManufacture(
+    'gerber', 'EDA-V11', 'Gerber',
+    (m) => Array.isArray(m.entries) && m.entries.length >= 10 && m.entries.some((e) => e.endsWith('.GTL')) && m.entries.some((e) => e.endsWith('.GBL')) && m.entries.some((e) => e.endsWith('.GKO')) && m.entries.some((e) => e.endsWith('.DRL')),
+    (m) => `entries=${Array.isArray(m.entries) ? m.entries.length : '-'}`
+  );
+  const bom = verifyManufacture(
+    'bom', 'EDA-V12', 'BOM',
+    (m) => Number(m.sheetRows) >= 14,
+    (m) => `sheetRows=${m.sheetRows ?? '-'}`
+  );
+  const pnp = verifyManufacture(
+    'pickAndPlace', 'EDA-V13', '坐标文件',
+    (m) => Number(m.sheetRows) >= 16,
+    (m) => `sheetRows=${m.sheetRows ?? '-'}`
+  );
+  const ipc = verifyManufacture(
+    'ipcD356A', 'EDA-V14', 'IPC-D-356A',
+    () => true,
+    () => '电气测试网表'
+  );
+
+  const releaseDeclared = evidence.engineeringRelease === true;
+  const releaseOk = !releaseDeclared || Boolean(
+    routeOk &&
+    gerber.ok && bom.ok && pnp.ok && ipc.ok &&
+    evidence.release?.netlistConnected === true &&
+    evidence.release?.copperRouted === true &&
+    evidence.release?.drcPassed === true &&
+    evidence.release?.gerberReady === true &&
+    evidence.release?.physicalTested === false &&
+    evidence.productionReady === false
+  );
+  checks.push(check('EDA-V15', releaseOk, releaseDeclared ? `engineeringRelease=true / physicalTested=${evidence.release?.physicalTested === true}` : '未声明 engineeringRelease，不阻断证据一致性'));
+
   for (const c of checks) {
     if (c.status !== 'pass') blockers.push(`${c.id} ${c.detail}`);
   }
@@ -121,15 +180,22 @@ export function verifyPlacement({ stageDir, evidencePath } = {}) {
     },
     drc: evidence.drc || null,
     netlist: evidence.netlist || null,
+    routing,
+    manufacturing: evidence.manufacturing || null,
+    release: evidence.release || null,
     files: {
       pcb: pcbPath,
       schematic: schPath,
       zip: zipPath,
-      obj: objPath
+      obj: objPath,
+      gerber: gerber.path,
+      bom: bom.path,
+      pickAndPlace: pnp.path,
+      ipc: ipc.path
     },
     checks,
     blockers,
     productionReady: false,
-    note: '只证明落位证据链一致；原理图未连线/PCB 无铜箔/Gerber/实物测试仍需单独完成'
+    note: '证明落位+连网+铜箔+Gerber/BOM/坐标/IPC 证据一致；仍未打样、未做实物上电/热/EMC/跌落测试'
   };
 }

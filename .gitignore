@@ -5,6 +5,7 @@ reports/*.md
 !reports/.gitkeep
 !reports/demo-report.md
 !reports/real-smoke-report.md
+!reports/real-handoff.md
 .DS_Store
 *.log
 .private/

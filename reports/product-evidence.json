@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T09:50:34.040Z",
+  "generatedAt": "2026-12-08T11:39:23.209Z",
   "productName": "WishEDA 智能环境节点",
   "selectedIds": [
     "usb-c-16p",
@@ -158,14 +158,15 @@
       "manufacturing/02-电气BOM.csv",
       "manufacturing/03-网表与固件.md",
       "manufacturing/04-检查与仿真.md",
+      "manufacturing/05-EDA生产资料.md",
       "manufacturing/product-package.json"
     ],
     "failures": []
   },
   "productionReady": false,
   "productionBlockers": [
-    "EDA 封装落位 DRC passed（PCB4 / 15 个实封装），但原理图未连线、PCB 无网络/铜箔",
-    "未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查",
+    "EDA 连网+铜箔+带网络 DRC pass（PCB4 / 15 个实封装 / 140 段铜箔 / 16 个过孔 / 11 条网络）",
+    "Gerber/BOM/坐标/IPC 已生成（DRC 0），但尚未下单打样、未做拼板与嘉立创工艺复核",
     "未做实物上电、热、EMC、跌落测试"
   ]
 }

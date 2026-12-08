@@ -1,0 +1,74 @@
+{
+  "project": "WishEDA 智能环境节点",
+  "generatedAt": "2026-12-08T11:42:50.805Z",
+  "release": "trial-production-candidate",
+  "engineeringRelease": true,
+  "productionReady": false,
+  "orderPlaced": false,
+  "handoff": {
+    "report": "reports/real-handoff.md",
+    "passed": true,
+    "detail": ""
+  },
+  "gates": {
+    "placement": true,
+    "netlist": true,
+    "routing": true,
+    "drc": true,
+    "manufacturing": true,
+    "handoff": true,
+    "ordered": false,
+    "panelizationReviewed": false,
+    "physicalTested": false
+  },
+  "blockers": [
+    "EDA 连网+铜箔+带网络 DRC pass（PCB4 / 15 个实封装 / 140 段铜箔 / 16 个过孔 / 11 条网络）",
+    "Gerber/BOM/坐标/IPC 已生成（DRC 0），但尚未下单打样、未做拼板与嘉立创工艺复核",
+    "未做实物上电、热、EMC、跌落测试"
+  ],
+  "artifacts": [
+    {
+      "name": "EDA 证据",
+      "path": "reports/eda-placement.json",
+      "exists": true,
+      "bytes": 7888,
+      "sha256": "0b3953457dc9b521eb7d444fa37ae66797574c5c4d5017eab835f3758b4213a0"
+    },
+    {
+      "name": "Gerber",
+      "path": "viewer/manufacturing/WishEDA_Product_V1_Gerber.zip",
+      "exists": true,
+      "bytes": 29273,
+      "sha256": "7f1b1e00d8db5be5b2d1ec5d01bd45c0ef8959f4cc4b1e0dfea6fa0a23ebe17b"
+    },
+    {
+      "name": "BOM",
+      "path": "viewer/manufacturing/WishEDA_Product_V1_BOM.xlsx",
+      "exists": true,
+      "bytes": 7719,
+      "sha256": "b5753585d713f5b7485677f628a5d010eeaaa08439a8fd8fa6913b337f5e2f11"
+    },
+    {
+      "name": "坐标",
+      "path": "viewer/manufacturing/WishEDA_Product_V1_坐标.xlsx",
+      "exists": true,
+      "bytes": 8519,
+      "sha256": "e9886723d6815d87ef5a1a1cfaf165d1df462199b393d323fed3e29e9d746766"
+    },
+    {
+      "name": "IPC-D-356A",
+      "path": "viewer/manufacturing/WishEDA_Product_V1_IPC-D-356A.ipc",
+      "exists": true,
+      "bytes": 13002,
+      "sha256": "9dab1ac31f90f5da97aa9aadb4d5e453cbed70fc7d115884a61de3cf1310df60"
+    },
+    {
+      "name": "交付核对",
+      "path": "reports/real-handoff.md",
+      "exists": true,
+      "bytes": 640,
+      "sha256": "69bfec3648e119dad21a7c2372a986c4e74c4b5dc6d58aa6af183993fe123a8b"
+    }
+  ],
+  "note": "证据链达到可报价/可打样候选；未下单、未做拼板与嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成量产放行。"
+}

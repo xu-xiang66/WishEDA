@@ -33,10 +33,14 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 技能包：DFM 体检、ECO 改版、交付核对。
 - 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
-- 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
+- 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。已支持嘉立创真实导出包（Gerber ZIP + BOM/坐标 xlsx），实跑 `reports/real-handoff.md`：Gerber 1 / BOM 2 / 坐标 1，15 个位号全匹配，结论齐套。
+- 试产候选放行清单：`reports/production-release.json` 记录 placement/netlist/routing/drc/manufacturing/handoff 全 true，`ordered=false`、`panelizationReviewed=false`、`physicalTested=false`、`productionReady=false`；证据链落成可报价/可打样候选，但不自动下单。
+- 试产候选包：`viewer/WishEDA_Product_V1_试制产线包.zip`，61,394 B，SHA256 `51C0E527…`，内含 `manufacturing/`、放行清单、交付核对和 EDA 证据。
 - EDA 实封装落位：staging 副本新建 `WishEDA Product V1` / `Schematic4` / `PCB4`，15 个立创编号器件，板框 60.96×40.64 mm，真实 DRC `passed` / 0 violations；3D ZIP 686,865 B，OBJ 12,195 顶点 / 21,586 面；见 `reports/eda-placement.json`。
-- EDA 落位证据核验：`wisheda eda-verify` 只读复核 15 个器件、DRC `passed`、PCB/原理图/3D 文件字节数与 SHA256；文件被改动或证据缺失都会失败，不会沿用旧 DRC 结论。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
-- 测试：`npm test`，**39/39 通过**。
+- 原理图连网 + PCB 铜箔：40 条带网络名短桩，`Protel2` 网表 11 条网络 / 40 端点；`Import Changes` 后两轮自动布线，140 段铜箔 / 16 过孔；带网络 DRC `passed` / 0 violations。
+- 真实生产资料：Gerber ZIP 29,273 B（15 条目）、BOM xlsx 7,719 B（14 行）、坐标 xlsx 8,519 B（16 行）、IPC-D-356A 13,002 B；落在 `viewer/manufacturing/`。
+- EDA 证据核验：`wisheda eda-verify` 只读复核 EDA-V01–V15：15 个器件、DRC `passed`、11 条网络、140 段铜箔、Gerber/BOM/坐标/IPC 与 PCB/原理图/3D 的字节数和 SHA256；文件被改动或证据缺失都会失败。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
+- 测试：`npm test`，**42/42 通过**。
 
 真实接入记录（可复现）：
 
@@ -57,11 +61,11 @@ node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
   - 警告：LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号
 
 node bin/wisheda.mjs eda-verify
-  EDA-V01 … EDA-V09：PASS
+  EDA-V01 … EDA-V15：PASS
   结论：证据链一致；量产门禁仍为 false，不能据此投板。
 ```
 
-注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 只覆盖封装落位 + 板框 + 原理图/PCB 元件一致；原理图未连线、PCB 无网络/铜箔，不能写成“电路通过”或“可投板”。
+注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。
 
 ## 3D 方向（V0 已实现，V1.1 增量许愿已跑通）
 
@@ -108,7 +112,7 @@ node bin/wisheda.mjs model "撤销"
 - **BOM 与网表**：12 行 BOM、11 条网表、GPIO 分配、电源预算。
 - **固件**：`viewer/firmware/` 生成 ESP32-C3 MicroPython 骨架，并在主机跑三场景仿真。
 - **14 项自洽检查**：关键件、电源裕量、压差、传感器唯一、I2C 地址、GPIO、板面、3D 高度/净空、干涉、USB-C CC、BOM、固件引脚、5V 电流、软件仿真。
-- **分段试制包**：全过才写 `manufacturing/01–04`；任一项失败只写 `BLOCKED.md`，并清掉旧加工清单。
+- **分段试制包**：全过才写 `manufacturing/01–05`；任一项失败只写 `BLOCKED.md`，并清掉旧加工清单。
 
 ```powershell
 # 推荐选型重建
@@ -122,11 +126,14 @@ node bin/wisheda.mjs viewer --port 4173
 
 # 只读核验 EDA 落位证据链（不调用 EDA，不改工程）
 node bin/wisheda.mjs eda-verify
+
+# 生成试产候选放行清单（不自动下单）
+npm run release:manifest
 ```
 
 实测：默认 12 类 / 15 个器件 / BOM ¥18.30；14/14 检查通过；固件 `SIM_OK`，三场景 LED `[0,1,0]`；截图 `viewer/screenshot-bom.png`。
 
-**边界**：`productionReady=false`。V1.2 的器件包络不是 EDA 封装；V0.2 已把 15 个选型写入 staging 的 `.eprj3`（`PCB4` DRC passed），但原理图未连线、PCB 无网络/铜箔，烟测工程 DRC 仍为 `failed`；没有 Gerber/坐标和实物测试。这一版是**原型试制包**，不是可直接投板/量产。详见 `docs/WishEDA_产品化选型与试制包_v0.1.md` 与 `docs/WishEDA_EDA封装落位_v0.1.md`。
+**边界**：`productionReady=false`。V1.2 的器件包络不是 EDA 封装；V0.3 已把 15 个选型写入 staging 的 `.eprj3`，连成 11 条网络、布出 140 段铜箔 / 16 过孔、带网络 DRC 0，并导出 Gerber/BOM/坐标/IPC；但未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试。烟测工程 DRC 仍为 `failed`。这一版是**软件层面闭环的原型**，不是可直接量产件。详见 `docs/WishEDA_原理图连网与PCB布线_v0.1.md`、`docs/WishEDA_EDA封装落位_v0.1.md`。
 
 ## 快速开始
 
@@ -247,8 +254,13 @@ npm test
 | TC-07b | 工程目录解析到 `.eprj3` 索引 |
 | TC-08 | ECO 改值、读回、元数据告警（假 CLI） |
 | TC-09 | 交付核对：缺 Gerber/BOM/坐标时给阻断项 |
+| TC-09b | 真实 Gerber ZIP + BOM/坐标 xlsx 位号齐套 |
+| BOM-01–07 | 选型/缺件阻断/替代料/缺主控/EDA 证据/无证据不冒充落位/网表端点唯一 |
+| EDA-V10–V15 | 连网+铜箔+Gerber/BOM/坐标/IPC 证据链；篡改/缺失即失败 |
+| CAD-01–10 | 许愿解析、Manifold 抽壳、OBJ、增量参数、撤销 |
+| 3D-01–07 | ZIP/OBJ/scene 证据、静态服务器、建模接口、选型接口 |
 
-最近一次结果：`tests 29 / pass 29 / fail 0`。
+最近一次结果：`tests 42 / pass 42 / fail 0`。
 
 ## 目标验收表
 
@@ -257,7 +269,7 @@ npm test
 | 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
 | 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
 | 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
-| 可复现 | 合成 fixture + 13 个自动化测试 | `test/`、`npm test` |
+| 可复现 | 合成 fixture + 42 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
 | 完整演示 | 演示视频与录屏说明 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |
@@ -278,6 +290,11 @@ src/lceda/project.mjs       .eprj3 只读解析
 src/lceda/cli.mjs           嘉立创EDA CLI 适配
 src/lceda/drc.mjs           真实 DRC 适配
 src/lceda/eco.mjs           真实 ECO 改值/读回
+src/lceda/netwire.mjs       原理图短桩/网表规划与几何校验
+src/lceda/placement.mjs     EDA 证据链核验（EDA-V01–V15）
+src/product/                选型/BOM/网表/固件/试制包
+src/cad/                    许愿式参数化外壳
+src/viewer/                 3D OBJ/场景/静态服务器
 src/handoff/check.mjs       交付核对
 src/lceda/mcp-client.mjs    MCP stdio 客户端
 src/rules/dfm.mjs           DFM/BOM 规则

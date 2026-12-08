@@ -2,6 +2,7 @@
   "ok": true,
   "stage": "eda-placement",
   "generatedAt": "2026-12-08T17:20:00+08:00",
+  "updatedAt": "2026-12-08T19:26:00+08:00",
   "project": {
     "name": "WishEDA Smoke 20261208",
     "sourceProject": "C:/path/to/user\\Documents\\LCEDA-Pro\\projects\\WishEDA Smoke 20261208",
@@ -37,12 +38,97 @@
     "state": "passed",
     "totalCount": 0,
     "violations": [],
-    "checkedAt": "2026-12-08T17:12:24+08:00",
-    "scope": "PCB4 板框 + 15 个实封装 + 原理图/PCB 元件一致性"
+    "checkedAt": "2026-12-08T19:17:32+08:00",
+    "scope": "PCB4 板框 + 15 个实封装 + 11 条真实网络 + 140 段铜箔 + 16 个过孔；带网络 DRC，无未连接/短路/间距违规"
   },
   "netlist": {
-    "connected": false,
-    "note": "原理图未连线，PCB 无网络/铜箔；DRC pass 只证明封装落位与板框一致，不代表电路可制造"
+    "connected": true,
+    "format": "Protel2",
+    "netCount": 11,
+    "endpointCount": 40,
+    "nets": {
+      "GND": 11,
+      "VBUS": 3,
+      "USB_CC1": 2,
+      "USB_CC2": 2,
+      "3V3": 8,
+      "LED_CTRL": 2,
+      "I2C_SDA": 3,
+      "I2C_SCL": 3,
+      "BUTTON": 2,
+      "LED_A": 2,
+      "LED_K": 2
+    },
+    "note": "40 条 15 EDA 单位短桩用 SCH_PrimitiveWire.create(segment, net) 写入 Schematic4，再用 SCH_Netlist.getNetlist('Protel2') 复读；11 条网络端点与计划一致。"
+  },
+  "routing": {
+    "engine": "嘉立创EDA专业版 4.1.126 内置自动布线（作业模型）",
+    "layers": [1, 2],
+    "cornerStyle": "45°",
+    "lines": 140,
+    "vias": 16,
+    "byNet": {
+      "GND": 45,
+      "VBUS": 11,
+      "3V3": 27,
+      "I2C_SDA": 11,
+      "I2C_SCL": 8,
+      "LED_CTRL": 7,
+      "LED_A": 6,
+      "LED_K": 2,
+      "BUTTON": 4,
+      "USB_CC1": 10,
+      "USB_CC2": 9
+    },
+    "drcState": "passed",
+    "passes": [
+      "第一次全板自动布线：136 段 / 16 过孔，DRC 报 2 个 No Connection（C2.1、C3.1）",
+      "第二次仅对 3V3 以 keep 模式补布：新增 4 段，把 C3/R1/R2/R3 支路接到 C2/U3 支路，最终 140 段 / 16 过孔，DRC 0"
+    ],
+    "note": "中途用 remove 模式重布 3V3 时曾把其它网络重复布线，已用 undoLastCommandGroup 完整回滚到 136 段/16 过孔，再执行 keep 补布；最终结果以 PCB4.epcb2 与 DRC 0 为准。"
+  },
+  "manufacturing": {
+    "gerber": {
+      "path": "viewer/manufacturing/WishEDA_Product_V1_Gerber.zip",
+      "bytes": 29273,
+      "sha256": "7F1B1E00D8DB5BE5B2D1EC5D01BD45C0EF8959F4CC4B1E0DFEA6FA0A23EBE17B",
+      "entries": [
+        "Gerber_TopLayer.GTL",
+        "Gerber_BottomLayer.GBL",
+        "Gerber_TopSilkscreenLayer.GTO",
+        "Gerber_BottomSilkscreenLayer.GBO",
+        "Gerber_TopSolderMaskLayer.GTS",
+        "Gerber_BottomSolderMaskLayer.GBS",
+        "Gerber_TopPasteMaskLayer.GTP",
+        "Gerber_BoardOutlineLayer.GKO",
+        "Gerber_DocumentLayer.GDL",
+        "Gerber_DrillDrawingLayer.GDD",
+        "Drill_PTH_Through.DRL",
+        "Drill_NPTH_Through.DRL",
+        "Drill_PTH_Through_Via.DRL",
+        "FlyingProbeTesting.json",
+        "PCB下单必读.txt"
+      ]
+    },
+    "bom": {
+      "path": "viewer/manufacturing/WishEDA_Product_V1_BOM.xlsx",
+      "bytes": 7719,
+      "sha256": "B5753585D713F5B7485677F628A5D010EEAAA08439A8FD8FA6913B337F5E2F11",
+      "sheetRows": 14,
+      "note": "表头 + 13 条 BOM 行；15 个位号全部出现（同值器件合并行）"
+    },
+    "pickAndPlace": {
+      "path": "viewer/manufacturing/WishEDA_Product_V1_坐标.xlsx",
+      "bytes": 8519,
+      "sha256": "E9886723D6815D87EF5A1A1CFAF165D1DF462199B393D323FED3E29E9D746766",
+      "sheetRows": 16,
+      "note": "表头 + 15 个器件坐标；毫米单位"
+    },
+    "ipcD356A": {
+      "path": "viewer/manufacturing/WishEDA_Product_V1_IPC-D-356A.ipc",
+      "bytes": 13002,
+      "sha256": "9DAB1AC31F90F5DA97AA9AADB4D5E453CBED70FC7D115884A61DE3CF1310DF60"
+    }
   },
   "threed": {
     "zip": "viewer/product-v1.zip",
@@ -55,20 +141,36 @@
     "faces": 21586,
     "normals": 13956,
     "bboxMm": [60.93, 40.61, 6.7],
-    "screenshot": "viewer/screenshot-product-v1.png"
+    "screenshot": "viewer/screenshot-product-v1.png",
+    "note": "3D 为落位阶段导出，铜箔不参与外观；PCB4 已更新到带铜箔版本，3D 哈希仍对应落位阶段的器件装配，不作为铜箔证据。"
   },
   "files": {
     "pcb": ".staging/WishEDA Product 20261208/pcb/PCB4.epcb2",
-    "pcbBytes": 493161,
-    "pcbSha256": "E4AE7E6F56262081BB85CD7FACC881357F6362820BC66FCAFE1EFAB83853E200",
+    "pcbBytes": 539127,
+    "pcbSha256": "E00B503E25AF6FEE258BF4DB9953A9E0AFC737B43E877A7E01A90686E91A5129",
     "schematic": ".staging/WishEDA Product 20261208/sch/Schematic4/P1.esch2",
-    "schematicBytes": 616796,
-    "schematicSha256": "E8FACE358BC64D60992DB120D9F8E27CD518C868BBCDB23E6EB51B7EAF0A8BB3"
+    "schematicBytes": 661738,
+    "schematicSha256": "080E5AFB729C9FA2AEE00744832C8419B6066E5CFA52C2AFF9C78845C9EEC8EC"
+  },
+  "engineeringRelease": true,
+  "release": {
+    "netlistConnected": true,
+    "copperRouted": true,
+    "drcPassed": true,
+    "gerberReady": true,
+    "bomReady": true,
+    "pickAndPlaceReady": true,
+    "ipcReady": true,
+    "physicalTested": false
   },
   "productionReady": false,
   "blockers": [
-    "原理图未连线、PCB 无网络/铜箔",
-    "未生成 Gerber/钻孔/坐标文件",
+    "Gerber/BOM/坐标/IPC 已生成且带网络 DRC 0，但尚未下单打样、未做拼板与嘉立创工艺复核",
     "未做实物上电、热、EMC、跌落测试"
+  ],
+  "submissionBlockers": [
+    "演示视频未录",
+    "GitHub 公开仓库未创建/未推送",
+    "赛事报名立项状态未确认"
   ]
 }

@@ -181,3 +181,31 @@
 - 边界：原理图未连线、PCB 无网络/铜箔；DRC pass 只证明封装落位/板框/元件一致，不代表电路或可投板。没有 Gerber/钻孔/坐标，没有实物测试。
 - 证据核验：新增 `src/lceda/placement.mjs` 与 `wisheda eda-verify`，只读核对 15 个器件、DRC pass、PCB/原理图/3D 文件字节数与 SHA256；文件被改动或证据缺失直接失败。新增 EDA-V10–12，`npm test` **39/39**。
 - 真实核验输出：`EDA-V01…V09 PASS`；结论“证据链一致；量产门禁仍为 false，不能据此投板”。这不是新 DRC，只是防止旧证据被复用。
+
+### 19:00–19:30 V0.3：真实连网、铜箔与生产资料
+
+- 目标：把“15 个器件落位 + DRC pass”推进到“真实网络 + 真实铜箔 + 带网络 DRC + Gerber/BOM/坐标/IPC”，不再停在封装级。
+- 原理图连网：放弃“短桩 + createNetLabel”（密集引脚触发 `PARAM_INVALID 网络名冲突`），改用 `SCH_PrimitiveWire.create([x1,y1,x2,y2], net)`，每个引脚按 rotation 向外伸 15 EDA 单位（150 mil）。40 条短桩读取回读全部 `ok:true`。
+- 网表复读：`SCH_Netlist.getNetlist('Protel2')` 得到 11 条网络 / 40 端点：GND 11、VBUS 3、USB_CC1 2、USB_CC2 2、3V3 8、LED_CTRL 2、I2C_SDA 3、I2C_SCL 3、BUTTON 2、LED_A 2、LED_K 2。
+- 抓到真实网表错误：`R1.2` 原来同时在 `GND` 和 `LED_A`，会把 LED 阳极经 1k 接地。已从 `buildNetplan()` 的 GND 删掉，保留在 `LED_A`，新增 BOM-07 断言所有端点全局唯一。
+- Import Changes：`pcb_Document.importChanges('9d01ff74fcffa2b2', true)` 返回 true；带网络 DRC 立刻报 40 个 `No Connection`（每条网络一个端点），证明网络导入成功但无铜箔。
+- 首轮自动布线：`startAutoRouting({layers:[1,2], cornerStyle:45, optimization:'COMPLETION'})`，约 2.5 分钟，得到 136 段铜箔 / 16 过孔；DRC 仍报 2 个 No Connection：C2.1、C3.1。
+- 3V3 分岛：并查集核对发现 3V3 分成两岛（C3/R1/R2/R3 与 C2/U1/U3/U2），自动布线没有把两支接起来。
+- 回滚记录：先试 `existingPrimitiveMode:'remove'` 只重布 3V3，结果把其它网络重复成 235 段 / 29 过孔 / 107 个间距违规；`undoLastCommandGroup()` 完整回滚到 136 段 / 16 过孔。结论：该模式不能用来“只补一条网络”。
+- 正确补布：`existingPrimitiveMode:'keep'` + `RoutingNets:['3V3']`，只新增 4 段 3V3 铜箔，经 `(1055.7,-1070.6) → (1020.5,-1035.3) → (920.1,-1035.3)` 把两支接成单岛。
+- 最终：140 段铜箔 / 16 过孔 / 11 条网络；带网络 DRC `state:"passed"`、`totalCount:0`、`violations:[]`（约 43 秒）。`PCB4.epcb2` 539,127 B / SHA256 `E00B503E25AF6FEE258BF4DB9953A9E0AFC737B43E877A7E01A90686E91A5129`；`P1.esch2` 661,738 B / SHA256 `080E5AFB729C9FA2AEE00744832C8419B6066E5CFA52C2AFF9C78845C9EEC8EC`。
+- 真实生产资料：Gerber ZIP 29,273 B（15 条目）、BOM xlsx 7,719 B（14 行）、坐标 xlsx 8,519 B（16 行）、IPC-D-356A 13,002 B；全部从同一 `PCB4` 导出，哈希见 `reports/eda-placement.json`。
+- 证据链扩展：`reports/eda-placement.json` 新增 `routing` / `manufacturing`；`src/lceda/placement.mjs` 增加 EDA-V10–V15；`viewer/manufacturing/05-EDA生产资料.md` 由构建器自动生成。
+- 测试修复：EDA-V10 fixture 的 Gerber entries 从 4 项补到 15 项；BOM-05 对应新动态门禁“原理图未连线、PCB 无网络/铜箔”。`npm test` **41/41 通过**。
+- 产品态：`node bin/wisheda.mjs product --reset --out viewer` 重建后，量产门禁写“连网+铜箔+带网络 DRC pass；Gerber/BOM/坐标/IPC 已生成，但未打样/未工艺复核；未做实物测试”，`productionReady=false`。
+- 边界：软件层面闭环已打通；未下单打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试。3D ZIP/OBJ 仍是落位阶段装配模型，铜箔不参与外观。
+
+### 19:35–19:50 V0.3b：真实交付包 handoff
+
+- 发现 `handoff` 只识别散装 Gerber、CSV BOM 和 CSV/TXT 坐标；嘉立创实际导出是 `Gerber.zip` + BOM `.xlsx` + 坐标 `.xlsx`，会被误报缺件。
+- 修复 `src/handoff/check.mjs`：Gerber ZIP 解包识别 `.gtl/.gbl/.gts/.gbs/.gto/.gbo/.gbr/.ger/.drl/.xln`；BOM/坐标 xlsx 从 `xl/sharedStrings.xml` + `xl/worksheets/*.xml` 读文本；坐标扩展支持 `.xlsx`。
+- 新增 TC-09b：构造 Gerber ZIP + BOM/坐标 xlsx，断言 15 个位号全匹配、结论齐套。
+- 实跑：`node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/manufacturing --out reports/real-handoff.md` → `Gerber 1 / BOM 2 / 坐标 1`，结论“齐套”，15 个位号全匹配。
+- `npm test` **42/42 通过**。
+- 试产候选清单：新增 `scripts/release-manifest.mjs`，读产品态与 `real-handoff.md`，生成 `reports/production-release.json`：placement/netlist/routing/drc/manufacturing/handoff 全 true，`ordered`/`panelizationReviewed`/`physicalTested` 全 false，`productionReady=false`。
+- 边界：`handoff` 齐套只证明文件存在且位号能对上，不代表已下单、已打样、已做嘉立创工艺复核或实物测试；不自动下单。

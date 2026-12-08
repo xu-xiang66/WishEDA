@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 证据核验） | `npm test` 39/39；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 42/42；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
 | A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 35 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 42 个测试，见第 3 节 |
 | A-08 | 演示视频 | 待录制 | `viewer/WishEDA_Demo.mp4` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 
@@ -30,12 +30,12 @@
 | P-08 | 写操作显式放行 | 有 `--allow-write` 时写工具执行 | 通过 |
 | P-09 | 真实 DRC | 调 CLI 跑 DRC 并保留原始结果 | 通过（真实返回 `failed`，1 条 Import Changes） |
 | P-10 | 真实改版读回 | before/after 值一致 | 通过（C1 2.2nF → 2.4nF 读回；元数据不一致已告警） |
-| P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 部分通过（离线检查器；真实工程未导出交付包） |
+| P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 通过（真实工程已导出 Gerber/BOM/坐标/IPC；`handoff` 可复核） |
 | P-12 | 选型与 3D 包络 | 15 个候选、12 个默认件，勾选后 3D 同步 | 通过（`screenshot-bom.png`；`scene.product.components=12`） |
 | P-13 | BOM/网表/固件 | BOM 12 行、网表 11 条、固件可运行 | 通过（`viewer/manufacturing`、`viewer/firmware`） |
 | P-14 | 14 项自洽检查 | 默认 14/14；缺关键件阻断 | 通过（`reports/product-evidence.json`；BOM-01/02） |
 | P-15 | 固件仿真 | 三场景 `SIM_OK`，LED `[0,1,0]` | 通过（`python firmware/sim/host_sim.py`） |
-| P-16 | 量产门禁 | 不伪造 DRC；明确 `productionReady=false` | 通过（`productionBlockers` 三项） |
+| P-16 | 量产门禁 | 不伪造 DRC；明确 `productionReady=false` | 通过（`productionBlockers` 三项；`reports/production-release.json` 记录 ordered/panelization/physical 均 false） |
 
 ## 3. 测试清单与最近结果
 
@@ -48,8 +48,8 @@ npm test
 最近一次：
 
 ```text
-tests 39
-pass 35
+tests 42
+pass 42
 fail 0
 ```
 
@@ -68,6 +68,7 @@ fail 0
 | TC-07b | `test/drc.test.mjs` | 工程目录解析到 `.eprj3` 索引 |
 | TC-08 | `test/eco.test.mjs` | 改值、读回、元数据告警 |
 | TC-09 | `test/handoff.test.mjs` | 缺 Gerber/BOM/坐标时给阻断项 |
+| TC-09b | `test/handoff.test.mjs` | 真实 Gerber ZIP + BOM/坐标 xlsx 可核对位号，结论齐套 |
 | CAD-01 | `test/cad.test.mjs` | 首句解析壁厚/间隙/高度/支撑柱/散热孔/接口 |
 | CAD-02 | `test/cad.test.mjs` | 缺板级包围盒拒绝，不猜尺寸 |
 | CAD-03 | `test/cad.test.mjs` | Manifold 抽壳体积/包围盒/三角形读回 |
@@ -78,10 +79,18 @@ fail 0
 | CAD-08 | `test/cad.test.mjs` | 多加散热孔后撤销，回到上一版 |
 | CAD-09 | `test/cad.test.mjs` | 去掉 USB 口；重新开始回默认 |
 | CAD-10 | `test/cad.test.mjs` | 没有上一步时撤销明确失败 |
-| BOM-01 | `test/product.test.mjs` | 推荐选型 14/14；固件 `SIM_OK`；试制包 7 个文件 |
+| BOM-01 | `test/product.test.mjs` | 推荐选型 14/14；固件 `SIM_OK`；试制包 8 个文件 |
 | BOM-02 | `test/product.test.mjs` | 缺关键件阻断；旧 BOM 被清；`BLOCKED.md` 存在 |
 | BOM-03 | `test/product.test.mjs` | AHT20 替换 SHT30 仍 14/14；网表同步 |
 | BOM-04 | `test/product.test.mjs` | 缺主控可解释失败；产线包阻断 |
+| BOM-05 | `test/product.test.mjs` | EDA 证据接入产品态；未连网不放开量产 |
+| BOM-06 | `test/product.test.mjs` | 无 EDA 证据写“未完成”，不冒充落位 |
+| BOM-07 | `test/product.test.mjs` | 网表端点唯一；`R1.2` 只在 `LED_A` |
+| EDA-V10 | `test/eda-placement.test.mjs` | 落位+连网+铜箔+Gerber/BOM/坐标/IPC 哈希全对 |
+| EDA-V11–V15 | `test/eda-placement.test.mjs` | Gerber/BOM/坐标/IPC 指纹；`engineeringRelease` 不越权 |
+| EDA-T02 | `test/eda-placement.test.mjs` | 文件被改，哈希不符必须失败 |
+| EDA-T03 | `test/eda-placement.test.mjs` | 证据缺失，明确失败 |
+| EDA-T04 | `test/eda-placement.test.mjs` | Gerber 缺失，制造证据链失败 |
 | 3D-07 | `test/viewer.test.mjs` | `POST /api/product` 把勾选数组交给构建器 |
 
 ## 4. 实机接入验收（已完成/待补）
@@ -97,11 +106,15 @@ fail 0
 7. 真实 ECO 已跑：C1 `Value` 2.2nF → 2.4nF 读回；LCSC 料号/描述/数据手册仍指向旧值，已作为告警写入 `reports/real-eco.json`。
 8. 交付核对器已实现：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程正确报 3 个缺项。
 9. EDA 封装落位已跑：staging 副本 `WishEDA Product V1` / `Schematic4` / `PCB4`，15 个立创编号器件，板框 60.96×40.64 mm，真实 DRC `passed` / 0 violations；3D ZIP 686,865 B，OBJ 12,195 顶点 / 21,586 面；见 `reports/eda-placement.json`。
+10. 原理图连网已跑：`Schematic4` 40 条带网络名短桩，`Protel2` 网表复读 11 条网络 / 40 端点；`Import Changes` 导入 PCB4。
+11. PCB 铜箔已布：两轮自动布线后 140 段铜箔 / 16 过孔 / 11 条网络；带网络 DRC `passed` / 0 violations；`PCB4.epcb2` 539,127 B / SHA256 `E00B503E…`。
+12. 真实生产资料已导出：Gerber ZIP 29,273 B、BOM xlsx 7,719 B、坐标 xlsx 8,519 B、IPC-D-356A 13,002 B；哈希与条目见 `reports/eda-placement.json` 与 `viewer/manufacturing/05-EDA生产资料.md`。
+13. 真实交付包 handoff：`reports/real-handoff.md`，Gerber 1 / BOM 2 / 坐标 1，15 个位号全匹配，结论齐套；`reports/production-release.json` 软件门禁全 true，ordered/panelization/physical 全 false。
 
 待补：
 
-1. 真实工程导出 BOM/坐标/Gerber，跑一次 `handoff`。
-2. 烟测工程 `Import Changes` 仍 failed；产品板 PCB4 已 pass，但下一步要在 `Schematic4` 连 11 条网表、PCB4 布铜，再跑带网络的 DRC。
+1. 打样下单、拼板与嘉立创工艺复核；实物上电/热/EMC/跌落测试。
+2. 烟测工程 `WishEDA Smoke 20261208` 仍为 `failed`，与产品板 `PCB4` 的 `passed` 分开表述。
 3. 把“只改 Value”升级为“换料号/换封装”的完整 ECO 语义，或明确限制为“参数值变更 + 人工换料确认”。
 
 每一步的输出放到 `reports/real-<日期>/`，并在 `docs/devlog.md` 追加记录。
@@ -109,7 +122,7 @@ fail 0
 ## 5. 不能宣称的内容
 
 - 不能说“烟测工程已通过 DRC”：烟测工程 `WishEDA Smoke 20261208` 仍是 `failed`。
-- 不能说“电路 DRC 已通过”：产品板 `PCB4` 的 `passed` 只覆盖封装落位 + 板框 + 原理图/PCB 元件一致性；原理图未连线、PCB 无网络/铜箔，不能写成“电路通过”。
+- 不能说“已经可以量产”：产品板 `PCB4` 的连网/铜箔/带网络 DRC 已 `passed`，Gerber/BOM/坐标/IPC 已导出，但未下单打样、未做拼板与嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，`productionReady=false`。
 - 不能说“已改版”，除非有读回值。
 - 不能用合成 fixture 的结果代表真实工程。
 - 不能把“已安装专业版”说成“所有场景都已接入”。
@@ -142,7 +155,10 @@ fail 0
 | EDA-03 | 板框 60.96 × 40.64 mm | 通过：2400 × 1600 EDA 单位 |
 | EDA-04 | 原理图/PCB 元件一致，Import Changes 消失 | 通过：DRC 0 violations |
 | EDA-05 | 真实 3D 可导出/可查看 | 通过：`viewer/product-v1.zip`、`viewer/screenshot-product-v1.png` |
-| EDA-06 | 网络连接与可投板 | **未通过**：无网络/铜箔/Gerber/坐标/实物测试 |
-| EDA-07 | 证据链可独立核验 | 通过：`wisheda eda-verify` 复核 15 器件 / DRC pass / 文件哈希；篡改或缺失即失败 |
+| EDA-06 | 网络连接与可投板 | 通过（软件层面）：11 条网络 / 140 段铜箔 / 16 过孔 / 带网络 DRC 0；未打样、未实物测试 |
+| EDA-07 | 证据链可独立核验 | 通过：`wisheda eda-verify` 复核 15 器件 / DRC pass / 连网 / 铜箔 / Gerber/BOM/坐标/IPC 哈希；篡改或缺失即失败 |
+| EDA-08 | 真实生产资料导出 | 通过：Gerber ZIP / BOM xlsx / 坐标 xlsx / IPC-D-356A 均由嘉立创 EDA 导出，路径与哈希见 `05-EDA生产资料.md` |
+| EDA-09 | 带网络 DRC | 通过：11 条网络、140 段铜箔、16 过孔，`state=passed`、`totalCount=0` |
+| EDA-10 | 量产门禁不越权 | 通过：`engineeringRelease=true`、`physicalTested=false`、`productionReady=false`，三条阻断项 |
 
 > 设计、边界与复现步骤：`docs/WishEDA_EDA封装落位_v0.1.md`。

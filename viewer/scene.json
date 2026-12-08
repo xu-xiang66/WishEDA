@@ -211,7 +211,7 @@
   },
   "product": {
     "productName": "WishEDA 智能环境节点",
-    "generatedAt": "2026-12-08T09:50:33.997Z",
+    "generatedAt": "2026-12-08T11:39:23.166Z",
     "selectedIds": [
       "usb-c-16p",
       "ams1117-3.3",
@@ -768,7 +768,6 @@
           "U2.GND",
           "U3.GND",
           "Q1.S",
-          "R1.2",
           "SW1.2",
           "R4.2",
           "R5.2"
@@ -999,6 +998,7 @@
         "manufacturing/02-电气BOM.csv",
         "manufacturing/03-网表与固件.md",
         "manufacturing/04-检查与仿真.md",
+        "manufacturing/05-EDA生产资料.md",
         "manufacturing/product-package.json"
       ],
       "failures": []
@@ -1009,15 +1009,33 @@
       "schematic": "Schematic4",
       "pcb": "PCB4",
       "components": 15,
-      "connected": false,
+      "connected": true,
+      "routed": true,
+      "copperLines": 140,
+      "vias": 16,
+      "netCount": 11,
+      "gerber": "viewer/manufacturing/WishEDA_Product_V1_Gerber.zip",
+      "gerberBytes": 29273,
+      "gerberSha256": "7F1B1E00D8DB5BE5B2D1EC5D01BD45C0EF8959F4CC4B1E0DFEA6FA0A23EBE17B",
+      "bom": "viewer/manufacturing/WishEDA_Product_V1_BOM.xlsx",
+      "bomBytes": 7719,
+      "bomSha256": "B5753585D713F5B7485677F628A5D010EEAAA08439A8FD8FA6913B337F5E2F11",
+      "pickAndPlace": "viewer/manufacturing/WishEDA_Product_V1_坐标.xlsx",
+      "pnpBytes": 8519,
+      "pnpSha256": "E9886723D6815D87EF5A1A1CFAF165D1DF462199B393D323FED3E29E9D746766",
+      "ipc": "viewer/manufacturing/WishEDA_Product_V1_IPC-D-356A.ipc",
+      "ipcBytes": 13002,
+      "ipcSha256": "9DAB1AC31F90F5DA97AA9AADB4D5E453CBED70FC7D115884A61DE3CF1310DF60",
+      "drcCheckedAt": "2026-12-08T19:17:32+08:00",
+      "engineeringRelease": true,
       "evidence": "reports/eda-placement.json",
-      "note": "原理图未连线，PCB 无网络/铜箔；DRC pass 只证明封装落位与板框一致，不代表电路可制造"
+      "note": "40 条 15 EDA 单位短桩用 SCH_PrimitiveWire.create(segment, net) 写入 Schematic4，再用 SCH_Netlist.getNetlist('Protel2') 复读；11 条网络端点与计划一致。"
     },
     "readiness": "prototype",
     "productionReady": false,
     "productionBlockers": [
-      "EDA 封装落位 DRC passed（PCB4 / 15 个实封装），但原理图未连线、PCB 无网络/铜箔",
-      "未生成 Gerber/钻孔/坐标文件，未做拼板与工艺检查",
+      "EDA 连网+铜箔+带网络 DRC pass（PCB4 / 15 个实封装 / 140 段铜箔 / 16 个过孔 / 11 条网络）",
+      "Gerber/BOM/坐标/IPC 已生成（DRC 0），但尚未下单打样、未做拼板与嘉立创工艺复核",
       "未做实物上电、热、EMC、跌落测试"
     ]
   }

@@ -103,10 +103,10 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 3. 计算 BOM、11 条网表、GPIO 表、每颗器件的 3D 包络（板中心 + 偏移，z=板顶+高/2）。
 4. `firmware.mjs` 生成 MicroPython 骨架；`python firmware/sim/host_sim.py` 用假 `machine`/`time` 跑三场景，输出 `SIM_OK`。
 5. `runChecks()` 跑 14 项：关键件、电源裕量、压差、传感器唯一、I2C 地址、GPIO、板面、3D 高度/净空、包络干涉、USB-C CC、BOM、固件引脚、5V 电流、软件仿真。
-6. 全部 pass 才写 `manufacturing/01–04 + product-package.json`；否则按 `.generated.json` 清旧包，只写 `BLOCKED.md`。
+6. 全部 pass 才写 `manufacturing/01–05 + product-package.json`；否则按 `.generated.json` 清旧包，只写 `BLOCKED.md`。
 7. 写回 `scene.product`，页面用 `renderProduct()` 显示复选框、检查列表、网表/GPIO 摘要，用 `addComponentEnvelopes()` 把包络加入 Three.js assembly。
 
-**边界**：V1.2 的包络只是装配预检，不是 EDA 封装；真正写 `.eprj3` 的路径在 2.7。烟测工程 DRC 仍为 `failed`；产品板 `PCB4` 的 `passed` 只覆盖封装落位，`productionReady` 固定 `false`。
+**边界**：V1.2 的包络只是装配预检，不是 EDA 封装；真正写 `.eprj3` 的路径在 2.7/2.8。烟测工程 DRC 仍为 `failed`；产品板 `PCB4` 已连网/布铜/带网络 DRC 0，但未打样、未实物测试，`productionReady` 固定 `false`。
 
 ### 2.7 EDA 封装落位路径（V0.2）
 
@@ -122,7 +122,26 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 **已验证死路**：`lib_Device.batchSearchDevices` 返回 `result.lists is not an array`；不要重复。短 stub + net label 在 USB-C/ESP32 密集引脚触发 `PARAM_INVALID 网络名冲突`；`Board3` 已删除。`importChanges` 初始把器件放在 y≈-2660，必须移到负 y 板内。
 
-**证据核验**：`wisheda eda-verify` 只读读取 `reports/eda-placement.json`，逐项核对 15 个器件、DRC `passed`/0、PCB/原理图/3D 文件字节数与 SHA256；任一不符即失败，不沿用旧 DRC 结论。它只证明“落位证据链一致”，不改变 `productionReady=false`。
+**证据核验**：`wisheda eda-verify` 只读读取 `reports/eda-placement.json`，逐项核对 EDA-V01–V15：15 个器件、DRC `passed`/0、11 条网络、140 段铜箔/16 过孔、PCB/原理图/3D/Gerber/BOM/坐标/IPC 的字节数与 SHA256；任一不符即失败，不沿用旧 DRC 结论。它只证明“证据链一致”，不改变 `productionReady=false`。
+
+### 2.8 原理图连网与 PCB 布线路径（V0.3）
+
+连网/布线仍由 `lceda-pro invoke` 驱动，不经过 LLM 的“口头通过”。
+
+1. `src/lceda/netwire.mjs` 读 `reports/sch-pins.json` 的真实引脚坐标/rotation，按网络生成 40 条 15 EDA 单位短桩，并做几何冲突预检。
+2. 每条短桩用 `SCH_PrimitiveWire.create([x1,y1,x2,y2], net)` 写入 `Schematic4`；第二个参数直接给网络名，绕开 `createNetLabel` 在密集引脚的 `PARAM_INVALID 网络名冲突`。
+3. `SCH_Netlist.getNetlist('Protel2')` 复读 11 条网络 / 40 端点；`sch_Document.save()` 落盘。
+4. `pcb_Document.importChanges(schematicUuid, true)` 把网络导入 `PCB4`；带网络 DRC 初始报 40 个 `No Connection`，作为“网络已导入但无铜箔”的预期中间态。
+5. `pcb_Document.startAutoRouting({layers:[1,2], cornerStyle:45, optimization:'COMPLETION'})` 作业模型首轮布线；完成后用并查集核对每条网络是否单岛。
+6. 若某网络分岛，**不要**用 `existingPrimitiveMode:'remove'` 只重布该网络（会重复其它网络）；用 `undoLastCommandGroup()` 回滚，再用 `existingPrimitiveMode:'keep'` + `RoutingNets:['3V3']` 补布。
+7. `pcb_Drc.checkDetailed({})` 跑带网络 DRC；`pcb_Document.save()`。
+8. `PCB_ManufactureData.getGerberFile/getBomFile/getPickAndPlaceFile/getIpcD356AFile` 导出真实生产资料；`reports/eda-placement.json` 记录 `routing` / `manufacturing` 与哈希。
+9. `handoff` 对真实导出包做位号核对：Gerber ZIP 解包识别、BOM/坐标 xlsx 读 `sharedStrings`；`reports/real-handoff.md` 记录 `Gerber 1 / BOM 2 / 坐标 1 / 齐套`。
+10. `src/product/build.mjs` 的 `manufacturingFiles()` 生成 `viewer/manufacturing/05-EDA生产资料.md`，把路径、字节、哈希写进试制包。
+
+**已验证结果**：11 条网络 / 40 端点 / 140 段铜箔 / 16 过孔；带网络 DRC `passed` / `totalCount=0`；Gerber ZIP 29,273 B、BOM 7,719 B、坐标 8,519 B、IPC 13,002 B。详见 `docs/WishEDA_原理图连网与PCB布线_v0.1.md`。
+
+**边界**：DRC 0 是软件规则检查，不是电气/热/EMC 验证；未打样、未拼板工艺复核、未实物测试。3D ZIP/OBJ 不包含铜箔，不能拿来当铜箔证据。
 
 ## 3. 工具与权限
 

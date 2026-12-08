@@ -1,0 +1,646 @@
+{
+  "generatedAt": "2026-12-08T10:14:00.886Z",
+  "length": 15,
+  "stubs": [
+    {
+      "net": "VBUS",
+      "endpoint": "J1.VBUS",
+      "ref": "J1",
+      "pinNumber": "C2",
+      "pinName": "VBUS",
+      "x": 90,
+      "y": 745,
+      "rotation": 180,
+      "segment": [
+        90,
+        745,
+        75,
+        745
+      ]
+    },
+    {
+      "net": "VBUS",
+      "endpoint": "U1.VI",
+      "ref": "U1",
+      "pinNumber": "3",
+      "pinName": "VIN",
+      "x": 240,
+      "y": 690,
+      "rotation": 180,
+      "segment": [
+        240,
+        690,
+        225,
+        690
+      ]
+    },
+    {
+      "net": "VBUS",
+      "endpoint": "C1.1",
+      "ref": "C1",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 100,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        100,
+        520,
+        85,
+        520
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "J1.GND",
+      "ref": "J1",
+      "pinNumber": "C1",
+      "pinName": "GND",
+      "x": 90,
+      "y": 755,
+      "rotation": 180,
+      "segment": [
+        90,
+        755,
+        75,
+        755
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "U1.GND",
+      "ref": "U1",
+      "pinNumber": "1",
+      "pinName": "ADJ(GND)",
+      "x": 240,
+      "y": 710,
+      "rotation": 180,
+      "segment": [
+        240,
+        710,
+        225,
+        710
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "C1.2",
+      "ref": "C1",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 140,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        140,
+        520,
+        155,
+        520
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "C2.2",
+      "ref": "C2",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 240,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        240,
+        520,
+        255,
+        520
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "C3.2",
+      "ref": "C3",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 340,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        340,
+        520,
+        355,
+        520
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "U2.GND",
+      "ref": "U2",
+      "pinNumber": "1",
+      "pinName": "GND",
+      "x": 400,
+      "y": 655,
+      "rotation": 270,
+      "segment": [
+        400,
+        655,
+        400,
+        640
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "U3.GND",
+      "ref": "U3",
+      "pinNumber": "8",
+      "pinName": "VSS",
+      "x": 910,
+      "y": 710,
+      "rotation": 0,
+      "segment": [
+        910,
+        710,
+        925,
+        710
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "Q1.S",
+      "ref": "Q1",
+      "pinNumber": "2",
+      "pinName": "S",
+      "x": 1000,
+      "y": 500,
+      "rotation": 270,
+      "segment": [
+        1000,
+        500,
+        1000,
+        485
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "SW1.2",
+      "ref": "SW1",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 1080,
+      "y": 700,
+      "rotation": 0,
+      "segment": [
+        1080,
+        700,
+        1095,
+        700
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "R4.2",
+      "ref": "R4",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 800,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        800,
+        520,
+        815,
+        520
+      ]
+    },
+    {
+      "net": "GND",
+      "endpoint": "R5.2",
+      "ref": "R5",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 910,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        910,
+        520,
+        925,
+        520
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "U1.VO",
+      "ref": "U1",
+      "pinNumber": "2",
+      "pinName": "VOUT",
+      "x": 240,
+      "y": 700,
+      "rotation": 180,
+      "segment": [
+        240,
+        700,
+        225,
+        700
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "C2.1",
+      "ref": "C2",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 200,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        200,
+        520,
+        185,
+        520
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "C3.1",
+      "ref": "C3",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 300,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        300,
+        520,
+        285,
+        520
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "U2.3V3",
+      "ref": "U2",
+      "pinNumber": "3",
+      "pinName": "3V3",
+      "x": 420,
+      "y": 655,
+      "rotation": 270,
+      "segment": [
+        420,
+        655,
+        420,
+        640
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "U3.VDD",
+      "ref": "U3",
+      "pinNumber": "5",
+      "pinName": "VDD",
+      "x": 910,
+      "y": 680,
+      "rotation": 0,
+      "segment": [
+        910,
+        680,
+        925,
+        680
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "R2.1",
+      "ref": "R2",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 540,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        540,
+        520,
+        525,
+        520
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "R3.1",
+      "ref": "R3",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 650,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        650,
+        520,
+        635,
+        520
+      ]
+    },
+    {
+      "net": "3V3",
+      "endpoint": "R1.1",
+      "ref": "R1",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 430,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        430,
+        520,
+        415,
+        520
+      ]
+    },
+    {
+      "net": "I2C_SDA",
+      "endpoint": "U2.GPIO4",
+      "ref": "U2",
+      "pinNumber": "18",
+      "pinName": "IO4",
+      "x": 570,
+      "y": 655,
+      "rotation": 270,
+      "segment": [
+        570,
+        655,
+        570,
+        640
+      ]
+    },
+    {
+      "net": "I2C_SDA",
+      "endpoint": "U3.SDA",
+      "ref": "U3",
+      "pinNumber": "1",
+      "pinName": "SDA",
+      "x": 790,
+      "y": 720,
+      "rotation": 180,
+      "segment": [
+        790,
+        720,
+        775,
+        720
+      ]
+    },
+    {
+      "net": "I2C_SDA",
+      "endpoint": "R2.2",
+      "ref": "R2",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 580,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        580,
+        520,
+        595,
+        520
+      ]
+    },
+    {
+      "net": "I2C_SCL",
+      "endpoint": "U2.GPIO5",
+      "ref": "U2",
+      "pinNumber": "19",
+      "pinName": "IO5",
+      "x": 580,
+      "y": 655,
+      "rotation": 270,
+      "segment": [
+        580,
+        655,
+        580,
+        640
+      ]
+    },
+    {
+      "net": "I2C_SCL",
+      "endpoint": "U3.SCL",
+      "ref": "U3",
+      "pinNumber": "4",
+      "pinName": "SCL",
+      "x": 790,
+      "y": 690,
+      "rotation": 180,
+      "segment": [
+        790,
+        690,
+        775,
+        690
+      ]
+    },
+    {
+      "net": "I2C_SCL",
+      "endpoint": "R3.2",
+      "ref": "R3",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 690,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        690,
+        520,
+        705,
+        520
+      ]
+    },
+    {
+      "net": "LED_CTRL",
+      "endpoint": "U2.GPIO3",
+      "ref": "U2",
+      "pinNumber": "6",
+      "pinName": "IO3",
+      "x": 450,
+      "y": 655,
+      "rotation": 270,
+      "segment": [
+        450,
+        655,
+        450,
+        640
+      ]
+    },
+    {
+      "net": "LED_CTRL",
+      "endpoint": "Q1.G",
+      "ref": "Q1",
+      "pinNumber": "1",
+      "pinName": "G",
+      "x": 980,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        980,
+        520,
+        965,
+        520
+      ]
+    },
+    {
+      "net": "LED_A",
+      "endpoint": "R1.2",
+      "ref": "R1",
+      "pinNumber": "2",
+      "pinName": "2",
+      "x": 470,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        470,
+        520,
+        485,
+        520
+      ]
+    },
+    {
+      "net": "LED_A",
+      "endpoint": "D1.A",
+      "ref": "D1",
+      "pinNumber": "2",
+      "pinName": "A",
+      "x": 1110,
+      "y": 520,
+      "rotation": 0,
+      "segment": [
+        1110,
+        520,
+        1125,
+        520
+      ]
+    },
+    {
+      "net": "LED_K",
+      "endpoint": "D1.K",
+      "ref": "D1",
+      "pinNumber": "1",
+      "pinName": "K",
+      "x": 1070,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        1070,
+        520,
+        1055,
+        520
+      ]
+    },
+    {
+      "net": "LED_K",
+      "endpoint": "Q1.D",
+      "ref": "Q1",
+      "pinNumber": "3",
+      "pinName": "D",
+      "x": 1000,
+      "y": 540,
+      "rotation": 90,
+      "segment": [
+        1000,
+        540,
+        1000,
+        555
+      ]
+    },
+    {
+      "net": "BUTTON",
+      "endpoint": "U2.GPIO9",
+      "ref": "U2",
+      "pinNumber": "23",
+      "pinName": "IO9",
+      "x": 620,
+      "y": 655,
+      "rotation": 270,
+      "segment": [
+        620,
+        655,
+        620,
+        640
+      ]
+    },
+    {
+      "net": "BUTTON",
+      "endpoint": "SW1.1",
+      "ref": "SW1",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 1020,
+      "y": 700,
+      "rotation": 180,
+      "segment": [
+        1020,
+        700,
+        1005,
+        700
+      ]
+    },
+    {
+      "net": "USB_CC1",
+      "endpoint": "J1.CC1",
+      "ref": "J1",
+      "pinNumber": "C4",
+      "pinName": "CC1",
+      "x": 90,
+      "y": 725,
+      "rotation": 180,
+      "segment": [
+        90,
+        725,
+        75,
+        725
+      ]
+    },
+    {
+      "net": "USB_CC1",
+      "endpoint": "R4.1",
+      "ref": "R4",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 760,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        760,
+        520,
+        745,
+        520
+      ]
+    },
+    {
+      "net": "USB_CC2",
+      "endpoint": "J1.CC2",
+      "ref": "J1",
+      "pinNumber": "C10",
+      "pinName": "CC2",
+      "x": 90,
+      "y": 665,
+      "rotation": 180,
+      "segment": [
+        90,
+        665,
+        75,
+        665
+      ]
+    },
+    {
+      "net": "USB_CC2",
+      "endpoint": "R5.1",
+      "ref": "R5",
+      "pinNumber": "1",
+      "pinName": "1",
+      "x": 870,
+      "y": 520,
+      "rotation": 180,
+      "segment": [
+        870,
+        520,
+        855,
+        520
+      ]
+    }
+  ]
+}
