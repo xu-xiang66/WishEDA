@@ -48,8 +48,8 @@ npm test
 最近一次：
 
 ```text
-tests 42
-pass 42
+tests 45
+pass 45
 fail 0
 ```
 
