@@ -40,7 +40,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - MCP stdio 客户端：initialize / tools/list / tools/call / 超时 / 子进程退出。
 - Agent 循环：只读工具自动执行，写工具默认拒绝，显式放行后执行。
 - 技能包：DFM 体检、ECO 改版、交付核对。
-- 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
+- 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；烟测工程真实 DRC 跑出 `failed`（`Import Changes`），产品板 `PCB4` 另做 15 器件落位后 DRC `passed`（见下）。
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
 - 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。已支持嘉立创真实导出包（Gerber ZIP + BOM/坐标 xlsx），实跑 `reports/real-handoff.md`：Gerber 1 / BOM 2 / 坐标 1，15 个位号全匹配，结论齐套。
 - 试产候选放行清单：`reports/production-release.json` 记录 placement/netlist/routing/drc/manufacturing/handoff 全 true，`ordered=false`、`panelizationReviewed=false`、`physicalTested=false`、`productionReady=false`；证据链落成可报价/可打样候选，但不自动下单。
