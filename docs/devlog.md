@@ -95,6 +95,7 @@
 - 写 `docs/WishEDA_3D协同建模_v0.1.md`：FeaturePlan、几何内核、校验、3D 视图、V0–V2 路线、3D-01–08 验收。
 - 选型结论：PCB 板级 3D 先用 Three.js 只读视图 + 剖切/透明；机械件原型用 Manifold/three-bvh-csg；要 STEP/工程精度再上 OCCT/build123d。
 - 明确不做：LLM 直接吐网格、多人实时协同、自由曲面；不把设计稿写成“已实现”。
+- 核查真实 `PCB1.epcb2`：只有 `DOCHEAD`/`META`，没有板框几何；V0 的板框/层叠必须走嘉立创EDA API，不能拿文本解析冒充 3D。
 
 ### 14:05 Git 本地提交
 
