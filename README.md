@@ -35,7 +35,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
 - 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
 - EDA 实封装落位：staging 副本新建 `WishEDA Product V1` / `Schematic4` / `PCB4`，15 个立创编号器件，板框 60.96×40.64 mm，真实 DRC `passed` / 0 violations；3D ZIP 686,865 B，OBJ 12,195 顶点 / 21,586 面；见 `reports/eda-placement.json`。
-- EDA 落位证据核验：`wisheda eda-verify` 只读复核 15 个器件、DRC `passed`、PCB/原理图/3D 文件字节数与 SHA256；文件被改动或证据缺失都会失败，不会沿用旧 DRC 结论。
+- EDA 落位证据核验：`wisheda eda-verify` 只读复核 15 个器件、DRC `passed`、PCB/原理图/3D 文件字节数与 SHA256；文件被改动或证据缺失都会失败，不会沿用旧 DRC 结论。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
 - 测试：`npm test`，**39/39 通过**。
 
 真实接入记录（可复现）：
