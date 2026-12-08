@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 29/29；`node bin/wisheda.mjs audit ... --drc` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 34/34；`node bin/wisheda.mjs audit ... --drc` |
 | A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 29 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 34 个测试，见第 3 节 |
 | A-08 | 演示视频 | 待录制 | `viewer/WishEDA_Demo.mp4` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 
@@ -31,6 +31,11 @@
 | P-09 | 真实 DRC | 调 CLI 跑 DRC 并保留原始结果 | 通过（真实返回 `failed`，1 条 Import Changes） |
 | P-10 | 真实改版读回 | before/after 值一致 | 通过（C1 2.2nF → 2.4nF 读回；元数据不一致已告警） |
 | P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 部分通过（离线检查器；真实工程未导出交付包） |
+| P-12 | 选型与 3D 包络 | 15 个候选、12 个默认件，勾选后 3D 同步 | 通过（`screenshot-bom.png`；`scene.product.components=12`） |
+| P-13 | BOM/网表/固件 | BOM 12 行、网表 11 条、固件可运行 | 通过（`viewer/manufacturing`、`viewer/firmware`） |
+| P-14 | 14 项自洽检查 | 默认 14/14；缺关键件阻断 | 通过（`reports/product-evidence.json`；BOM-01/02） |
+| P-15 | 固件仿真 | 三场景 `SIM_OK`，LED `[0,1,0]` | 通过（`python firmware/sim/host_sim.py`） |
+| P-16 | 量产门禁 | 不伪造 DRC；明确 `productionReady=false` | 通过（`productionBlockers` 三项） |
 
 ## 3. 测试清单与最近结果
 
@@ -43,8 +48,8 @@ npm test
 最近一次：
 
 ```text
-tests 29
-pass 29
+tests 34
+pass 34
 fail 0
 ```
 
@@ -73,6 +78,11 @@ fail 0
 | CAD-08 | `test/cad.test.mjs` | 多加散热孔后撤销，回到上一版 |
 | CAD-09 | `test/cad.test.mjs` | 去掉 USB 口；重新开始回默认 |
 | CAD-10 | `test/cad.test.mjs` | 没有上一步时撤销明确失败 |
+| BOM-01 | `test/product.test.mjs` | 推荐选型 14/14；固件 `SIM_OK`；试制包 7 个文件 |
+| BOM-02 | `test/product.test.mjs` | 缺关键件阻断；旧 BOM 被清；`BLOCKED.md` 存在 |
+| BOM-03 | `test/product.test.mjs` | AHT20 替换 SHT30 仍 14/14；网表同步 |
+| BOM-04 | `test/product.test.mjs` | 缺主控可解释失败；产线包阻断 |
+| 3D-07 | `test/viewer.test.mjs` | `POST /api/product` 把勾选数组交给构建器 |
 
 ## 4. 实机接入验收（已完成/待补）
 
@@ -116,6 +126,7 @@ fail 0
 | 3D-06 | 板壳干涉检查 | 未实现（V2） |
 
 > 3D 方向不阻塞本次嘉立创EDA热身赛提交；先保证 DRC/ECO/交付核对的真实证据。
+
 
 
 

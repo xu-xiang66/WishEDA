@@ -128,6 +128,34 @@ test('3D-06 查看器建模接口：POST /api/model 走注入的 FeaturePlan 执
   }
 });
 
+test('3D-07 查看器选型接口：POST /api/product 把勾选数组交给构建器', async () => {
+  const dir = tempDir();
+  fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>ok</title>');
+  const seen = [];
+  const { server, port } = await startViewer({
+    rootDir: dir,
+    port: 0,
+    onProduct: async (selected) => {
+      seen.push(selected);
+      return { ok: true, selectedIds: selected, checkSummary: { total: 14, passed: 14, failed: 0 }, allPassed: true };
+    }
+  });
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/product`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ selected: ['esp32-c3-mini', 'sht30'] })
+    });
+    assert.equal(r.status, 200);
+    const data = await r.json();
+    assert.deepEqual(data.selectedIds, ['esp32-c3-mini', 'sht30']);
+    assert.deepEqual(seen, [['esp32-c3-mini', 'sht30']]);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('3D-05 Three.js 分体模块齐全：three.module.js 依赖 three.core.js', () => {
   const modulePath = path.join(repo, 'viewer', 'vendor', 'three.module.js');
   const corePath = path.join(repo, 'viewer', 'vendor', 'three.core.js');

@@ -140,6 +140,19 @@
 - `npm test` 29/29 通过（原 25 + CAD-07–10）。
 - 限制：这是“参数状态 + 历史栈”，不是完整 B-rep 特征树；不能单独选中某个孔改坐标；仍是规则解析，没有接 LLM。
 
+### 16:40–18:10 V1.2：选型勾选 → 3D 包络 → 固件 → 试制包
+
+- 用户要求：提出主体后，Agent 推荐仓库里的元器件/线路，旁边列出候选供人打勾；勾选结果加入三维设计，同时软件层同步写入，全部检查自洽后分段提交加工清单/规格参数/设计。
+- 新增 `src/product/catalog.mjs`：15 个候选（USB-C、AMS1117、ESP32-C3、SHT30/AHT20/BMP280、AO3400、LED、阻容、按键、可选蜂鸣器），每条带封装、尺寸、价格、理由、替代组。
+- 新增 `src/product/build.mjs`：选型 → BOM → 11 条网表 → 3D 包络 → 14 项检查 → 产线包门禁；失败时清掉旧加工清单，只写 `BLOCKED.md`。
+- 新增 `src/product/firmware.mjs`：生成 `config.py` / `main.py` / `sht30.py` / `host_sim.py` / `scenario.json`；固件 `decide_led(temp, button_pressed)` 与主机仿真共用同一套逻辑。
+- `viewer/index.html` 新增“元件选型 / BOM”卡片：15 个复选框、推荐/关键/替代标签、理由、价格、检查列表、网表/GPIO 摘要；“保存勾选”调 `POST /api/product`，成功后原地重载 3D。
+- 3D 场景新增 12 个半透明器件包络（橙电源/蓝主控/绿传感/黄输出/紫输入/灰阻容），跟随 assembly 居中、X-Ray、剖视、爆炸。
+- 实测：默认 12 类 / 15 个器件 / BOM ¥18.30；14/14 自洽检查；固件仿真 `SIM_OK`，三场景 LED `[0,1,0]`；试制包 6 个文件。缺关键件（只留 USB/LDO/MCU）→ 11/14，通过 `BLOCKED.md` 阻断且旧 BOM 被清。
+- 新增 `test/product.test.mjs`（BOM-01–04）与 `test/viewer.test.mjs` 的 3D-07；`npm test` **34/34**。
+- 页面实测：BOM 15 个复选框、12 个勾选、`网表 11 条`、`3D 包络 12 个`；点击保存后日志“选型已写入…14/14…试制包已生成”；截图 `viewer/screenshot-bom.png`。
+- 量产边界：真实 EDA DRC 仍为 `failed`（Import Changes / Netlist Error），选型尚未逐颗写入 `.eprj3`，未做实物测试；`productionReady=false`，`productionBlockers` 三项明确列出。这一版是**原型试制包**，不是可直接投板/量产。
+
 ### 待补（不写成已完成）
 
 - 真实工程导出 Gerber/BOM/坐标后跑一次交付核对。

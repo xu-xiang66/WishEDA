@@ -13,6 +13,8 @@ import { export3d } from '../src/lceda/export3d.mjs';
 import { unpack3dZip, summarizeObj, makeScene, writeSceneJson, sha256File } from '../src/viewer/obj.mjs';
 import { startViewer } from '../src/viewer/server.mjs';
 import { applyWish } from '../src/cad/apply.mjs';
+import { buildProduct } from '../src/product/build.mjs';
+import { defaultSelection } from '../src/product/catalog.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
@@ -45,6 +47,7 @@ function printHelp() {
   wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]
   wisheda 3d <工程目录> [--out viewer] [--session <id>] [--from-zip viewer/board.zip] [--project <名称>] [--pcb <名称>] [--layers <n>] [--json]
   wisheda model "<许愿>" [--scene viewer/scene.json] [--out viewer] [--json]
+  wisheda product [--scene viewer/scene.json] [--out viewer] [--select id1,id2|--reset] [--json]
   wisheda viewer [--dir viewer] [--port 4173]
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
@@ -264,6 +267,58 @@ async function model() {
   process.exitCode = r.stats?.triangles > 0 ? 0 : 6;
 }
 
+async function product() {
+  const outDir = path.resolve(valueOf('--out') || 'viewer');
+  const scenePath = path.resolve(valueOf('--scene') || path.join(outDir, 'scene.json'));
+  let selected;
+  const selectIndex = rest.indexOf('--select');
+  if (has('--reset')) {
+    selected = defaultSelection();
+  } else if (selectIndex >= 0) {
+    const raw = rest[selectIndex + 1];
+    selected = raw && !raw.startsWith('--')
+      ? raw.split(',').map((x) => x.trim()).filter(Boolean)
+      : [];
+  }
+  try {
+    const result = buildProduct({ outDir, scenePath, selected });
+    const reportDir = path.resolve('reports');
+    fs.mkdirSync(reportDir, { recursive: true });
+    const reportPath = path.join(reportDir, 'product-evidence.json');
+    fs.writeFileSync(reportPath, JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      productName: result.productName || 'WishEDA 智能环境节点',
+      selectedIds: result.selectedIds,
+      bomSummary: result.bomSummary,
+      checkSummary: result.checkSummary,
+      checks: result.checks,
+      simulation: result.simulation,
+      firmware: result.firmware,
+      manufacturing: result.manufacturing,
+      productionReady: result.productionReady,
+      productionBlockers: result.productionBlockers
+    }, null, 2), 'utf8');
+
+    if (has('--json')) {
+      console.log(JSON.stringify({ ok: true, ...result, report: reportPath }, null, 2));
+    } else {
+      console.log(`产品：${result.productName || 'WishEDA 智能环境节点'}`);
+      console.log(`选型：${result.selectedIds.length} 类 / BOM ${result.bomSummary.lines} 行 / ${result.bomSummary.qty} 个器件 / ¥${result.bomSummary.totalCost}`);
+      console.log(`检查：${result.checkSummary.passed}/${result.checkSummary.total} 通过${result.allPassed ? '' : '（有失败项）'}`);
+      for (const c of result.checks) console.log(`- [${c.status === 'pass' ? 'PASS' : 'FAIL'}] ${c.id} ${c.title}：${c.detail}`);
+      console.log(`仿真：${result.simulation.ok ? 'PASS' : 'FAIL'} · ${result.simulation.stdout.split('\n').filter(Boolean).pop() || ''}`);
+      console.log(`固件：${result.firmware.main}`);
+      console.log(`产线包：${result.manufacturing.status} · ${result.manufacturing.files.join('、')}`);
+      console.log(`量产门禁：${result.productionReady ? '通过' : '未通过'}${result.productionReady ? '' : '（' + result.productionBlockers.join('；') + '）'}`);
+      console.log(`证据：${reportPath}`);
+    }
+    process.exitCode = result.allPassed ? 0 : 6;
+  } catch (e) {
+    console.error('产品选型/产线包构建失败：' + (e?.message || e));
+    process.exitCode = 2;
+  }
+}
+
 async function viewer() {
   const root = path.resolve(valueOf('--dir') || 'viewer');
   const port = Number(valueOf('--port') || 4173);
@@ -275,7 +330,12 @@ async function viewer() {
   const r = await startViewer({
     rootDir: root,
     port,
-    onModel: (wish) => applyWish({ wish, scenePath: path.join(root, 'scene.json'), outDir: root })
+    onModel: (wish) => applyWish({ wish, scenePath: path.join(root, 'scene.json'), outDir: root }),
+    onProduct: (selected) => buildProduct({
+      outDir: root,
+      scenePath: path.join(root, 'scene.json'),
+      selected
+    })
   });
   console.log(`WishEDA 3D 查看器：${r.url}`);
   console.log('按 Ctrl+C 停止。');
@@ -492,6 +552,7 @@ async function main() {
   if (cmd === 'handoff') return handoff();
   if (cmd === '3d') return threeD();
   if (cmd === 'model') return model();
+  if (cmd === 'product') return product();
   if (cmd === 'viewer') return viewer();
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();

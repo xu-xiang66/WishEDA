@@ -1,0 +1,171 @@
+{
+  "generatedAt": "2026-12-08T07:45:14.033Z",
+  "productName": "WishEDA 智能环境节点",
+  "selectedIds": [
+    "usb-c-16p",
+    "ams1117-3.3",
+    "esp32-c3-mini",
+    "cap-10uf",
+    "cap-1uf",
+    "sht30",
+    "ao3400",
+    "led-0603",
+    "res-1k",
+    "res-4k7",
+    "res-5k1",
+    "tact-sw"
+  ],
+  "bomSummary": {
+    "lines": 12,
+    "qty": 15,
+    "totalCost": 18.3
+  },
+  "checkSummary": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "CHK-01",
+      "title": "关键模块齐全",
+      "status": "pass",
+      "detail": "电源、主控、传感、输出、输入与阻容均齐。"
+    },
+    {
+      "id": "CHK-02",
+      "title": "3.3V 负载裕量",
+      "status": "pass",
+      "detail": "估算负载 371.5 mA / LDO 800 mA，占 46.4%；门限 80%。",
+      "value": {
+        "loadMa": 371.5,
+        "ratedMa": 800
+      }
+    },
+    {
+      "id": "CHK-03",
+      "title": "5V→3.3V 压差",
+      "status": "pass",
+      "detail": "5V 输入、3.3V 输出，压差 1.7V；AMS1117 典型 dropout 1.1V，留 0.2V 裕量。"
+    },
+    {
+      "id": "CHK-04",
+      "title": "环境传感器唯一",
+      "status": "pass",
+      "detail": "已选 SHT30-DIS 温湿度传感器；同组替代品不重复占位。"
+    },
+    {
+      "id": "CHK-05",
+      "title": "I2C 地址冲突",
+      "status": "pass",
+      "detail": "0x44：SHT30-DIS 温湿度传感器"
+    },
+    {
+      "id": "CHK-06",
+      "title": "GPIO 分配",
+      "status": "pass",
+      "detail": "SDA=4, SCL=5, LED=3, BUTTON=9；无重复。"
+    },
+    {
+      "id": "CHK-07",
+      "title": "板面占位",
+      "status": "pass",
+      "detail": "器件包络 366.3 mm² / 板面 2474.8 mm²，占 14.8%；门限 70%。",
+      "value": {
+        "usedArea": 366.3,
+        "boardArea": 2474.8,
+        "ratio": 0.148
+      }
+    },
+    {
+      "id": "CHK-08",
+      "title": "3D 高度适配",
+      "status": "pass",
+      "detail": "最高器件 5 mm；内腔高 22 mm，留 1 mm 装配余量后门限 21 mm；板面到壳顶净空 13.8 mm。",
+      "value": {
+        "maxH": 5,
+        "heightLimit": 21,
+        "topClearance": 13.8
+      }
+    },
+    {
+      "id": "CHK-09",
+      "title": "板内包络/干涉",
+      "status": "pass",
+      "detail": "12 个器件包络均在板内，XY 投影无重叠。"
+    },
+    {
+      "id": "CHK-10",
+      "title": "USB-C CC 下拉",
+      "status": "pass",
+      "detail": "CC1/CC2 各一颗 5.1k 下拉，受电端可被 5V 充电器识别。"
+    },
+    {
+      "id": "CHK-11",
+      "title": "BOM 完整性",
+      "status": "pass",
+      "detail": "12 行，位号/封装/单价齐全，合计 ¥18.3。"
+    },
+    {
+      "id": "CHK-12",
+      "title": "固件引脚一致性",
+      "status": "pass",
+      "detail": "固件 PIN_MAP 与网表一致：I2C_SDA=4，I2C_SCL=5，LED=3，BUTTON=9。"
+    },
+    {
+      "id": "CHK-13",
+      "title": "5V 输入电流",
+      "status": "pass",
+      "detail": "按 85% 效率折算，5V 侧约 288.5 mA；USB-C 3A 档位有裕量。",
+      "value": {
+        "inputCurrentMa": 288.5,
+        "usbRatedMa": 3000
+      }
+    },
+    {
+      "id": "CHK-14",
+      "title": "软件仿真",
+      "status": "pass",
+      "detail": "主机仿真通过：SIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}"
+    }
+  ],
+  "simulation": {
+    "ok": true,
+    "status": 0,
+    "stdout": "temp=18.00 hum=50.00 led=0\r\ntemp=31.00 hum=50.00 led=1\r\ntemp=35.00 hum=50.00 led=0\r\nSIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}",
+    "stderr": ""
+  },
+  "firmware": {
+    "dir": "firmware",
+    "files": [
+      "firmware/config.py",
+      "firmware/main.py",
+      "firmware/sht30.py",
+      "firmware/sim/host_sim.py",
+      "firmware/sim/scenario.json",
+      "firmware/README.md"
+    ],
+    "main": "firmware/main.py",
+    "sim": "firmware/sim/host_sim.py",
+    "command": "python firmware/sim/host_sim.py"
+  },
+  "manufacturing": {
+    "status": "ready",
+    "dir": "manufacturing",
+    "files": [
+      "manufacturing/README.md",
+      "manufacturing/01-机械加工.md",
+      "manufacturing/02-电气BOM.csv",
+      "manufacturing/03-网表与固件.md",
+      "manufacturing/04-检查与仿真.md",
+      "manufacturing/product-package.json"
+    ],
+    "failures": []
+  },
+  "productionReady": false,
+  "productionBlockers": [
+    "真实 EDA DRC 未通过（Import Changes / Netlist Error）",
+    "选型尚未逐颗写入 .eprj3 原理图/PCB",
+    "未做实物上电、热、EMC、跌落测试"
+  ]
+}

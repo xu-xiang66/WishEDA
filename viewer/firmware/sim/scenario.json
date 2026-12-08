@@ -1,0 +1,23 @@
+{
+  "name": "环境节点三场景",
+  "scenarios": [
+    {
+      "name": "常温",
+      "tempC": 18,
+      "button": 1,
+      "expectLed": 0
+    },
+    {
+      "name": "高温",
+      "tempC": 31,
+      "button": 1,
+      "expectLed": 1
+    },
+    {
+      "name": "高温+按键消警",
+      "tempC": 35,
+      "button": 0,
+      "expectLed": 0
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildProduct } from '../src/product/build.mjs';
+import { defaultSelection } from '../src/product/catalog.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(here, '..');
+
+function fixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wisheda-product-'));
+  fs.copyFileSync(path.join(repo, 'viewer', 'scene.json'), path.join(dir, 'scene.json'));
+  fs.copyFileSync(path.join(repo, 'viewer', 'model-plan.json'), path.join(dir, 'model-plan.json'));
+  return dir;
+}
+
+test('BOM-01 推荐选型：14 项自洽检查、固件仿真、试制包全部落地', () => {
+  const dir = fixture();
+  const result = buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected: defaultSelection() });
+  assert.equal(result.ok, true);
+  assert.equal(result.selectedIds.length, 12);
+  assert.equal(result.checkSummary.total, 14);
+  assert.equal(result.checkSummary.failed, 0);
+  assert.equal(result.allPassed, true);
+  assert.equal(result.simulation.ok, true);
+  assert.match(result.simulation.stdout, /SIM_OK/);
+  assert.equal(result.manufacturing.status, 'ready');
+  for (const f of [
+    'firmware/main.py',
+    'firmware/sim/host_sim.py',
+    'manufacturing/01-机械加工.md',
+    'manufacturing/02-电气BOM.csv',
+    'manufacturing/03-网表与固件.md',
+    'manufacturing/04-检查与仿真.md',
+    'manufacturing/product-package.json'
+  ]) {
+    assert.ok(fs.existsSync(path.join(dir, f)), f);
+  }
+  const scene = JSON.parse(fs.readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+  assert.equal(scene.product.components.length, 12);
+  assert.equal(scene.product.candidates.length, 15);
+  assert.equal(scene.product.netplan.length, 11);
+  assert.equal(scene.product.allPassed, true);
+  assert.equal(scene.product.productionReady, false);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('BOM-02 取消关键件：检查失败、产线包阻断、旧加工清单被清掉', () => {
+  const dir = fixture();
+  buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected: defaultSelection() });
+  assert.ok(fs.existsSync(path.join(dir, 'manufacturing', '02-电气BOM.csv')));
+
+  const result = buildProduct({
+    outDir: dir,
+    scenePath: path.join(dir, 'scene.json'),
+    selected: ['usb-c-16p', 'ams1117-3.3', 'esp32-c3-mini']
+  });
+  assert.equal(result.allPassed, false);
+  assert.equal(result.manufacturing.status, 'blocked');
+  assert.ok(fs.existsSync(path.join(dir, 'manufacturing', 'BLOCKED.md')));
+  assert.equal(fs.existsSync(path.join(dir, 'manufacturing', '02-电气BOM.csv')), false);
+  assert.ok(result.checks.some((c) => c.id === 'CHK-01' && c.status === 'fail'));
+  assert.ok(result.checks.some((c) => c.id === 'CHK-10' && c.status === 'fail'));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('BOM-03 替代传感器：AHT20 替换 SHT30 仍通过，网表和 BOM 同步', () => {
+  const dir = fixture();
+  const selected = defaultSelection().filter((id) => id !== 'sht30').concat('aht20');
+  const result = buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected });
+  assert.equal(result.allPassed, true);
+  assert.ok(result.bom.some((b) => b.id === 'aht20'));
+  assert.equal(result.bom.some((b) => b.id === 'sht30'), false);
+  assert.ok(result.checks.some((c) => c.id === 'CHK-04' && c.status === 'pass'));
+  assert.ok(result.netplan.some((n) => n.net === 'I2C_SDA'));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('BOM-04 缺主控：固件引脚检查保持可解释，产线包仍阻断', () => {
+  const dir = fixture();
+  const selected = defaultSelection().filter((id) => id !== 'esp32-c3-mini');
+  const result = buildProduct({ outDir: dir, scenePath: path.join(dir, 'scene.json'), selected });
+  assert.equal(result.allPassed, false);
+  assert.ok(result.checks.some((c) => c.id === 'CHK-01' && c.status === 'fail'));
+  assert.ok(result.checks.some((c) => c.id === 'CHK-01' && /ESP32-C3/.test(c.detail)));
+  fs.rmSync(dir, { recursive: true, force: true });
+});

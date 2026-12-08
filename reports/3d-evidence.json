@@ -115,8 +115,8 @@
   },
   "tests": {
     "command": "npm test",
-    "total": 29,
-    "pass": 29,
+    "total": 34,
+    "pass": 34,
     "fail": 0,
     "files": [
       "test/viewer.test.mjs",
@@ -129,3 +129,4 @@
     "真实 DRC 仍为 failed（Import Changes / Netlist Error），3D 查看通过不代表 DRC 通过。"
   ]
 }
+

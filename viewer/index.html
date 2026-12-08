@@ -73,6 +73,31 @@
   .examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .chip{font-size:10px;color:var(--muted);border:1px solid #22343d;background:#0d171d;border-radius:999px;padding:4px 8px;cursor:pointer}
   .chip:hover{color:var(--accent);border-color:#356351}
+  .bom-intro{font-size:11px;line-height:1.55;color:var(--muted);margin:0 0 9px}
+  .bom-summary{border:1px solid #24404a;background:#0b151a;border-radius:7px;padding:8px 9px;font-size:11px;line-height:1.6;color:var(--text)}
+  .bom-summary b{color:var(--cyan);font-weight:600}
+  .bom-summary .warnline{display:block;margin-top:4px;color:var(--warm);font-size:10px}
+  .bom-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;margin:8px 0;padding-right:2px}
+  .bom-item{display:grid;grid-template-columns:16px 1fr auto;gap:7px;align-items:start;border:1px solid #22343d;background:#0c151a;border-radius:7px;padding:7px 8px;cursor:pointer}
+  .bom-item:hover{border-color:#35535f}
+  .bom-item input{margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+  .bom-name{font-size:11px;color:var(--text);line-height:1.35}
+  .bom-name small{display:block;margin-top:3px;color:var(--dim);font-family:var(--mono);font-size:9px;line-height:1.45}
+  .bom-reason{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.45}
+  .bom-price{font-family:var(--mono);font-size:10px;color:var(--cyan);white-space:nowrap}
+  .bom-tag{display:inline-block;margin-left:4px;padding:1px 4px;border-radius:3px;font-size:8px;letter-spacing:.05em;vertical-align:1px}
+  .bom-tag.req{color:#ffb4a2;border:1px solid #673b34;background:#241513}
+  .bom-tag.rec{color:#9fe3c3;border:1px solid #2d5a49;background:#10201a}
+  .bom-tag.alt{color:#c7b3e8;border:1px solid #483866;background:#181224}
+  .bom-status{margin-top:8px;font-size:10px;line-height:1.55;color:var(--muted)}
+  .bom-status b{color:var(--accent)}
+  .bom-status.bad b{color:var(--danger)}
+  .bom-checks{margin-top:7px;font-size:10px;line-height:1.5;color:var(--muted)}
+  .bom-checks summary{cursor:pointer;color:var(--dim)}
+  .bom-check{display:flex;gap:6px;margin-top:3px}
+  .bom-check .ok{color:var(--accent)}
+  .bom-check .no{color:var(--danger)}
+  .bom-net{margin-top:7px;border-top:1px dashed #22343d;padding-top:7px;font-family:var(--mono);font-size:9px;line-height:1.6;color:var(--dim)}
   .stage{position:relative;min-width:0;background:radial-gradient(circle at 50% 42%,#12212a 0,#0a0f13 62%)}
   #canvas{position:absolute;inset:0}
   #canvas canvas{display:block;width:100%;height:100%}
@@ -103,7 +128,7 @@
   <div class="logo" aria-hidden="true"></div>
   <div class="brand"><b>WishEDA 3D</b><span>BOARD INSPECTION</span></div>
   <span class="badge">真实 EDA 导出</span>
-  <span class="badge readonly">板 V0 · 壳 V1</span>
+  <span class="badge readonly">板 V0 · 壳 V1.2 · BOM</span>
   <div class="grow"></div>
   <div class="hint">OBJ + MTL · 本地加载 · 不修改工程</div>
 </header>
@@ -173,6 +198,20 @@
         <span class="chip" data-cmd="撤销">撤销</span>
         <span class="chip" data-cmd="看内部">看内部</span>
       </div>
+    </section>
+
+    <section class="card" id="bomCard" hidden>
+      <h2>元件选型 / BOM</h2>
+      <p class="bom-intro">提出主体后，Agent 按电源、主控、传感、输出、输入给出候选。勾选后同步到 3D 包络、网表、固件和试制包；取消关键件会触发检查阻断。</p>
+      <div class="bom-summary" id="bomSummary">读取中…</div>
+      <div class="bom-list" id="bomList"></div>
+      <div class="row wide">
+        <button class="primary" id="bomSave">保存勾选</button>
+        <button id="bomRecommend">恢复推荐</button>
+      </div>
+      <div class="bom-status" id="bomStatus"></div>
+      <details class="bom-checks" id="bomChecks"></details>
+      <div class="bom-net" id="bomNet"></div>
     </section>
 
     <section class="card">
@@ -414,6 +453,84 @@ function reply(text, cls = 'agent') {
   addLog('WishEDA', text, cls);
 }
 
+function renderProduct(product) {
+  const card = $('#bomCard');
+  if (!product || !Array.isArray(product.candidates)) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  const summary = product.checkSummary || { total: 0, passed: 0, failed: 0 };
+  const bom = product.bomSummary || { lines: 0, qty: 0, totalCost: 0 };
+  const selected = Array.isArray(product.selectedIds) ? product.selectedIds : [];
+  $('#bomSummary').innerHTML = `<b>${escapeHtml(product.productName || '产品')}</b><br>`
+    + `${selected.length} 类 / ${bom.qty} 个器件 · BOM ¥${fmt(bom.totalCost, 2)} · `
+    + `<b>${summary.passed}/${summary.total}</b> 项自洽检查通过`
+    + (product.allPassed ? '' : '<span class="warnline">检查未通过：产线包被阻断，先修正红色项。</span>')
+    + (product.productionReady === false ? '<span class="warnline">量产门禁未过：真实 EDA DRC / 封装落位 / 实物测试仍缺。</span>' : '');
+
+  $('#bomList').innerHTML = product.candidates.map((c) => {
+    const tags = [
+      c.required ? '<span class="bom-tag req">关键</span>' : '',
+      c.recommended ? '<span class="bom-tag rec">推荐</span>' : '',
+      c.alternativeGroup ? '<span class="bom-tag alt">替代</span>' : ''
+    ].join('');
+    return `<label class="bom-item">
+      <input type="checkbox" data-id="${escapeHtml(c.id)}" data-recommended="${c.recommended ? '1' : '0'}" ${c.selected ? 'checked' : ''}>
+      <span class="bom-body">
+        <span class="bom-name">${escapeHtml(c.name)}${tags}</span>
+        <small>${escapeHtml((c.refs || []).join('/'))} · ${escapeHtml(c.package || '-')} · ${escapeHtml(c.blockLabel || c.block || '')}</small>
+        <span class="bom-reason">${escapeHtml(c.reason || '')}</span>
+      </span>
+      <span class="bom-price">¥${fmt(c.price, 2)}</span>
+    </label>`;
+  }).join('');
+
+  const status = $('#bomStatus');
+  status.classList.toggle('bad', !product.allPassed);
+  status.innerHTML = `<b>${product.allPassed ? '自洽通过' : '检查未通过'}</b> · `
+    + `3D 包络 ${product.components?.length || 0} 个 · 网表 ${product.netplan?.length || 0} 条 · `
+    + `固件 ${product.firmware ? '已生成' : '未生成'} · 试制包 ${product.manufacturing?.status === 'ready' ? '已生成' : '已阻断'}`;
+
+  $('#bomChecks').innerHTML = `<summary>查看 ${summary.total} 项检查</summary>`
+    + (product.checks || []).map((c) => `<div class="bom-check">
+        <span class="${c.status === 'pass' ? 'ok' : 'no'}">${c.status === 'pass' ? '✓' : '✕'}</span>
+        <span><b>${escapeHtml(c.id)}</b> ${escapeHtml(c.title)}：${escapeHtml(c.detail)}</span>
+      </div>`).join('');
+
+  const pins = product.pins || {};
+  $('#bomNet').textContent = `GPIO  SDA=${pins.I2C_SDA ?? '-'}  SCL=${pins.I2C_SCL ?? '-'}  LED=${pins.LED ?? '-'}  BTN=${pins.BUTTON ?? '-'}`
+    + (product.netplan?.length ? `  ·  ${product.netplan.slice(0, 4).map((n) => n.net).join(' / ')}` : '');
+}
+
+async function saveProductSelection() {
+  const btn = $('#bomSave');
+  const selected = [...$('#bomList').querySelectorAll('input[type=checkbox]:checked')].map((x) => x.dataset.id);
+  btn.disabled = true;
+  $('#bomStatus').textContent = '正在写入选型、3D 包络、网表、固件和试制包…';
+  try {
+    const r = await fetch('/api/product', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ selected })
+    });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error(data?.error?.message || `HTTP ${r.status}`);
+    const loaded = await load({ quiet: true });
+    if (!loaded) throw new Error('选型已写入，但 3D 场景重载失败。');
+    const checks = data.checkSummary || {};
+    reply(`选型已写入：${data.selectedIds.length} 类 / BOM ¥${fmt(data.bomSummary.totalCost, 2)}；`
+      + `${checks.passed}/${checks.total} 项检查${data.allPassed ? '通过' : '未通过'}；`
+      + `${data.manufacturing.status === 'ready' ? '试制包已生成' : '产线包已阻断'}。`,
+    data.allPassed ? 'ok' : 'warn');
+  } catch (e) {
+    reply('选型写入失败：' + (e?.message || e), 'warn');
+    $('#bomStatus').textContent = '写入失败：' + (e?.message || e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function handleCommand(raw) {
   const text = String(raw || '').trim();
   if (!text) return;
@@ -528,6 +645,13 @@ document.querySelectorAll('.chip').forEach((chip) => chip.addEventListener('clic
   input.value = chip.dataset.cmd || chip.textContent;
   input.focus();
 }));
+$('#bomSave').addEventListener('click', saveProductSelection);
+$('#bomRecommend').addEventListener('click', () => {
+  $('#bomList').querySelectorAll('input[type=checkbox]').forEach((x) => {
+    x.checked = x.dataset.recommended === '1';
+  });
+  $('#bomStatus').textContent = '已恢复推荐勾选；点“保存勾选”才会写入 3D、固件和试制包。';
+});
 
 function splitMaterialGroups(object) {
   const meshes = [];
@@ -552,6 +676,40 @@ function splitMaterialGroups(object) {
   parent.add(split);
   parent.remove(mesh);
   return split.children;
+}
+
+function addComponentEnvelopes(assembly, components) {
+  if (!Array.isArray(components) || !components.length) return [];
+  const group = new THREE.Group();
+  group.name = 'wisheda-component-envelopes';
+  const meshes = [];
+  for (const c of components) {
+    const [w, d, h] = c.size || [2, 2, 1];
+    const geo = new THREE.BoxGeometry(w, d, h);
+    const mat = new THREE.MeshStandardMaterial({
+      color: c.color ?? 0x94a3b8,
+      transparent: true,
+      opacity: 0.82,
+      roughness: 0.48,
+      metalness: 0.16
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(...(c.position || [0, 0, 1]));
+    mesh.userData._role = 'component';
+    mesh.userData._name = c.name || c.id;
+    mesh.userData._refs = c.refs || [];
+    group.add(mesh);
+    meshes.push(mesh);
+
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo),
+      new THREE.LineBasicMaterial({ color: 0x071014, transparent: true, opacity: 0.55 })
+    );
+    edges.position.copy(mesh.position);
+    group.add(edges);
+  }
+  assembly.add(group);
+  return meshes;
 }
 
 function clearAssembly() {
@@ -657,6 +815,8 @@ async function load({ quiet = false } = {}) {
     state.size.set(box2.max.x - box2.min.x, box2.max.y - box2.min.y, box2.max.z - box2.min.z);
 
     scene.add(assembly);
+    const componentMeshes = addComponentEnvelopes(assembly, meta.product?.components);
+    for (const m of componentMeshes) meshes.push(m);
     state.assembly = assembly;
     state.parts = meshes.length ? meshes : [];
     state.parts.forEach((m, i) => {
@@ -675,6 +835,7 @@ async function load({ quiet = false } = {}) {
     updatePlane();
     fitCamera();
     resize();
+    renderProduct(meta.product);
     $('#loading').style.display = 'none';
     if (!quiet) reply(`已加载：${specs.length} 个模型 / ${state.parts.length} 个网格，板级包围盒 ${fmt(state.size.x)} × ${fmt(state.size.y)} × ${fmt(state.size.z)} mm。`);
     return true;
@@ -697,3 +858,4 @@ load();
 </script>
 </body>
 </html>
+

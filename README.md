@@ -34,7 +34,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
 - 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
-- 测试：`npm test`，**29/29 通过**。
+- 测试：`npm test`，**34/34 通过**。
 
 真实接入记录（可复现）：
 
@@ -93,6 +93,31 @@ node bin/wisheda.mjs model "撤销"
 ```
 
 当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1.1 是规则解析，不是 LLM；已有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标；圆角/螺纹/STEP 未实现。3D 不计入 v0.1.0 参赛验收，作为 v0.2 演示分支。
+
+## V1.2：选型勾选 → 3D 包络 → 固件 → 试制包
+
+提出主体后，页面侧栏会给出 15 个电子元件候选（USB-C、AMS1117、ESP32-C3、SHT30/AHT20/BMP280、MOSFET、LED、阻容、按键、可选蜂鸣器），每条带封装、尺寸、价格和选型理由。人打勾保存后，代码会同步：
+
+- **3D 包络**：12 个半透明器件盒加入板/壳场景，跟随 X-Ray、剖视、爆炸。
+- **BOM 与网表**：12 行 BOM、11 条网表、GPIO 分配、电源预算。
+- **固件**：`viewer/firmware/` 生成 ESP32-C3 MicroPython 骨架，并在主机跑三场景仿真。
+- **14 项自洽检查**：关键件、电源裕量、压差、传感器唯一、I2C 地址、GPIO、板面、3D 高度/净空、干涉、USB-C CC、BOM、固件引脚、5V 电流、软件仿真。
+- **分段试制包**：全过才写 `manufacturing/01–04`；任一项失败只写 `BLOCKED.md`，并清掉旧加工清单。
+
+```powershell
+# 推荐选型重建
+node bin/wisheda.mjs product --out viewer --reset
+
+# 指定勾选（缺关键件会阻断）
+node bin/wisheda.mjs product --out viewer --select usb-c-16p,ams1117-3.3,esp32-c3-mini
+
+# 查看器里勾选并保存
+node bin/wisheda.mjs viewer --port 4173
+```
+
+实测：默认 12 类 / 15 个器件 / BOM ¥18.30；14/14 检查通过；固件 `SIM_OK`，三场景 LED `[0,1,0]`；截图 `viewer/screenshot-bom.png`。
+
+**边界**：`productionReady=false`。器件包络不是 EDA 封装，选型尚未逐颗写入 `.eprj3`；真实 DRC 仍为 `failed`（Import Changes / Netlist Error）；没有上电、热、EMC、跌落测试。这一版是**原型试制包**，不是可直接投板/量产。详见 `docs/WishEDA_产品化选型与试制包_v0.1.md`。
 
 ## 快速开始
 
@@ -257,6 +282,7 @@ docs/                       细节设计、台账、验收、演示、开发记�
 ## 许可
 
 MIT。合成 fixture 为自建数据，不含第三方工程文件。
+
 
 
 

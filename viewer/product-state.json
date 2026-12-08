@@ -1,0 +1,763 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-08T07:45:13.959Z",
+  "productName": "WishEDA 智能环境节点",
+  "selectedIds": [
+    "usb-c-16p",
+    "ams1117-3.3",
+    "esp32-c3-mini",
+    "cap-10uf",
+    "cap-1uf",
+    "sht30",
+    "ao3400",
+    "led-0603",
+    "res-1k",
+    "res-4k7",
+    "res-5k1",
+    "tact-sw"
+  ],
+  "board": {
+    "min": [
+      0.0127,
+      -40.6274,
+      -1.7
+    ],
+    "max": [
+      60.9474,
+      -0.0127,
+      0.5
+    ],
+    "size": [
+      60.9347,
+      40.6147,
+      2.2
+    ]
+  },
+  "enclosure": {
+    "outer": [
+      68.1347,
+      47.8147,
+      24
+    ],
+    "inner": {
+      "width": 62.935,
+      "depth": 42.615,
+      "height": 22
+    },
+    "wall": 2.6,
+    "floor": 2,
+    "clearance": 1,
+    "height": 24
+  },
+  "components": [
+    {
+      "id": "usb-c-16p",
+      "refs": [
+        "J1"
+      ],
+      "name": "USB-C 16Pin 母座",
+      "block": "power",
+      "blockLabel": "电源",
+      "color": 16747100,
+      "position": [
+        4.58,
+        -20.32,
+        2.1
+      ],
+      "size": [
+        9,
+        7.5,
+        3.2
+      ]
+    },
+    {
+      "id": "ams1117-3.3",
+      "refs": [
+        "U1"
+      ],
+      "name": "AMS1117-3.3 LDO",
+      "block": "power",
+      "blockLabel": "电源",
+      "color": 16747100,
+      "position": [
+        12.48,
+        -12.32,
+        1.4
+      ],
+      "size": [
+        6.5,
+        3.5,
+        1.8
+      ]
+    },
+    {
+      "id": "esp32-c3-mini",
+      "refs": [
+        "U2"
+      ],
+      "name": "ESP32-C3-MINI-1",
+      "block": "mcu",
+      "blockLabel": "主控",
+      "color": 6080767,
+      "position": [
+        30.48,
+        -20.32,
+        1.7
+      ],
+      "size": [
+        13.2,
+        16.6,
+        2.4
+      ]
+    },
+    {
+      "id": "cap-10uf",
+      "refs": [
+        "C1",
+        "C2"
+      ],
+      "name": "10uF/10V X5R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "color": 9741240,
+      "position": [
+        11.48,
+        -16.32,
+        0.9
+      ],
+      "size": [
+        1.6,
+        0.8,
+        0.8
+      ]
+    },
+    {
+      "id": "cap-1uf",
+      "refs": [
+        "C3"
+      ],
+      "name": "1uF/16V X7R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "color": 9741240,
+      "position": [
+        15.48,
+        -16.32,
+        0.9
+      ],
+      "size": [
+        1.6,
+        0.8,
+        0.8
+      ]
+    },
+    {
+      "id": "sht30",
+      "refs": [
+        "U3"
+      ],
+      "name": "SHT30-DIS 温湿度传感器",
+      "block": "sensor",
+      "blockLabel": "传感",
+      "color": 8316807,
+      "position": [
+        48.48,
+        -12.32,
+        0.95
+      ],
+      "size": [
+        2.5,
+        2.5,
+        0.9
+      ]
+    },
+    {
+      "id": "ao3400",
+      "refs": [
+        "Q1"
+      ],
+      "name": "AO3400 N-MOSFET",
+      "block": "output",
+      "blockLabel": "输出",
+      "color": 16765286,
+      "position": [
+        42.48,
+        -30.32,
+        1.05
+      ],
+      "size": [
+        2.9,
+        2.4,
+        1.1
+      ]
+    },
+    {
+      "id": "led-0603",
+      "refs": [
+        "D1"
+      ],
+      "name": "红色 LED 0603",
+      "block": "output",
+      "blockLabel": "输出",
+      "color": 16765286,
+      "position": [
+        52.48,
+        -32.32,
+        0.8
+      ],
+      "size": [
+        1.6,
+        0.8,
+        0.6
+      ]
+    },
+    {
+      "id": "res-1k",
+      "refs": [
+        "R1"
+      ],
+      "name": "1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "color": 9741240,
+      "position": [
+        38.48,
+        -32.32,
+        0.8
+      ],
+      "size": [
+        1.6,
+        0.8,
+        0.6
+      ]
+    },
+    {
+      "id": "res-4k7",
+      "refs": [
+        "R2",
+        "R3"
+      ],
+      "name": "4.7kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "color": 9741240,
+      "position": [
+        38.48,
+        -12.32,
+        0.8
+      ],
+      "size": [
+        1.6,
+        0.8,
+        0.6
+      ]
+    },
+    {
+      "id": "res-5k1",
+      "refs": [
+        "R4",
+        "R5"
+      ],
+      "name": "5.1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "color": 9741240,
+      "position": [
+        8.48,
+        -14.82,
+        0.8
+      ],
+      "size": [
+        1.6,
+        0.8,
+        0.6
+      ]
+    },
+    {
+      "id": "tact-sw",
+      "refs": [
+        "SW1"
+      ],
+      "name": "6×6×5 轻触开关",
+      "block": "input",
+      "blockLabel": "输入",
+      "color": 13079274,
+      "position": [
+        12.48,
+        -32.32,
+        3
+      ],
+      "size": [
+        6,
+        6,
+        5
+      ]
+    }
+  ],
+  "bom": [
+    {
+      "id": "usb-c-16p",
+      "refs": [
+        "J1"
+      ],
+      "qty": 1,
+      "name": "USB-C 16Pin 母座",
+      "block": "power",
+      "blockLabel": "电源",
+      "package": "SMD-16P",
+      "specs": "5V/3A · USB2.0 · 正反插",
+      "unitPrice": 1.2,
+      "extended": 1.2,
+      "required": true,
+      "reason": "5V 输入，放在板边并把开口对到外壳前面；16Pin 比 6Pin 更适合后续加 CC 识别。"
+    },
+    {
+      "id": "ams1117-3.3",
+      "refs": [
+        "U1"
+      ],
+      "qty": 1,
+      "name": "AMS1117-3.3 LDO",
+      "block": "power",
+      "blockLabel": "电源",
+      "package": "SOT-223",
+      "specs": "3.3V/800mA · dropout 1.1V",
+      "unitPrice": 0.35,
+      "extended": 0.35,
+      "required": true,
+      "reason": "5V 降到 3.3V，800mA 对 ESP32-C3 + 传感器 + LED 有足够裕量；比 AMS1117-5.0 更适合本板。"
+    },
+    {
+      "id": "esp32-c3-mini",
+      "refs": [
+        "U2"
+      ],
+      "qty": 1,
+      "name": "ESP32-C3-MINI-1",
+      "block": "mcu",
+      "blockLabel": "主控",
+      "package": "SMD-53",
+      "specs": "RISC-V 160MHz · Wi-Fi/BLE5 · 3.3V",
+      "unitPrice": 9.5,
+      "extended": 9.5,
+      "required": true,
+      "reason": "单核 RISC-V、Wi-Fi/BLE、MicroPython 支持好；比 ESP32-S3 便宜，当前传感器节点够用。"
+    },
+    {
+      "id": "cap-10uf",
+      "refs": [
+        "C1",
+        "C2"
+      ],
+      "qty": 2,
+      "name": "10uF/10V X5R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "10uF ±10% · 10V · X5R",
+      "unitPrice": 0.02,
+      "extended": 0.04,
+      "required": true,
+      "reason": "LDO 输入/输出各一颗，压住上电和 Wi-Fi 发射时的电流瞬变。"
+    },
+    {
+      "id": "cap-1uf",
+      "refs": [
+        "C3"
+      ],
+      "qty": 1,
+      "name": "1uF/16V X7R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "1uF ±10% · 16V · X7R",
+      "unitPrice": 0.01,
+      "extended": 0.01,
+      "required": true,
+      "reason": "ESP32-C3 的 3V3 近端去耦，和 10uF 形成高低频搭配。"
+    },
+    {
+      "id": "sht30",
+      "refs": [
+        "U3"
+      ],
+      "qty": 1,
+      "name": "SHT30-DIS 温湿度传感器",
+      "block": "sensor",
+      "blockLabel": "传感",
+      "package": "DFN-8 2.5×2.5",
+      "specs": "-40~125°C ±0.3°C · 0~100%RH ±3% · I2C 0x44",
+      "unitPrice": 6.8,
+      "extended": 6.8,
+      "required": true,
+      "reason": "默认推荐：精度比 AHT20 高，I2C 地址 0x44 不与其它候选冲突；适合做环境节点。"
+    },
+    {
+      "id": "ao3400",
+      "refs": [
+        "Q1"
+      ],
+      "qty": 1,
+      "name": "AO3400 N-MOSFET",
+      "block": "output",
+      "blockLabel": "输出",
+      "package": "SOT-23",
+      "specs": "30V/5.7A · Rds(on) 28mΩ",
+      "unitPrice": 0.18,
+      "extended": 0.18,
+      "required": true,
+      "reason": "ESP32 GPIO 不能直接灌 LED 电流，用低边 MOSFET 驱动，PWM 调光也留好了。"
+    },
+    {
+      "id": "led-0603",
+      "refs": [
+        "D1"
+      ],
+      "qty": 1,
+      "name": "红色 LED 0603",
+      "block": "output",
+      "blockLabel": "输出",
+      "package": "0603",
+      "specs": "2.0V · 20mA · 红光",
+      "unitPrice": 0.05,
+      "extended": 0.05,
+      "required": true,
+      "reason": "状态指示；串 1k 限流，20mA 时亮度足够，也不把 LDO 裕量吃满。"
+    },
+    {
+      "id": "res-1k",
+      "refs": [
+        "R1"
+      ],
+      "qty": 1,
+      "name": "1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "1kΩ · 1% · 1/10W",
+      "unitPrice": 0.01,
+      "extended": 0.01,
+      "required": true,
+      "reason": "LED 限流：3.3V - 2.0V ≈ 1.3V / 1k ≈ 1.3mA 到 20mA 档，具体亮度可按实测换 220Ω。"
+    },
+    {
+      "id": "res-4k7",
+      "refs": [
+        "R2",
+        "R3"
+      ],
+      "qty": 2,
+      "name": "4.7kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "4.7kΩ · 1% · I2C 上拉",
+      "unitPrice": 0.01,
+      "extended": 0.02,
+      "required": true,
+      "reason": "I2C SDA/SCL 各一颗上拉到 3.3V；4.7k 对 100kHz~400kHz 都稳妥。"
+    },
+    {
+      "id": "res-5k1",
+      "refs": [
+        "R4",
+        "R5"
+      ],
+      "qty": 2,
+      "name": "5.1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "5.1kΩ · 1% · CC 下拉",
+      "unitPrice": 0.01,
+      "extended": 0.02,
+      "required": true,
+      "reason": "USB-C 作为受电端，CC1/CC2 各一颗 5.1k 下拉，才能让 PD/充电器正常输出 5V。"
+    },
+    {
+      "id": "tact-sw",
+      "refs": [
+        "SW1"
+      ],
+      "qty": 1,
+      "name": "6×6×5 轻触开关",
+      "block": "input",
+      "blockLabel": "输入",
+      "package": "THT 6×6",
+      "specs": "12V/50mA · 行程 0.25mm",
+      "unitPrice": 0.12,
+      "extended": 0.12,
+      "required": true,
+      "reason": "本地消警/配网复用键；内部上拉，按下接地，固件里做 20ms 消抖。"
+    }
+  ],
+  "bomSummary": {
+    "lines": 12,
+    "qty": 15,
+    "totalCost": 18.3
+  },
+  "netplan": [
+    {
+      "net": "VBUS",
+      "note": "USB-C 5V 输入",
+      "endpoints": [
+        "J1.VBUS",
+        "U1.VI",
+        "C1.1"
+      ]
+    },
+    {
+      "net": "GND",
+      "note": "公共地",
+      "endpoints": [
+        "J1.GND",
+        "U1.GND",
+        "C1.2",
+        "C2.2",
+        "C3.2",
+        "U2.GND",
+        "U3.GND",
+        "Q1.S",
+        "R1.2",
+        "SW1.2",
+        "R4.2",
+        "R5.2"
+      ]
+    },
+    {
+      "net": "3V3",
+      "note": "LDO 输出，主电源轨",
+      "endpoints": [
+        "U1.VO",
+        "C2.1",
+        "C3.1",
+        "U2.3V3",
+        "U3.VDD",
+        "R2.1",
+        "R3.1",
+        "R1.1"
+      ]
+    },
+    {
+      "net": "I2C_SDA",
+      "note": "I2C 数据",
+      "endpoints": [
+        "U2.GPIO4",
+        "U3.SDA",
+        "R2.2"
+      ]
+    },
+    {
+      "net": "I2C_SCL",
+      "note": "I2C 时钟",
+      "endpoints": [
+        "U2.GPIO5",
+        "U3.SCL",
+        "R3.2"
+      ]
+    },
+    {
+      "net": "LED_CTRL",
+      "note": "GPIO 驱动 MOSFET 栅极",
+      "endpoints": [
+        "U2.GPIO3",
+        "Q1.G"
+      ]
+    },
+    {
+      "net": "LED_A",
+      "note": "限流后到 LED 阳极",
+      "endpoints": [
+        "R1.2",
+        "D1.A"
+      ]
+    },
+    {
+      "net": "LED_K",
+      "note": "LED 阴极到 MOSFET 漏极",
+      "endpoints": [
+        "D1.K",
+        "Q1.D"
+      ]
+    },
+    {
+      "net": "BUTTON",
+      "note": "按键输入，内部上拉",
+      "endpoints": [
+        "U2.GPIO9",
+        "SW1.1"
+      ]
+    },
+    {
+      "net": "USB_CC1",
+      "note": "USB-C CC1 5.1k 下拉",
+      "endpoints": [
+        "J1.CC1",
+        "R4.1"
+      ]
+    },
+    {
+      "net": "USB_CC2",
+      "note": "USB-C CC2 5.1k 下拉",
+      "endpoints": [
+        "J1.CC2",
+        "R5.1"
+      ]
+    }
+  ],
+  "pins": {
+    "I2C_SDA": 4,
+    "I2C_SCL": 5,
+    "LED": 3,
+    "BUTTON": 9
+  },
+  "firmware": {
+    "dir": "firmware",
+    "files": [
+      "firmware/config.py",
+      "firmware/main.py",
+      "firmware/sht30.py",
+      "firmware/sim/host_sim.py",
+      "firmware/sim/scenario.json",
+      "firmware/README.md"
+    ],
+    "main": "firmware/main.py",
+    "sim": "firmware/sim/host_sim.py",
+    "command": "python firmware/sim/host_sim.py"
+  },
+  "simulation": {
+    "ok": true,
+    "status": 0,
+    "stdout": "temp=18.00 hum=50.00 led=0\r\ntemp=31.00 hum=50.00 led=1\r\ntemp=35.00 hum=50.00 led=0\r\nSIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}",
+    "stderr": ""
+  },
+  "checks": [
+    {
+      "id": "CHK-01",
+      "title": "关键模块齐全",
+      "status": "pass",
+      "detail": "电源、主控、传感、输出、输入与阻容均齐。"
+    },
+    {
+      "id": "CHK-02",
+      "title": "3.3V 负载裕量",
+      "status": "pass",
+      "detail": "估算负载 371.5 mA / LDO 800 mA，占 46.4%；门限 80%。",
+      "value": {
+        "loadMa": 371.5,
+        "ratedMa": 800
+      }
+    },
+    {
+      "id": "CHK-03",
+      "title": "5V→3.3V 压差",
+      "status": "pass",
+      "detail": "5V 输入、3.3V 输出，压差 1.7V；AMS1117 典型 dropout 1.1V，留 0.2V 裕量。"
+    },
+    {
+      "id": "CHK-04",
+      "title": "环境传感器唯一",
+      "status": "pass",
+      "detail": "已选 SHT30-DIS 温湿度传感器；同组替代品不重复占位。"
+    },
+    {
+      "id": "CHK-05",
+      "title": "I2C 地址冲突",
+      "status": "pass",
+      "detail": "0x44：SHT30-DIS 温湿度传感器"
+    },
+    {
+      "id": "CHK-06",
+      "title": "GPIO 分配",
+      "status": "pass",
+      "detail": "SDA=4, SCL=5, LED=3, BUTTON=9；无重复。"
+    },
+    {
+      "id": "CHK-07",
+      "title": "板面占位",
+      "status": "pass",
+      "detail": "器件包络 366.3 mm² / 板面 2474.8 mm²，占 14.8%；门限 70%。",
+      "value": {
+        "usedArea": 366.3,
+        "boardArea": 2474.8,
+        "ratio": 0.148
+      }
+    },
+    {
+      "id": "CHK-08",
+      "title": "3D 高度适配",
+      "status": "pass",
+      "detail": "最高器件 5 mm；内腔高 22 mm，留 1 mm 装配余量后门限 21 mm；板面到壳顶净空 13.8 mm。",
+      "value": {
+        "maxH": 5,
+        "heightLimit": 21,
+        "topClearance": 13.8
+      }
+    },
+    {
+      "id": "CHK-09",
+      "title": "板内包络/干涉",
+      "status": "pass",
+      "detail": "12 个器件包络均在板内，XY 投影无重叠。"
+    },
+    {
+      "id": "CHK-10",
+      "title": "USB-C CC 下拉",
+      "status": "pass",
+      "detail": "CC1/CC2 各一颗 5.1k 下拉，受电端可被 5V 充电器识别。"
+    },
+    {
+      "id": "CHK-11",
+      "title": "BOM 完整性",
+      "status": "pass",
+      "detail": "12 行，位号/封装/单价齐全，合计 ¥18.3。"
+    },
+    {
+      "id": "CHK-12",
+      "title": "固件引脚一致性",
+      "status": "pass",
+      "detail": "固件 PIN_MAP 与网表一致：I2C_SDA=4，I2C_SCL=5，LED=3，BUTTON=9。"
+    },
+    {
+      "id": "CHK-13",
+      "title": "5V 输入电流",
+      "status": "pass",
+      "detail": "按 85% 效率折算，5V 侧约 288.5 mA；USB-C 3A 档位有裕量。",
+      "value": {
+        "inputCurrentMa": 288.5,
+        "usbRatedMa": 3000
+      }
+    },
+    {
+      "id": "CHK-14",
+      "title": "软件仿真",
+      "status": "pass",
+      "detail": "主机仿真通过：SIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}"
+    }
+  ],
+  "checkSummary": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0
+  },
+  "allPassed": true,
+  "productionReady": false,
+  "productionBlockers": [
+    "真实 EDA DRC 未通过（Import Changes / Netlist Error）",
+    "选型尚未逐颗写入 .eprj3 原理图/PCB",
+    "未做实物上电、热、EMC、跌落测试"
+  ],
+  "manufacturing": {
+    "status": "ready",
+    "dir": "manufacturing",
+    "files": [
+      "manufacturing/README.md",
+      "manufacturing/01-机械加工.md",
+      "manufacturing/02-电气BOM.csv",
+      "manufacturing/03-网表与固件.md",
+      "manufacturing/04-检查与仿真.md",
+      "manufacturing/product-package.json"
+    ],
+    "failures": []
+  }
+}

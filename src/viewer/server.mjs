@@ -20,9 +20,35 @@ const MIME = {
 export function createViewerServer(rootDir, opts = {}) {
   const root = path.resolve(rootDir);
   const onModel = typeof opts.onModel === 'function' ? opts.onModel : null;
+  const onProduct = typeof opts.onProduct === 'function' ? opts.onProduct : null;
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', 'http://127.0.0.1');
+      if (req.method === 'POST' && url.pathname === '/api/product') {
+        if (!onProduct) {
+          res.writeHead(501, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: { message: '当前 viewer 未启用 /api/product' } }));
+          return;
+        }
+        let body = '';
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 256 * 1024) throw new Error('请求体超过 256KB');
+        }
+        let input;
+        try {
+          input = JSON.parse(body || '{}');
+        } catch {
+          res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: { message: '请求体不是合法 JSON' } }));
+          return;
+        }
+        const selected = Array.isArray(input.selected) ? input.selected.map(String) : undefined;
+        const result = await onProduct(selected);
+        res.writeHead(result.ok ? 200 : 422, { 'content-type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(result));
+        return;
+      }
       if (req.method === 'POST' && url.pathname === '/api/model') {
         if (!onModel) {
           res.writeHead(501, { 'content-type': 'application/json; charset=utf-8' });
@@ -78,8 +104,8 @@ export function createViewerServer(rootDir, opts = {}) {
   });
 }
 
-export function startViewer({ rootDir, port = 4173, host = '127.0.0.1', onModel } = {}) {
-  const server = createViewerServer(rootDir, { onModel });
+export function startViewer({ rootDir, port = 4173, host = '127.0.0.1', onModel, onProduct } = {}) {
+  const server = createViewerServer(rootDir, { onModel, onProduct });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => {

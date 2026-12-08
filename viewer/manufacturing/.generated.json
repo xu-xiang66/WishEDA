@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-08T07:45:14.014Z",
+  "status": "ready",
+  "files": [
+    "manufacturing/README.md",
+    "manufacturing/01-机械加工.md",
+    "manufacturing/02-电气BOM.csv",
+    "manufacturing/03-网表与固件.md",
+    "manufacturing/04-检查与仿真.md",
+    "manufacturing/product-package.json"
+  ]
+}

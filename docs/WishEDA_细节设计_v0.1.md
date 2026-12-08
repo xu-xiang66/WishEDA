@@ -537,12 +537,13 @@ HEADER||{"type":"COMPONENT",...}|
 | Step 3 | 报告器 | `src/report/render.mjs` | TC-03 通过 | done |
 | Step 4 | CLI 适配 | `src/lceda/cli.mjs`、假 CLI | TC-05 通过 | done |
 | Step 5 | MCP 客户端 | `src/lceda/mcp-client.mjs`、假 MCP | TC-04 通过 | done |
-| Step 6 | CLI 命令入口 | `bin/wisheda.mjs` | `inspect/audit/doctor` 可跑；29/29 测试通过 | done |
+| Step 6 | CLI 命令入口 | `bin/wisheda.mjs` | `inspect/audit/doctor` 可跑；34/34 测试通过 | done |
 | Step 7 | Agent 循环 | `src/agent/llm.mjs`、`loop.mjs`、`trace.mjs` | TC-06/06b/06c 通过 | done |
 | Step 8 | 技能包 | `src/skills/*.md` | 三个技能有输入/步骤/验收 | done |
 | Step 9 | 实机接入 | 真实 `.eprj3` + 专业版 CLI | 8.3 前 7 步通过；交付核对待补 | done（DRC failed、ECO 读回已跑） |
 | Step 10 | 参赛材料 | README、验收表、演示脚本、devlog | 提交清单全勾 | 文档 done；GitHub/视频 pending |
 | Step 11 | 3D 增量许愿 | `src/cad/plan.mjs`、`src/cad/apply.mjs`、`viewer/index.html`、`model-state.json` | CAD-07–10 + 页面原地更新/撤销 | done（参数状态/历史栈，不是完整 B-rep） |
+| Step 12 | 选型/包络/固件/试制包 | `src/product/catalog.mjs`、`build.mjs`、`firmware.mjs`、`viewer/index.html` | BOM-01–04 + 3D-07；14/14；`SIM_OK`；34/34 | done（`productionReady=false`，未写 EDA） |
 
 ### Step 0 已完成证据
 
@@ -567,7 +568,7 @@ HEADER||{"type":"COMPONENT",...}|
 - `src/report/render.mjs`
 - 报告固定章节与验收表
 
-> 说明：Step 1–8 的测试已跑绿（`npm test` 29/29，含 3D/CAD 增量用例）。Step 9 已用真实专业版 4.1.126 和真实工程 `WishEDA Smoke 20261208` 完成安装、探活、工程解析、真实 DRC、真实 ECO 读回；DRC 当前是 `failed`（1 条 `Import Changes`），不能写成“通过”；ECO 只改了 Value，料号/描述/数据手册未同步，已告警。交付核对仍待补。
+> 说明：Step 1–8 的测试已跑绿（`npm test` 34/34，含 3D/CAD 增量用例）。Step 9 已用真实专业版 4.1.126 和真实工程 `WishEDA Smoke 20261208` 完成安装、探活、工程解析、真实 DRC、真实 ECO 读回；DRC 当前是 `failed`（1 条 `Import Changes`），不能写成“通过”；ECO 只改了 Value，料号/描述/数据手册未同步，已告警。交付核对仍待补。
 
 ### Step 11 已完成证据：V1.1 增量许愿
 
@@ -581,6 +582,17 @@ HEADER||{"type":"COMPONENT",...}|
 - 页面：`load({quiet:true})` 原地清旧 assembly、重载 OBJ/MTL，不整页刷新；证据面板显示第几步、rev、最近许愿、历史。
 - 证据：`test/cad.test.mjs` CAD-07–10；`viewer/model-state.json`；`viewer/screenshot-incremental.png`；`reports/3d-evidence.json`。
 - 边界：没有孔位坐标/面选择，不能单独拖某个孔；圆角/螺纹/STEP 仍未实现；仍是规则解析，没有接 LLM。
+
+### Step 12 已完成证据：V1.2 选型 → 3D 包络 → 固件 → 试制包
+
+- `CATALOG`：15 个候选，含封装/尺寸/价格/理由/替代组；默认 12 类、15 个器件，BOM ¥18.30。
+- `buildProduct()`：读 `scene.json` + `model-plan.json` → BOM → 11 条网表 → 3D 包络 → 14 项检查 → 试制包。
+- 检查：CHK-01 关键件、CHK-02 3.3V 裕量、CHK-03 压差、CHK-04 传感器唯一、CHK-05 I2C 地址、CHK-06 GPIO、CHK-07 板面、CHK-08 高度/净空、CHK-09 包络/干涉、CHK-10 USB-C CC、CHK-11 BOM、CHK-12 固件引脚、CHK-13 5V 电流、CHK-14 软件仿真。
+- 固件：`viewer/firmware/`；`main.py` 的 `decide_led()` 与主机仿真共用；三场景 `SIM_OK`，LED `[0,1,0]`。
+- 产线包：全过写 6 个文件；失败清旧包只写 `BLOCKED.md`。
+- UI：`#bomCard` 复选框、`保存勾选` → `POST /api/product`；`addComponentEnvelopes()` 把 12 个包络加入 assembly。
+- 证据：`test/product.test.mjs` BOM-01–04；`test/viewer.test.mjs` 3D-07；`viewer/screenshot-bom.png`；`reports/product-evidence.json`。
+- 边界：包络不是 EDA 封装；没有逐颗写入 `.eprj3`；真实 DRC 仍 `failed`；未做实物测试；`productionReady=false`。
 
 ---
 
@@ -682,5 +694,6 @@ HEADER||{"type":"COMPONENT",...}|
 ---
 
 *本文是独立细节文档；实现必须按第 10 节顺序推进，每步先补证据再进下一步。*
+
 
 

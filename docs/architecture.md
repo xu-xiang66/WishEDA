@@ -94,6 +94,20 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 合成工程实跑：0 个 Gerber、0 个 BOM、0 个坐标，正确报 3 个缺项。真实工程尚未导出交付包，不能宣称“交付核对通过”。
 
+### 2.6 产品选型与试制包路径
+
+`src/product/build.mjs` 是不经过 LLM 的确定性流水线：
+
+1. 读 `scene.json` 的板级 bounds 与 `model-plan.json` 的 wall/floor/height，得到内腔尺寸。
+2. `catalog.mjs` 给出 15 个候选；`selected` 来自 UI 勾选、`--select` 或上次 `product-state.json`。
+3. 计算 BOM、11 条网表、GPIO 表、每颗器件的 3D 包络（板中心 + 偏移，z=板顶+高/2）。
+4. `firmware.mjs` 生成 MicroPython 骨架；`python firmware/sim/host_sim.py` 用假 `machine`/`time` 跑三场景，输出 `SIM_OK`。
+5. `runChecks()` 跑 14 项：关键件、电源裕量、压差、传感器唯一、I2C 地址、GPIO、板面、3D 高度/净空、包络干涉、USB-C CC、BOM、固件引脚、5V 电流、软件仿真。
+6. 全部 pass 才写 `manufacturing/01–04 + product-package.json`；否则按 `.generated.json` 清旧包，只写 `BLOCKED.md`。
+7. 写回 `scene.product`，页面用 `renderProduct()` 显示复选框、检查列表、网表/GPIO 摘要，用 `addComponentEnvelopes()` 把包络加入 Three.js assembly。
+
+**边界**：包络是装配预检，不是 EDA 封装；没有写 `.eprj3`。真实 DRC 仍为 `failed`，`productionReady` 固定 `false`。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：
