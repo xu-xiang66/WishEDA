@@ -151,4 +151,8 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 - 写工具识别基于名称，真实 MCP 工具名需要在实机接入后校准。
 - 模型端点默认本地，未验证；参赛演示前必须跑通一次真实调用。
 
+## 8. 3D 方向
+
+3D 协同建模另见 `docs/WishEDA_3D协同建模_v0.1.md`，当前是设计稿，不是 v0.1.0 已实现能力。核心结论：对话式参数化建模 + 3D 剖视/透视，LLM 只出 FeaturePlan，几何内核执行并校验；先做只读 3D 板视图，再做盒子/外壳特征，最后做板壳干涉。
+
 

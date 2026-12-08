@@ -57,6 +57,12 @@ node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
 
 注意：真实 DRC 当前是 **failed**，原因是 PCB 与原理图网表未同步（`Import Changes`）。这是真实结果，不写成“通过”。
 
+## 3D 方向（设计稿，未实现）
+
+你提到的“和 Agent 一句一句聊，3D 界面一步步长出立体，还能透视看内部”，准确叫 **对话式参数化建模（Conversational Parametric CAD）+ 3D 剖视/透视**；“协同建模”只在“人机协同”这一层成立，不是多人实时协同 CAD。
+
+方案已单独写在 `docs/WishEDA_3D协同建模_v0.1.md`：先做只读 3D 板视图（板框/层叠/器件 + X-Ray + 剖切），再做盒子/抽壳/孔/倒角，最后做板壳干涉。当前没有实现，不计入 v0.1.0 参赛验收。
+
 ## 快速开始
 
 要求：Node.js >= 20。

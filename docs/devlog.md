@@ -88,6 +88,14 @@
 - 新增 `test/handoff.test.mjs`（TC-09）；`npm test` 13/13 通过。
 - 限制：BOM/坐标只做文本位号交集，不解析真实 Excel 合并单元格；真实工程还没有导出交付包，不能宣称“交付核对通过”。
 
+### 13:40–14:00 3D 协同建模方向
+
+- 用户提出：Agent 按许愿式口语逐步生成/修改 3D，界面可透视看内部。
+- 定名：对话式参数化建模（Conversational Parametric CAD）+ 3D 剖视/透视；不是多人协同 CAD。
+- 写 `docs/WishEDA_3D协同建模_v0.1.md`：FeaturePlan、几何内核、校验、3D 视图、V0–V2 路线、3D-01–08 验收。
+- 选型结论：PCB 板级 3D 先用 Three.js 只读视图 + 剖切/透明；机械件原型用 Manifold/three-bvh-csg；要 STEP/工程精度再上 OCCT/build123d。
+- 明确不做：LLM 直接吐网格、多人实时协同、自由曲面；不把设计稿写成“已实现”。
+
 ### 14:05 Git 本地提交
 
 - `git init -b main`，首个 commit `ad27b3e`：48 个文件，含真实 DRC/ECO/报告证据。
