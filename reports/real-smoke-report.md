@@ -2,7 +2,7 @@
 
 - 工程：**WishEDA Smoke 20261208**
 - 生成时间：2026-12-08T05:25:58.617Z
-- 工程目录：`C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208`
+- 工程目录：`C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208`
 - 文档：原理图 2 / PCB 2 / 面板 1
 - 元件：1 个
 - 结论：DRC failed（1 条），不能宣称可打样
@@ -60,3 +60,4 @@
 3. 执行 `wisheda drc "D:/path/to/Board.eprj3"`，把真实 DRC 结果写入报告。
 4. 执行 `npm run agent -- "检查电源网络并给出改版建议" --project "D:/path/to/Board.eprj3"`，录制演示。
 5. 把本次报告、MCP 工具清单、CLI 输出一起提交，避免只交截图。
+

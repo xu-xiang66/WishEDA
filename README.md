@@ -5,6 +5,14 @@
 > 参赛项目：嘉立创EDA「AI驱动硬件开发工具生态热身赛」· AI Agent 赛道。
 > 本仓库为赛事期间新立项项目，独立于其他项目文档。
 
+## 先看演示
+
+- 演示视频：`viewer/WishEDA_Demo.mp4`（1920×1080，2 分 45 秒，中文旁白）
+- 视频说明与 GitHub 发布步骤：`docs/GitHub发布与演示视频_v0.1.md`
+- 3D / BOM 预览：`viewer/screenshot-bom.png`
+
+![WishEDA BOM + 3D 包络](viewer/screenshot-bom.png)
+
 ## 它解决什么问题
 
 硬件工程师在打样前经常要重复做三件事：
@@ -50,13 +58,13 @@ lceda-pro doctor
   connected: true
   bridgeVersion: 4.1.126.e878aa07
 
-node bin/wisheda.mjs inspect "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
+node bin/wisheda.mjs inspect "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
   C1 | ={Value} | 0402 | FH(风华) C1523
 
-node bin/wisheda.mjs drc "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
+node bin/wisheda.mjs drc "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
   DRC：failed，1 条；首条：Import Changes
 
-node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --ref C1 --value 2.4nF --allow-write
+node bin/wisheda.mjs eco "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --ref C1 --value 2.4nF --allow-write
   ECO：C1.Value 2.2nF → 2.4nF（changed=true）
   - 警告：LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号
 
@@ -308,6 +316,7 @@ docs/                       细节设计、台账、验收、演示、开发记�
 ## 许可
 
 MIT。合成 fixture 为自建数据，不含第三方工程文件。
+
 
 
 

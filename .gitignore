@@ -10,3 +10,9 @@ reports/*.md
 *.log
 .private/
 coverage/
+demo/audio/
+demo/clips/
+demo/check/
+demo/gerber/
+demo/frames/
+reports/desktop-test.png
