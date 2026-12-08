@@ -13,8 +13,10 @@
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
 | A-07 | 至少 3 个可运行测试 | 通过 | 45 个测试，见第 3 节 |
-| A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒） |
+| A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒）；发布说明见 `viewer/WishEDA_Demo_发布说明.md` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
+| A-10 | AI Agent 赛道模型实测 | 通过 | `qwen4-35b-a3b-ud-iq3_xxs`；真实 `ask` 2 步；PCB4 DRC passed / 0；见 `docs/model-verification.md` |
+| A-11 | 视频统一话题 | 通过（仓库发布说明） | README 与 `viewer/WishEDA_Demo_发布说明.md` 均保留 `#嘉立创EDA AI生态热身赛` |
 
 ## 2. 产品验收
 

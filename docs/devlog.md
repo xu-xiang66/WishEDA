@@ -210,3 +210,12 @@
 - `npm test` **42/42 通过**。
 - 试产候选清单：新增 `scripts/release-manifest.mjs`，读产品态与 `real-handoff.md`，生成 `reports/production-release.json`：placement/netlist/routing/drc/manufacturing/handoff 全 true，`ordered`/`panelizationReviewed`/`physicalTested` 全 false，`productionReady=false`。
 - 边界：`handoff` 齐套只证明文件存在且位号能对上，不代表已下单、已打样、已做嘉立创工艺复核或实物测试；不自动下单。
+
+### 2026-12-09 00:51–01:00 真实模型接入与验收修复
+
+- 用真实模型 `qwen4-35b-a3b-ud-iq3_xxs` 跑通只读 Agent：模型按指令调用一次 `lceda-pro.call`，对 `PCB4` 执行 `pcb_Drc.checkDetailed({})`，返回 `ok=true / steps=2 / passed / totalCount=0`。
+- 脱敏轨迹保存到 `docs/evidence/model-run-20261209.jsonl`；说明见 `docs/model-verification.md`。
+- 修复 README 复现链：补 `npm ci`，补 3 个最小案例与预期结果；测试结果从旧的 42/42 改为 45/45。
+- 删除 README、`.env.example` 中的临时本地端点字样；仓库扫描无 API Key、无临时端点。
+- 补视频发布说明 `viewer/WishEDA_Demo_发布说明.md`，README 与视频说明均保留统一话题。
+- 边界：这次模型测试是只读 DRC，不改变 `productionReady=false`，未打样、未做实物测试。

@@ -9,7 +9,7 @@
 
 ## 先看演示
 
-- 演示视频：`viewer/WishEDA_Demo.mp4`（1920×1080，2 分 45 秒，中文旁白）
+- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.0/WishEDA_Demo_v0.3.0.mp4)（1920×1080，2 分 45 秒，中文旁白；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
 ![WishEDA BOM + 3D 包络](viewer/screenshot-bom.png)
@@ -75,6 +75,18 @@ node bin/wisheda.mjs eda-verify
 ```
 
 注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；复现命令为 `node bin/wisheda.mjs drc ".staging/WishEDA Product 20261208" --pcb PCB4`。但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。
+
+## 模型接入实测（2026-12-09）
+
+AI Agent 赛道已用真实模型跑通一次只读 Agent 任务，不是 mock：
+
+- 模型：`qwen4-35b-a3b-ud-iq3_xxs`（Qwen4-35B-A3B UD IQ3_XXS）。
+- 接入：OpenAI 兼容 Chat Completions；临时接入地址和 API Key 未写入仓库。
+- 运行：真实调用 `lceda-pro.call`，对 `PCB4` 执行 `pcb_Drc.checkDetailed({})`。
+- 结果：`ok=true`、`steps=2`、`PCB4`、`state=passed`、`totalCount=0`。
+- 记录：`docs/model-verification.md`；脱敏轨迹 `docs/evidence/model-run-20261209.jsonl`。
+
+复现时把模型端点、密钥和工程路径换成自己的；具体命令与预期结果见 `docs/model-verification.md`。
 
 ## 3D 方向（V0 已实现，V1.1 增量许愿已跑通）
 
@@ -151,24 +163,43 @@ npm run release:manifest
 ```bash
 git clone <本仓库地址>
 cd WishEDA
+npm ci
 npm test
 ```
 
-用合成工程跑只读体检：
+### 最小可运行案例
+
+以下三个案例都不需要嘉立创EDA，装完依赖即可复现。
+
+**案例 1：全量自动化测试**
 
 ```bash
-node bin/wisheda.mjs inspect test/fixtures/demo-board
-node bin/wisheda.mjs audit test/fixtures/demo-board --out reports/demo-report.md
+npm ci
+npm test
 ```
 
-输出示例：
+预期：`tests 45 / pass 45 / fail 0`。
+
+**案例 2：离线工程体检**
+
+```bash
+node bin/wisheda.mjs audit test/fixtures/demo-board
+```
+
+预期输出：
 
 ```text
 工程：DemoBoard
 问题：blocker 0 / high 1 / medium 2 / low 0
-- [high] DFM012 元件缺少封装
-- [medium] DFM013 BOM 关键字段不完整
 ```
+
+**案例 3：EDA 证据链核验**
+
+```bash
+node bin/wisheda.mjs eda-verify
+```
+
+预期：`EDA-V01–V15` 全部 `PASS`，并输出“证据链一致；量产门禁仍为 false，不能据此投板”。
 
 安装嘉立创EDA专业版后：
 
@@ -213,7 +244,7 @@ AGENT_ALLOW_WRITE=0
 ```
 
 - `LCEDA_BIN`：嘉立创EDA CLI 可执行文件；默认 `lceda-pro`。
-- `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`：任意 OpenAI 兼容 Chat Completions 服务；本地模型可改为 `http://127.0.0.1:8080/v1`，模型名按实际部署填写。
+- `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`：任意 OpenAI 兼容 Chat Completions 服务；本地模型地址和模型名按实际部署填写，不要把密钥提交到仓库。
 - `AGENT_ALLOW_WRITE=1` 等价于每次都加 `--allow-write`；不建议默认打开。
 
 ## 架构
@@ -269,7 +300,7 @@ npm test
 | CAD-01–10 | 许愿解析、Manifold 抽壳、OBJ、增量参数、撤销 |
 | 3D-01–07 | ZIP/OBJ/scene 证据、静态服务器、建模接口、选型接口 |
 
-最近一次结果：`tests 42 / pass 42 / fail 0`。
+最近一次结果：`tests 45 / pass 45 / fail 0`。
 
 ## 目标验收表
 
