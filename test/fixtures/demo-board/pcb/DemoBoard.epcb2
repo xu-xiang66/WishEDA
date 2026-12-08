@@ -1,0 +1,5 @@
+{"type":"DOCHEAD","docType":"pcb","title":"DemoBoard"}|
+{"type":"COMPONENT","id":"p1","designator":"U1","name":"ESP32-S3","footprint":"QFN-56","manufacturer":"Espressif","partNumber":"ESP32-S3","layer":"Top"}|
+{"type":"COMPONENT","id":"p2","designator":"R1","name":"10k","footprint":"0402","manufacturer":"","partNumber":"","layer":"Top"}|
+{"type":"COMPONENT","id":"p3","designator":"C1","name":"100nF","footprint":"","manufacturer":"YAGEO","partNumber":"CC0402KRX7R7BB104","layer":"Top"}|
+{"type":"COMPONENT","id":"p4","designator":"TP1","name":"TestPoint","footprint":"TP-1","manufacturer":"","partNumber":"","layer":"Top"}|

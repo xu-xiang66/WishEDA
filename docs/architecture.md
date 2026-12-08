@@ -1,0 +1,141 @@
+# WishEDA 架构说明
+
+## 1. 分层
+
+```text
+┌─────────────────────────────────────────────┐
+│ bin/wisheda.mjs                             │
+│ doctor / inspect / audit / drc / eco / mcp-tools / ask │
+└───────────────┬─────────────────────────────┘
+                │
+┌───────────────▼─────────────────────────────┐
+│ src/agent/loop.mjs                          │
+│ 系统提示 → LLM → 工具调用 → 工具结果 → 收敛  │
+└───────┬───────────────────────┬─────────────┘
+        │                       │
+┌───────▼─────────┐   ┌─────────▼─────────────┐
+│ src/agent/llm   │   │ src/lceda/mcp-client  │
+│ OpenAI 兼容 API │   │ MCP stdio JSON-RPC    │
+└─────────────────┘   └─────────┬─────────────┘
+                                │
+                      ┌─────────▼─────────────┐
+                      │ 嘉立创EDA专业版 CLI   │
+                      │ --mcp stdio           │
+                      └─────────┬─────────────┘
+                                │
+                      ┌─────────▼─────────────┐
+                      │ 真实工程 + 编辑器 API │
+                      └───────────────────────┘
+
+离线兜底（不依赖模型/编辑器）：
+src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
+```
+
+## 2. 两条路径
+
+### 2.1 离线只读路径
+
+输入：`.eprj3` 工程目录。
+
+1. `project.mjs` 找到根索引 `*.eprj3`。
+2. 递归扫描 `sch/*.esch2`、`pcb/*.epcb2`、`panel/*.epan2`。
+3. 逐行解析记录：优先解析 JSON；兼容 `||` 分隔和行尾 `|`；坏行进入 warnings，不中断。
+4. 元件按位号去重：
+   - 原理图与 PCB 同名元件是正常现象，合并缺失字段，不报重复。
+   - 同一文档类型内重复位号才进入 `duplicates`。
+5. `dfm.mjs` 跑 DFM001–030，生成 findings。
+6. `render.mjs` 输出固定章节报告，附证据与验收表。
+
+这条路径不需要模型、不需要 EDA 安装，适合 CI 和演示兜底。
+
+### 2.2 在线 Agent 路径
+
+输入：一句愿望 + 工程目录 + 用户授权。
+
+1. `LcedaCli.startMcp()` 启动 `lceda-pro --mcp stdio`。
+2. `McpStdioClient` 完成 initialize，`tools/list` 拿到真实工具清单。实测只暴露 3 个元工具：`lceda-pro.help`、`lceda-pro.discover`、`lceda-pro.call`；编辑器 API 通过 `lceda-pro.call` 的 `invoke` 路径执行。
+3. `prompts.mjs` 把工程摘要、技能包、安全规则拼成系统提示。
+4. `loop.mjs` 调用 LLM；LLM 只能从工具清单里选。
+5. 写工具名匹配时，没有 `--allow-write` 直接拒绝，不落到 MCP。
+6. 每次工具调用写入 `reports/<工程>-trace.jsonl`，含参数、耗时、结果摘要。
+7. LLM 不再调用工具时，输出最终结论。
+
+### 2.3 真实 DRC 路径
+
+`src/lceda/drc.mjs` 不经过 LLM，避免“模型说通过”代替真实检查：
+
+1. 通过 `lceda-pro session list` 找到已打开目标工程的会话；找不到才 `open` 新会话。
+2. 调 `invoke` 执行一段固定 JS：轮询 `dmt_Pcb.getAllPcbsInfo()`，打开并激活 PCB，`pcb_Drc.checkDetailed({})`。
+3. 把 `state / totalCount / violations / checkedAt` 原样落盘到 `reports/<工程>-drc.json`。
+4. `audit --drc` 把结构化 DRC 结果写进 Markdown 报告；`failed` 时结论直接写“不能宣称可打样”。
+
+实测：真实工程 `WishEDA Smoke 20261208` 返回 `state: "failed"`、1 条 `Import Changes / Netlist Error`，说明 PCB 与原理图网表未同步。这是真实失败，不是展示用假数据。
+
+### 2.4 真实 ECO 路径
+
+`src/lceda/eco.mjs` 把“改一个参数”拆成可验证的四步：
+
+1. 遍历原理图页，打开、激活、等待就绪。
+2. 按位号找到器件，记录 `before`（完整属性对象）。
+3. `sch_PrimitiveComponent.modify` 只改指定字段（当前支持 `Value`）。
+4. `sch_PrimitiveComponent.get` 重新读回，记录 `after`；再检查 `LCSC Part Name`、`Description`、`Datasheet` 是否仍指向旧值，是则写入 `warnings`。
+
+实测：C1 `Value` 2.2nF → 2.4nF 读回成功；但料号/描述/数据手册仍指向 1nF 旧料，所以结果里保留 3 条告警，不能对外说“已完成换料”。
+
+## 3. 工具与权限
+
+写工具识别是“名字匹配 + 显式授权”的双保险：
+
+```js
+const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|launch|click|type|drag|scroll|save|export|sync|batch)/i;
+```
+
+- 只读工具：`get_*`、`list_*`、`read_*`、`query_*`、`check_*`、`doctor` 等。
+- 写工具：`set_*`、`modify_*`、`delete_*`、`create_*`、`place_*`、`save`、`export` 等。
+- 拒绝时给模型一条工具结果，让模型向用户解释，而不是静默跳过。
+
+这不是完美的权限系统，但能防止“模型自作主张改板”。真正的强约束应在 MCP 服务端再做一次 allowlist。
+
+## 4. 证据链
+
+每个结论至少要有一种证据：
+
+| 结论 | 最低证据 |
+|---|---|
+| 工程有多少元件 | `.eprj3` 解析统计 + 文件路径 |
+| 某器件缺封装 | 该器件记录 + 文件相对路径 |
+| 改版成功 | before 值 + 写工具返回 + 读回值 |
+| DRC 通过 | 本次 `pcb_Drc.checkDetailed` 原始返回 + `checkedAt` + 工程/PCB UUID；缓存结果必须标注 |
+| 交付包齐全 | 文件存在 + 时间戳 + 位号对齐 |
+
+没有证据的结论只能写成“未验证/待确认”。
+
+## 5. 错误模型
+
+| 场景 | 行为 |
+|---|---|
+| `lceda-pro` 不存在 | `doctor` 退出码 2，提示安装或设置 `LCEDA_BIN` |
+| MCP 启动失败 | `mcp-tools` 退出码 2，提示先启动专业版 |
+| 工程索引缺失 | `inspect` 仍返回文件统计，`indexError` 标注 |
+| 记录坏行 | 进入 warnings，不中断解析 |
+| LLM HTTP 错误 | 抛出状态码与响应片段，不重试到死 |
+| 工具执行失败 | 作为工具结果回给模型，继续或收敛 |
+| 达到最大步数 | `ok=false`，输出未收敛，退出码 4 |
+
+## 6. 与赛事要求的对应
+
+- **真实接入**：MCP stdio + CLI `invoke`，不是预设结果。
+- **实际可用**：离线体检可直接跑；在线改版必须真实读回。
+- **可复现**：合成 fixture + 12 个测试 + CI。
+- **开源交付**：README、验收表、技能包、演示脚本。
+- **连续记录**：`docs/devlog.md` 按日期追加，不一次性补写。
+
+## 7. 已知限制
+
+- 真实 DRC 依赖一个已加载工程的编辑器会话。CLI 新建的后台会话可能只有工程数据、没有可激活的标签页；`drc` 会优先复用 `session list` 中的同名会话，仍失败时需在专业版 GUI 打开工程后重试。
+- `pcb_Drc.checkDetailed` 返回的 `violations` 已校准；但 `failedItems` 在本次实测为 0，不能把它当作“违规数”，应以 `totalCount` 与 `violations` 为准。
+- `.eprj3` 记录格式为兼容解析，不是官方完整 schema；未知记录进入 warnings。
+- ECO 当前只改 `Value`，不会自动替换 LCSC 料号/封装/数据手册；遇到料号变更必须人工确认，不能把“值改了”当成“料换了”。
+- 写工具识别基于名称，真实 MCP 工具名需要在实机接入后校准。
+- 模型端点默认本地，未验证；参赛演示前必须跑通一次真实调用。
+

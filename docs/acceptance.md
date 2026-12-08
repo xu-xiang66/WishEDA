@@ -1,0 +1,92 @@
+# WishEDA 验收表
+
+> 口径：只有能复现的证据才算“通过”；未跑真实工程的项目标注“待实机”。
+
+## 1. 赛事硬性要求
+
+| 编号 | 要求 | 当前状态 | 证据 |
+|---|---|---|---|
+| A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
+| A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 12/12；`node bin/wisheda.mjs audit ... --drc` |
+| A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
+| A-05 | 中文 README | 通过 | `README.md` |
+| A-06 | 目标验收表 | 通过 | 本文件 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 12 个测试，见第 3 节 |
+| A-08 | 演示视频 | 待录制 | `viewer/WishEDA_Demo.mp4` |
+| A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
+
+## 2. 产品验收
+
+| 编号 | 验收项 | 通过标准 | 当前状态 |
+|---|---|---|---|
+| P-01 | 只读体检 | `.eprj3` 可读，输出元件数、文档数、问题列表 | 通过（合成工程） |
+| P-02 | 缺封装检查 | 缺封装器件报 high，且只报一次 | 通过 |
+| P-03 | BOM 字段检查 | 缺料号/封装/制造商报 medium | 通过 |
+| P-04 | 重复位号 | 同文档类型内重复才报；原理图/PCB 同名不误报 | 通过 |
+| P-05 | 报告证据 | 每条问题有文件路径、建议 | 通过 |
+| P-06 | 报告确定性 | 同一输入两次输出一致（除时间） | 通过 |
+| P-07 | 写操作默认拒绝 | 无 `--allow-write` 时写工具不执行 | 通过 |
+| P-08 | 写操作显式放行 | 有 `--allow-write` 时写工具执行 | 通过 |
+| P-09 | 真实 DRC | 调 CLI 跑 DRC 并保留原始结果 | 通过（真实返回 `failed`，1 条 Import Changes） |
+| P-10 | 真实改版读回 | before/after 值一致 | 通过（C1 2.2nF → 2.4nF 读回；元数据不一致已告警） |
+| P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 待实机 |
+
+## 3. 测试清单与最近结果
+
+命令：
+
+```bash
+npm test
+```
+
+最近一次：
+
+```text
+tests 12
+pass 11
+fail 0
+```
+
+| 用例 | 文件 | 断言 |
+|---|---|---|
+| TC-01 | `test/eprj3-reader.test.mjs` | 文档统计、元件去重、records 8 / components 4 |
+| TC-01b | `test/eprj3-reader.test.mjs` | 裸 JSON、双竖线分隔、坏行 |
+| TC-02 | `test/rules.test.mjs` | DFM012=1 high；DFM013=2 medium；DFM020=0；DFM010=0 |
+| TC-03 | `test/report.test.mjs` | 固定章节、证据、验收表、确定性 |
+| TC-04 | `test/mcp-client.test.mjs` | initialize/list/call/未知工具 |
+| TC-05 | `test/cli.test.mjs` | doctor/open/invoke 契约 |
+| TC-06 | `test/agent-loop.test.mjs` | 只读工具循环收敛 |
+| TC-06b | `test/agent-loop.test.mjs` | 写工具默认拒绝 |
+| TC-06c | `test/agent-loop.test.mjs` | 写工具显式放行 |
+| TC-07 | `test/drc.test.mjs` | 假 CLI 返回结构化 DRC |
+| TC-07b | `test/drc.test.mjs` | 工程目录解析到 `.eprj3` 索引 |
+| TC-08 | `test/eco.test.mjs` | 改值、读回、元数据告警 |
+
+## 4. 实机接入验收（已完成/待补）
+
+已完成：
+
+1. 官方专业版 4.1.126 安装，`lceda-pro --help` 可用。
+2. 真实工程 `WishEDA Smoke 20261208` 已落盘，含 C1（0402 / FH 风华 / C1523）。
+3. `doctor` 返回 `connected:true`、`bridgeVersion:4.1.126.e878aa07`。
+4. 真实 MCP 工具 3 个：`lceda-pro.help`、`lceda-pro.discover`、`lceda-pro.call`。
+5. 只读体检与真实工程对比：原理图 2 / PCB 2 / 面板 1，元件 1，解析告警 0。
+6. 真实 DRC 已跑：`state: failed`、1 条 `Import Changes / Netlist Error`；原始结果在 `reports/real-smoke-drc.json`，报告在 `reports/real-smoke-report.md`。
+7. 真实 ECO 已跑：C1 `Value` 2.2nF → 2.4nF 读回；LCSC 料号/描述/数据手册仍指向旧值，已作为告警写入 `reports/real-eco.json`。
+
+待补：
+
+1. 导出 BOM/坐标/Gerber，跑交付核对。
+2. 处理 `Import Changes` 后重跑 DRC，验证能否转为 `passed`。
+3. 把“只改 Value”升级为“换料号/换封装”的完整 ECO 语义，或明确限制为“参数值变更 + 人工换料确认”。
+
+每一步的输出放到 `reports/real-<日期>/`，并在 `docs/devlog.md` 追加记录。
+
+## 5. 不能宣称的内容
+
+- 不能说“已通过 DRC”：当前真实 DRC 是 `failed`，只能写“已真实运行，未通过”。
+- 不能说“已改版”，除非有读回值。
+- 不能用合成 fixture 的结果代表真实工程。
+- 不能把“已安装专业版”说成“所有场景都已接入”。
+

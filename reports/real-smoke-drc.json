@@ -1,0 +1,91 @@
+{
+  "ok": false,
+  "stage": "done",
+  "sessionId": "e267658b-c09f-46cb-becb-b3e13e4c47af",
+  "projectFile": "C:/path/to/user\\Documents\\LCEDA-Pro\\projects\\WishEDA Smoke 20261208\\WishEDA Smoke 20261208.eprj3",
+  "pcb": {
+    "name": "PCB1",
+    "uuid": "e8d9807c87a6fc0d"
+  },
+  "state": "failed",
+  "totalCount": 1,
+  "violations": [
+    {
+      "ruleName": "Import Changes",
+      "errorType": "Netlist Error",
+      "layerIds": [],
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "obj1": "",
+      "obj1Type": "Schematic Netlist",
+      "obj2Type": "PCB Netlist",
+      "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+      "globalIndex": "err1"
+    }
+  ],
+  "checkedAt": 1796707466824,
+  "result": {
+    "state": "failed",
+    "totalCount": 1,
+    "failedItems": 0,
+    "violations": [
+      {
+        "ruleName": "Import Changes",
+        "errorType": "Netlist Error",
+        "layerIds": [],
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "obj1": "",
+        "obj1Type": "Schematic Netlist",
+        "obj2Type": "PCB Netlist",
+        "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+        "globalIndex": "err1"
+      }
+    ],
+    "checkedAt": 1796707466824
+  },
+  "raw": {
+    "ok": true,
+    "code": 0,
+    "stdout": "{\"ok\":true,\"value\":{\"pcb\":{\"name\":\"PCB1\",\"uuid\":\"e8d9807c87a6fc0d\"},\"ready\":true,\"result\":{\"state\":\"failed\",\"totalCount\":1,\"failedItems\":0,\"violations\":[{\"ruleName\":\"Import Changes\",\"errorType\":\"Netlist Error\",\"layerIds\":[],\"position\":{\"x\":0,\"y\":0},\"obj1\":\"\",\"obj1Type\":\"Schematic Netlist\",\"obj2Type\":\"PCB Netlist\",\"explanation\":\"PCB and schematic netlist does not match. You can click on the rule name \\\"Import Changes\\\" to view the difference.\",\"globalIndex\":\"err1\"}],\"checkedAt\":1796707466824}},\"logs\":[],\"durationMs\":1454}",
+    "stderr": "[1208/132424.593:ERROR:third_party\\crashpad\\crashpad\\util\\win\\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)",
+    "json": {
+      "ok": true,
+      "value": {
+        "pcb": {
+          "name": "PCB1",
+          "uuid": "e8d9807c87a6fc0d"
+        },
+        "ready": true,
+        "result": {
+          "state": "failed",
+          "totalCount": 1,
+          "failedItems": 0,
+          "violations": [
+            {
+              "ruleName": "Import Changes",
+              "errorType": "Netlist Error",
+              "layerIds": [],
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "obj1": "",
+              "obj1Type": "Schematic Netlist",
+              "obj2Type": "PCB Netlist",
+              "explanation": "PCB and schematic netlist does not match. You can click on the rule name \"Import Changes\" to view the difference.",
+              "globalIndex": "err1"
+            }
+          ],
+          "checkedAt": 1796707466824
+        }
+      },
+      "logs": [],
+      "durationMs": 1454
+    }
+  }
+}

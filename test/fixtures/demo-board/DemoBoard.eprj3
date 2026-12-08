@@ -1,0 +1,83 @@
+{
+  "type": "PROJECT",
+  "name": "DemoBoard",
+  "friendlyName": "合成测试工程",
+  "format": "eprj3",
+  "version": 1,
+  "note": "synthetic fixture for unit tests; not a real customer project",
+  "profile": {
+    "boards": {
+      "ba0527a0384f1363": {
+        "uuid": "ba0527a0384f1363",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "72c0197fd29ac813": {
+        "uuid": "72c0197fd29ac813",
+        "name": "Schematic1",
+        "board": "ba0527a0384f1363",
+        "source": "",
+        "version": "1796706477421",
+        "updateTime": 1796706477421
+      }
+    },
+    "sheets": {
+      "84e7e8726854ffab": {
+        "uuid": "84e7e8726854ffab",
+        "title": "P1",
+        "schematic_uuid": "72c0197fd29ac813",
+        "zIndex": 1,
+        "source": "",
+        "version": "1796706477421",
+        "updateTime": 1796706477421
+      }
+    },
+    "pcbs": {
+      "bd67686e11172564": {
+        "uuid": "bd67686e11172564",
+        "title": "PCB1",
+        "board": "ba0527a0384f1363",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796706475048",
+        "updateTime": 1796706475048
+      }
+    },
+    "panels": {
+      "22817651be085394": {
+        "uuid": "22817651be085394",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {},
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "6d557a1a9b7c0b5c",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  },
+  "default_sheet": "6d557a1a9b7c0b5c"
+}

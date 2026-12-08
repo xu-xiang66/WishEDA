@@ -1,0 +1,90 @@
+# WishEDA 开发记录
+
+> 真实、连续记录。每次开发追加一条，不事后补写“完美过程”。
+> 时区：Asia/Shanghai。
+
+## 2026-12-08
+
+### 11:40–12:00 立项与骨架
+
+- 赛事：嘉立创EDA「AI驱动硬件开发工具生态热身赛」，AI Agent 赛道。
+- 决定独立目录 `D:/path/to\WishEDA`，不并入现有 AI 文档。
+- 写 `赛题要求`、`docs/WishEDA_细节设计_v0.1.md`、`docs/实现台账.md`。
+- 建 `package.json`、`.gitignore`、`.env.example`、`LICENSE`。
+
+### 12:00–12:20 `.eprj3` 读取与 fixture
+
+- 实现 `src/lceda/project.mjs`：文件发现、记录解析、元件去重、统计、warnings。
+- 建合成工程 `test/fixtures/demo-board`：1 原理图 + 1 PCB，4 个唯一元件、8 条记录。
+- 发现：原理图和 PCB 各有一条同名元件是正常现象，最初误报 4 条“重复位号”。
+- 修正：同文档类型内重复才报；跨文档合并缺失字段。测试期望从 DFM010=4 改为 0。
+
+### 12:20–12:35 规则、报告、CLI、MCP
+
+- `src/rules/dfm.mjs`：DFM001–030。
+- `src/report/render.mjs`：固定章节 + 证据表 + 验收表。
+- `src/lceda/cli.mjs`：`doctor/open/invoke/startMcp`，支持 `binArgs` 假 CLI。
+- `src/lceda/mcp-client.mjs`：MCP stdio，支持按行 JSON 和 Content-Length。
+- 测试首次运行：DFM013 实际 2 条（R1/TP1），high 实际 1 条（只有 DFM012），断言写错；修正后 6/6。
+- 生成 `reports/demo-report.md`：high 1（C1 缺封装）、medium 2（BOM 字段）。
+
+### 12:35–12:55 CLI 入口与 Agent 循环
+
+- 新建 `bin/wisheda.mjs`：`doctor/inspect/audit/mcp-tools/ask`。
+- `inspect` 输出工程摘要与元件；`audit` 生成 Markdown 报告；`ask` 接 MCP + LLM。
+- 新建 `src/agent/llm.mjs`：OpenAI 兼容 Chat Completions，支持 tools。
+- 新建 `src/agent/loop.mjs`：工具清单 → LLM → 工具调用 → 结果回填 → 收敛；写工具默认拒绝。
+- 新建 `src/agent/trace.mjs`：JSONL 轨迹，记录参数、耗时、结果摘要。
+- 新建 `src/agent/prompts.mjs` 与 `src/skills/dfm.md`、`eco.md`、`handoff.md`。
+- 新增 `test/agent-loop.test.mjs`：TC-06/06b/06c。
+- `npm test`：9/9 通过，exit 0。
+
+### 12:56 文档同步
+
+- 新建 `README.md`、`docs/architecture.md`、`docs/acceptance.md`。
+- 更新 `docs/实现台账.md`：Step 1–8 改为 done，补 9/9 证据。
+- 新增 `.github/workflows/ci.yml`：Node 20/22 跑测试 + 离线 audit。
+
+### 13:00–13:20 真实专业版安装与探活
+
+- 从官方 CDN 下载 `lceda-pro-windows-x64-4.1.126.exe`，238,076,248 字节。
+- SHA256 `37D7AAF239CDB4397309C20D21AEAA0D5E214973B941AA384FC35FC5883FCE36`，数字签名主体为深圳嘉立创科技集团股份有限公司。
+- 静默安装到 `C:\Program Files\lceda-pro`，版本 `4.1.126.e878aa07`；安装程序未写入 PATH，改为 `.env` 的 `LCEDA_BIN`。
+- `doctor` 首次 `connected:false`；`open --headless true` 启动会话后返回 `endpoint: JLCEDAProd96dc040`、`connected:true`。
+- 发现专业版 MCP 只暴露 3 个元工具：`lceda-pro.help`、`lceda-pro.discover`、`lceda-pro.call`；编辑器 API 走 `invoke`。
+
+### 13:10–13:25 真实工程与解析器修复
+
+- 用 `dmt_Project.createProject` + `dmt_Board.createBoard` 新建 `WishEDA Smoke 20261208`。
+- 放入 C1523（1nF 0402 电容，FH 风华），分配位号 C1。
+- `inspect` 最初元件数为 0：真实 `.eprj3` 一行是“记录头 `||` 载荷”，旧解析只取第一段或最后一段。
+- 修复 `parseRecord`：解析全部 `||` 分段并合并，ATTR 记录按 `parentId` 归并；真实工程 records 从 186 增到 361，components 从 0 变 1。
+- `inspect` 输出：`C1 | ={Value} | 0402 | FH(风华) C1523`。
+- 合成 fixture 曾被真实编辑器写入额外文件，统计从 1/1/0 变 2/2/1；清理后测试恢复。
+
+### 13:20–13:35 真实 DRC 接入
+
+- 新建 `src/lceda/drc.mjs`：`runDrc` 打开工程/复用会话，轮询 PCB，打开并激活，调 `eda.pcb_Drc.checkDetailed({})`。
+- 新建 `bin/wisheda.mjs drc`：输出摘要、写 `reports/<工程>-drc.json`、失败退出码 5。
+- 真实 DRC 返回：`state:"failed"`、`totalCount:1`、`failedItems:0`；违规 `Import Changes / Netlist Error`，说明 PCB 与原理图网表不同步。
+- 新增报告 DRC 章节：`audit --drc` 会把真实结果写进 Markdown，并在结论里写“DRC failed，不能宣称可打样”。
+- 新增 `test/drc.test.mjs`（TC-07/07b）；`npm test` 11/11 通过。
+- 坑：`dmt_Project.waitForReady(undefined, 60000)` 在新会话会返回 false，改为不传参；CLI `invoke` 默认 60 秒，需显式 `--timeout`；新建后台会话可能没有可激活标签页，`drc` 改为优先复用同名会话。
+
+### 13:35–13:50 真实 ECO 读回
+
+- 新建 `src/lceda/eco.mjs`：按位号遍历原理图页，`sch_PrimitiveComponent.modify` 改 `otherProperty.Value`，再 `get` 读回。
+- 新建 `bin/wisheda.mjs eco`：必须显式 `--allow-write`，否则退出码 3；结果写 `reports/<工程>-eco.json`。
+- 真实结果：C1 `Value` 2.2nF → 2.4nF，`changed=true`，读回 2.4nF。
+- 发现：只改 `Value` 不会同步 `LCSC Part Name`、`Description`、`Datasheet`；三者仍指向 1nF 旧料，已作为 3 条告警写入 JSON，不宣称“换料完成”。
+- 改版后 DRC 仍为 `failed`，仍是 `Import Changes`，说明网表同步问题未解决；ECO 不能只看单测，要看读回和 DRC。
+- 新增 `test/eco.test.mjs`（TC-08）；`npm test` 12/12 通过。
+
+### 待补（不写成已完成）
+
+- BOM/坐标/Gerber 交付核对。
+- 处理 `Import Changes` 后重跑 DRC，验证能否 `passed`。
+- 把“只改 Value”升级为“换料号/换封装”的完整 ECO 语义，或明确限制为“参数值变更 + 人工换料确认”。
+- 模型端点真实跑通 `ask`。
+- GitHub 仓库初始化与推送。
+- 演示视频录制。

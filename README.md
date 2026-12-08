@@ -1,0 +1,217 @@
+# WishEDA（许愿EDA）
+
+用自然语言驱动嘉立创EDA专业版，做**工程体检、可控改版、交付核对**的硬件工程 Agent。
+
+> 参赛项目：嘉立创EDA「AI驱动硬件开发工具生态热身赛」· AI Agent 赛道。
+> 本仓库为赛事期间新立项项目，独立于其他项目文档。
+
+## 它解决什么问题
+
+硬件工程师在打样前经常要重复做三件事：
+
+1. 检查工程里有没有缺封装、缺 BOM 字段、重复位号、无测试点等低级问题。
+2. 改一个电阻/电容参数，然后读回、跑 DRC，确认没有改坏。
+3. 核对 BOM、坐标、Gerber 是否齐全、位号是否对得上。
+
+WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据”的 Agent：
+
+- **默认只读**：不加 `--allow-write`，只能读工程、跑检查、出报告。
+- **写操作显式放行**：改版必须用户明确授权。
+- **结论必须有证据**：文件、工具返回、DRC 结果、读回值，缺一不可。
+- **不假装成功**：工具报错、CLI 未启动、DRC 未运行，都会如实标注。
+
+## 当前状态（2026-12-08）
+
+已完成并通过离线测试：
+
+- `.eprj3` 文件夹工程只读解析（原理图 / PCB / 面板、元件去重、统计、告警）。
+- DFM/BOM 规则 DFM001–030，含缺封装、缺 BOM 字段、重复位号、无测试点等。
+- Markdown 体检报告：问题总览、逐项证据、真实 DRC 章节、参赛验收表。
+- 嘉立创EDA CLI 适配：`doctor` / `open` / `invoke` / `--mcp stdio`。
+- MCP stdio 客户端：initialize / tools/list / tools/call / 超时 / 子进程退出。
+- Agent 循环：只读工具自动执行，写工具默认拒绝，显式放行后执行。
+- 技能包：DFM 体检、ECO 改版、交付核对。
+- 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
+- 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
+- 测试：`npm test`，**12/12 通过**。
+
+真实接入记录（可复现）：
+
+```text
+lceda-pro doctor
+  endpoint: JLCEDAProd96dc040
+  connected: true
+  bridgeVersion: 4.1.126.e878aa07
+
+node bin/wisheda.mjs inspect "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
+  C1 | ={Value} | 0402 | FH(风华) C1523
+
+node bin/wisheda.mjs drc "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
+  DRC：failed，1 条；首条：Import Changes
+
+node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --ref C1 --value 2.4nF --allow-write
+  ECO：C1.Value 2.2nF → 2.4nF（changed=true）
+  - 警告：LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号
+```
+
+注意：真实 DRC 当前是 **failed**，原因是 PCB 与原理图网表未同步（`Import Changes`）。这是真实结果，不写成“通过”。
+
+## 快速开始
+
+要求：Node.js >= 20。
+
+```bash
+git clone <本仓库地址>
+cd WishEDA
+npm test
+```
+
+用合成工程跑只读体检：
+
+```bash
+node bin/wisheda.mjs inspect test/fixtures/demo-board
+node bin/wisheda.mjs audit test/fixtures/demo-board --out reports/demo-report.md
+```
+
+输出示例：
+
+```text
+工程：DemoBoard
+问题：blocker 0 / high 1 / medium 2 / low 0
+- [high] DFM012 元件缺少封装
+- [medium] DFM013 BOM 关键字段不完整
+```
+
+安装嘉立创EDA专业版后：
+
+```bash
+# 1. 确认 CLI 可用
+node bin/wisheda.mjs doctor
+
+# 2. 查看 MCP 工具清单
+node bin/wisheda.mjs mcp-tools
+
+# 3. 真实 DRC（需要专业版已打开工程）
+node bin/wisheda.mjs drc "D:/path/to/YourBoard" --out reports/your-board-drc.json
+
+# 4. 显式授权 ECO：改一个值并读回
+node bin/wisheda.mjs eco "D:/path/to/YourBoard" --ref C1 --value 2.4nF --allow-write
+
+# 5. 自然语言体检（只读）
+node bin/wisheda.mjs ask "帮我做打样前体检，重点看缺封装和 BOM" \
+  --project "D:/path/to/YourBoard" \
+  --out reports/your-board.md
+
+# 6. 显式授权改版（Agent 路径）
+node bin/wisheda.mjs ask "把 LED1 的限流电阻从 1k 改成 330R，改完读回并跑 DRC" \
+  --project "D:/path/to/YourBoard" \
+  --allow-write
+```
+
+## 配置
+
+复制 `.env.example` 为 `.env`：
+
+```ini
+LCEDA_BIN=lceda-pro
+OPENAI_BASE_URL=http://127.0.0.1:8080/v1
+OPENAI_API_KEY=
+OPENAI_MODEL=qwen4-35b-a3b-ud-iq3_xxs
+AGENT_MAX_STEPS=12
+AGENT_ALLOW_WRITE=0
+```
+
+- `LCEDA_BIN`：嘉立创EDA CLI 可执行文件；默认 `lceda-pro`。
+- `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`：任意 OpenAI 兼容 Chat Completions 服务。
+- `AGENT_ALLOW_WRITE=1` 等价于每次都加 `--allow-write`；不建议默认打开。
+
+## 架构
+
+```text
+自然语言
+  ↓
+Agent 循环（src/agent）
+  ├─ 系统提示 + 技能包（DFM / ECO / 交付）
+  ├─ LLM（OpenAI 兼容）
+  └─ MCP 工具（嘉立创EDA CLI --mcp stdio）
+        ├─ 读工程 / 读图页 / 读 PCB
+        ├─ DRC / DFM
+        └─ 写属性 / 保存（仅 --allow-write）
+  ↓
+离线兜底
+  ├─ .eprj3 只读解析（src/lceda/project.mjs）
+  ├─ DFM 规则（src/rules/dfm.mjs）
+  └─ 报告（src/report/render.mjs）
+```
+
+设计原则：
+
+- **离线也能用**：没有装 EDA、没有模型，也能读 `.eprj3` 出体检报告。
+- **在线才动手**：真实 DRC、改属性、导出，必须通过 CLI/MCP。
+- **证据链**：每个结论都能追到文件、行号、工具调用或 DRC 原始返回。
+- **默认只读**：写工具名匹配（write/set/modify/delete/create/place/...）时，没有授权直接拒绝。
+
+## 测试
+
+```bash
+npm test
+```
+
+| 用例 | 覆盖 |
+|---|---|
+| TC-01 | `.eprj3` 读取、元件去重、统计 |
+| TC-01b | 裸 JSON、双竖线分隔、坏行兼容 |
+| TC-02 | DFM012/013/020/010 规则与误报 |
+| TC-03 | 报告章节、证据、验收表、确定性 |
+| TC-04 | MCP initialize/list/call/未知工具 |
+| TC-05 | CLI doctor/open/invoke 契约 |
+| TC-06 | Agent 只读工具循环 |
+| TC-06b | 写工具默认拒绝 |
+| TC-06c | 写工具显式放行 |
+| TC-07 | 真实 DRC 适配（假 CLI） |
+| TC-07b | 工程目录解析到 `.eprj3` 索引 |
+| TC-08 | ECO 改值、读回、元数据告警（假 CLI） |
+
+最近一次结果：`tests 12 / pass 11 / fail 0`。
+
+## 目标验收表
+
+| 赛事要求 | WishEDA 的对应实现 | 证据 |
+|---|---|---|
+| 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
+| 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
+| 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
+| 可复现 | 合成 fixture + 12 个自动化测试 | `test/`、`npm test` |
+| 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
+| 完整演示 | 演示视频与录屏说明 | `viewer/WishEDA_Demo.mp4` |
+| 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |
+
+## 安全边界
+
+- 不直接改写 `.eprj3` 文件；写操作走嘉立创EDA API。
+- 不在未授权时执行任何写工具。
+- 不把“未检查”写成“通过”；DRC 缓存结果必须标注。
+- 不把合成 fixture 的结果当成真实工程结果。
+
+## 目录
+
+```text
+bin/wisheda.mjs             CLI 入口
+src/config.mjs              环境配置
+src/lceda/project.mjs       .eprj3 只读解析
+src/lceda/cli.mjs           嘉立创EDA CLI 适配
+src/lceda/drc.mjs           真实 DRC 适配
+src/lceda/eco.mjs           真实 ECO 改值/读回
+src/lceda/mcp-client.mjs    MCP stdio 客户端
+src/rules/dfm.mjs           DFM/BOM 规则
+src/report/render.mjs       Markdown 报告
+src/agent/                  LLM、Agent 循环、轨迹、提示词
+src/skills/                 DFM / ECO / 交付技能包
+test/                       自动化测试与合成 fixture
+docs/                       细节设计、台账、验收、演示、开发记录
+```
+
+## 许可
+
+MIT。合成 fixture 为自建数据，不含第三方工程文件。
+

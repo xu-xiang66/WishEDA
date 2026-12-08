@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "stage": "done",
+  "sessionId": "e267658b-c09f-46cb-becb-b3e13e4c47af",
+  "projectFile": "C:/path/to/user\\Documents\\LCEDA-Pro\\projects\\WishEDA Smoke 20261208\\WishEDA Smoke 20261208.eprj3",
+  "designator": "C1",
+  "field": "Value",
+  "requested": "2.4nF",
+  "page": {
+    "name": "P1",
+    "uuid": "ba4cb5fcd54a7f4c"
+  },
+  "componentId": "ca2a0601bfa05080",
+  "changed": true,
+  "before": "2.2nF",
+  "after": "2.4nF",
+  "beforeAll": {
+    "PCB Layer": "Default",
+    "LCSC Part Name": "1nF ±10% 50V",
+    "Supplier Footprint": "0402",
+    "JLCPCB Part Class": "Basic Part",
+    "Datasheet": "https://item.szlcsc.com/datasheet/0402B102K500NT/1875.html",
+    "Value": "2.2nF",
+    "Tolerance": "±10%",
+    "Voltage Rating": "50V",
+    "Temperature Coefficient": "X7R",
+    "Description": "容值:1nF;精度:±10%;额定电压:50V;温度系数:X7R;"
+  },
+  "afterAll": {
+    "PCB Layer": "Default",
+    "LCSC Part Name": "1nF ±10% 50V",
+    "Supplier Footprint": "0402",
+    "JLCPCB Part Class": "Basic Part",
+    "Datasheet": "https://item.szlcsc.com/datasheet/0402B102K500NT/1875.html",
+    "Value": "2.4nF",
+    "Tolerance": "±10%",
+    "Voltage Rating": "50V",
+    "Temperature Coefficient": "X7R",
+    "Description": "容值:1nF;精度:±10%;额定电压:50V;温度系数:X7R;"
+  },
+  "warnings": [
+    "LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号",
+    "Description 与当前 Value(2.4nF) 不一致，需人工确认是否换料号",
+    "Datasheet 与当前 Value(2.4nF) 不一致，需人工确认是否换料号"
+  ]
+}

@@ -1,0 +1,11 @@
+node_modules/
+.env
+.cache/
+reports/*.md
+!reports/.gitkeep
+!reports/demo-report.md
+!reports/real-smoke-report.md
+.DS_Store
+*.log
+.private/
+coverage/
