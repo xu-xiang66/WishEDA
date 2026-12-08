@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 42/42；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 45/45；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
 | A-04 | GitHub 公开仓库 | 通过（公开仓库） | https://github.com/xu-xiang66/WishEDA |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 42 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 45 个测试，见第 3 节 |
 | A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒） |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 

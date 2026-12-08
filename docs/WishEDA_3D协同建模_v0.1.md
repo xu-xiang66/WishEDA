@@ -293,7 +293,7 @@ V1.1 的关键变化不是“能生成”，而是“能接着上一句改”：
 | 3D-02 Three.js 只读查看 | 通过 | `canvas:true`、`loading:none`、双模型截图 |
 | 3D-03 X-Ray / 剖视 / 爆炸 | 通过 | `screenshot-assembly-xray.png` |
 | 3D-04 许愿式外壳 FeaturePlan | 通过（规则版） | `model-plan.json` |
-| 3D-05 Manifold 抽壳/支撑柱/孔 | 通过 | 体积/包围盒/三角形读回，当时 `npm test` 34/34；当前全量 42/42 |
+| 3D-05 Manifold 抽壳/支撑柱/孔 | 通过 | 体积/包围盒/三角形读回，当时 `npm test` 34/34；当前全量 45/45 |
 | 3D-06 板壳同屏/透视看内部 + 页面建模接口 | 通过（V1.1 原型） | 2 模型 / 6 网格；`POST /api/model`；原地更新 |
 | 3D-07 模糊话追问 | 部分实现 | “薄一点”会提示给毫米数；没有多轮澄清状态机 |
 | 3D-08 改参数后保留孔/壁厚 | 通过 | CAD-07/08：第二句只改壁厚，其他参数保留；撤销回到上一版 |
@@ -332,4 +332,3 @@ V1.1 的关键变化不是“能生成”，而是“能接着上一句改”：
 - three-bvh-csg：Three.js 布尔运算。https://www.npmjs.com/package/three-bvh-csg
 - Altium 3D 剖视图：PCB Section View，可检查盲孔/埋孔和器件下方。https://www.altium.com/cn/documentation/altium-designer/pcb/3d-view
 - SOLIDWORKS：collaborative design 是多人/多团队共同完成设计。https://www.solidworks.com/solution/what-is-collaborative-design
-

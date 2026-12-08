@@ -19,6 +19,7 @@ test('TC-09 交付核对：缺 Gerber/BOM/坐标时给出阻断项', () => {
   assert.equal(result.findings.some((f) => f.id === 'HND002'), true);
   assert.equal(result.findings.some((f) => f.id === 'HND003'), true);
   assert.match(renderHandoff(result), /交付核对报告/);
+  assert.ok(!renderHandoff(result).includes(fixture), '交接报告不得写入本机绝对工程路径');
 });
 
 test('TC-09b 真实导出包：Gerber ZIP + BOM/坐标 xlsx 能核对位号', () => {

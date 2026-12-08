@@ -49,7 +49,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 原理图连网 + PCB 铜箔：40 条带网络名短桩，`Protel2` 网表 11 条网络 / 40 端点；`Import Changes` 后两轮自动布线，140 段铜箔 / 16 过孔；带网络 DRC `passed` / 0 violations。
 - 真实生产资料：Gerber ZIP 29,273 B（15 条目）、BOM xlsx 7,719 B（14 行）、坐标 xlsx 8,519 B（16 行）、IPC-D-356A 13,002 B；落在 `viewer/manufacturing/`。
 - EDA 证据核验：`wisheda eda-verify` 只读复核 EDA-V01–V15：15 个器件、DRC `passed`、11 条网络、140 段铜箔、Gerber/BOM/坐标/IPC 与 PCB/原理图/3D 的字节数和 SHA256；文件被改动或证据缺失都会失败。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
-- 测试：`npm test`，**42/42 通过**。
+- 测试：`npm test`，**45/45 通过**。
 
 真实接入记录（可复现）：
 
@@ -59,10 +59,10 @@ lceda-pro doctor
   connected: true
   bridgeVersion: 4.1.126.e878aa07
 
-node bin/wisheda.mjs inspect "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
+node bin/wisheda.mjs inspect "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --pcb PCB1
   C1 | ={Value} | 0402 | FH(风华) C1523
 
-node bin/wisheda.mjs drc "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208"
+node bin/wisheda.mjs drc "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --pcb PCB1
   DRC：failed，1 条；首条：Import Changes
 
 node bin/wisheda.mjs eco "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --ref C1 --value 2.4nF --allow-write
@@ -74,7 +74,7 @@ node bin/wisheda.mjs eda-verify
   结论：证据链一致；量产门禁仍为 false，不能据此投板。
 ```
 
-注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。
+注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；复现命令为 `node bin/wisheda.mjs drc ".staging/WishEDA Product 20261208" --pcb PCB4`。但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。
 
 ## 3D 方向（V0 已实现，V1.1 增量许愿已跑通）
 
@@ -179,8 +179,8 @@ node bin/wisheda.mjs doctor
 # 2. 查看 MCP 工具清单
 node bin/wisheda.mjs mcp-tools
 
-# 3. 真实 DRC（需要专业版已打开工程）
-node bin/wisheda.mjs drc "D:/path/to/YourBoard" --out reports/your-board-drc.json
+# 3. 真实 DRC（需要专业版已打开工程；多 PCB 工程必须指定 --pcb）
+node bin/wisheda.mjs drc "D:/path/to/YourBoard" --pcb PCB1 --out reports/your-board-drc.json
 
 # 4. 显式授权 ECO：改一个值并读回
 node bin/wisheda.mjs eco "D:/path/to/YourBoard" --ref C1 --value 2.4nF --allow-write
@@ -205,15 +205,15 @@ node bin/wisheda.mjs ask "把 LED1 的限流电阻从 1k 改成 330R，改完读
 
 ```ini
 LCEDA_BIN=lceda-pro
-OPENAI_BASE_URL=http://127.0.0.1:8080/v1
+OPENAI_BASE_URL=https://api.openai.com/v1
 OPENAI_API_KEY=
-OPENAI_MODEL=qwen4-35b-a3b-ud-iq3_xxs
+OPENAI_MODEL=gpt-4o-mini
 AGENT_MAX_STEPS=12
 AGENT_ALLOW_WRITE=0
 ```
 
 - `LCEDA_BIN`：嘉立创EDA CLI 可执行文件；默认 `lceda-pro`。
-- `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`：任意 OpenAI 兼容 Chat Completions 服务。
+- `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`：任意 OpenAI 兼容 Chat Completions 服务；本地模型可改为 `http://127.0.0.1:8080/v1`，模型名按实际部署填写。
 - `AGENT_ALLOW_WRITE=1` 等价于每次都加 `--allow-write`；不建议默认打开。
 
 ## 架构
@@ -278,7 +278,7 @@ npm test
 | 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
 | 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
 | 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
-| 可复现 | 合成 fixture + 42 个自动化测试 | `test/`、`npm test` |
+| 可复现 | 合成 fixture + 45 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
 | 完整演示 | 2 分 45 秒中文演示视频，含真实终端输出与 Gerber/3D 画面 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |

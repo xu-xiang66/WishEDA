@@ -90,7 +90,7 @@ function componentFromRecord(r, attrs = {}) {
   };
 }
 
-export function readProject(projectPath) {
+export function readProject(projectPath, opts = {}) {
   const root = path.resolve(projectPath);
   if (!fs.existsSync(root)) throw new Error('工程目录不存在：' + root);
   if (!fs.statSync(root).isDirectory()) throw new Error('需要传入 .eprj3 文件夹工程目录：' + root);
@@ -114,6 +114,7 @@ export function readProject(projectPath) {
   const duplicates = [];
   const warnings = [];
   const typeCounts = {};
+  const unclassified = [];
 
   for (const file of docs) {
     const { records, warnings: bad } = readRecords(file);
@@ -141,12 +142,20 @@ export function readProject(projectPath) {
       if (String(r?.type || '').toUpperCase() === 'COMPONENT') {
         const c = { ...componentFromRecord(r, attrsByParent.get(String(r.id))), document: rel };
         if (c.titleBlock) continue;
+        if (!c.designator && !c.name && !c.footprint && !c.partNumber) {
+          if (!unclassified.some((u) => u.primitiveId === c.primitiveId && u.document === rel)) {
+            unclassified.push({ ...c, sources: [rel] });
+          }
+          continue;
+        }
         const key = c.designator
           ? c.designator.toUpperCase()
           : `${c.name}|${c.footprint}|${rel}|${c.primitiveId}`;
         if (componentMap.has(key)) {
           const first = componentMap.get(key);
           first.occurrences = (first.occurrences || 1) + 1;
+          if (!first.sources) first.sources = [first.document];
+          if (!first.sources.includes(rel)) first.sources.push(rel);
           // 原理图与 PCB 各有一条同名元件是正常现象：合并缺失字段，不报重复。
           for (const field of ['name', 'footprint', 'manufacturer', 'partNumber', 'layer']) {
             if (!first[field] && c[field]) first[field] = c[field];
@@ -160,13 +169,13 @@ export function readProject(projectPath) {
             });
           }
         } else {
-          componentMap.set(key, { ...c, occurrences: 1 });
+          componentMap.set(key, { ...c, occurrences: 1, sources: [rel] });
         }
       }
     }
   }
 
-  return {
+  const project = {
     name: index?.name || index?.friendlyName || path.basename(root).replace(/\.eprj3$/i, ''),
     root,
     indexPath: indexPath ? path.relative(root, indexPath).replaceAll('\\', '/') : '',
@@ -174,6 +183,7 @@ export function readProject(projectPath) {
     indexError,
     documents,
     components: [...componentMap.values()],
+    unclassified,
     duplicates,
     typeCounts,
     warnings,
@@ -184,18 +194,61 @@ export function readProject(projectPath) {
       panels: documents.filter((d) => d.ext === '.epan2').length,
       components: componentMap.size,
       componentRecords: [...componentMap.values()].reduce((n, c) => n + (c.occurrences || 1), 0),
+      unclassifiedRecords: unclassified.length,
       records: documents.reduce((n, d) => n + d.records, 0),
       warnings: warnings.length
+    }
+  };
+  return opts.pcb ? filterProjectByPcb(project, opts.pcb) : project;
+}
+
+function filterProjectByPcb(project, selector) {
+  const wanted = String(selector || '').trim().replaceAll('\\', '/').replace(/\.epcb2$/i, '');
+  const pcbs = project.documents.filter((d) => d.ext === '.epcb2');
+  const target = pcbs.find((d) => {
+    const noExt = d.path.replace(/\.epcb2$/i, '');
+    return noExt === wanted || path.basename(noExt) === wanted;
+  });
+  if (!target) {
+    throw new Error(`未找到 PCB：${selector}；可选：${pcbs.map((d) => path.basename(d.path, '.epcb2')).join(', ') || '(无)'}`);
+  }
+  const components = project.components.filter((c) => (c.sources || [c.document]).includes(target.path));
+  const unclassified = (project.unclassified || []).filter((c) => (c.sources || [c.document]).includes(target.path));
+  const duplicates = project.duplicates.filter((d) => d.firstDocument === target.path || d.duplicateDocument === target.path);
+  const pcbNo = (path.basename(target.path, '.epcb2').match(/(\d+)$/) || [])[1];
+  const relatedSchematics = project.documents.filter((d) => {
+    if (d.ext !== '.esch2') return false;
+    return Boolean(pcbNo && new RegExp(`(^|/)Schematic${pcbNo}(/|$)`, 'i').test(d.path));
+  });
+  const docs = [target, ...relatedSchematics];
+  return {
+    ...project,
+    board: path.basename(target.path, '.epcb2'),
+    documents: docs,
+    components,
+    unclassified,
+    duplicates,
+    stats: {
+      documents: docs.length,
+      schematics: relatedSchematics.length,
+      pcbs: 1,
+      panels: 0,
+      components: components.length,
+      componentRecords: components.reduce((n, c) => n + (c.occurrences || 1), 0),
+      unclassifiedRecords: unclassified.length,
+      records: docs.reduce((n, d) => n + d.records, 0),
+      warnings: project.stats.warnings
     }
   };
 }
 
 export function projectBrief(project) {
   return [
-    `工程：${project.name}`,
+    `工程：${project.name}${project.board ? ` / ${project.board}` : ''}`,
     `索引：${project.indexPath || '缺失'}`,
     `文档：原理图 ${project.stats.schematics} / PCB ${project.stats.pcbs} / 面板 ${project.stats.panels}`,
     `记录：${project.stats.records} 条，元件 ${project.stats.components} 个`,
+    ...(project.stats.unclassifiedRecords ? [`未归类 PCB 记录：${project.stats.unclassifiedRecords} 条（无位号/封装，不计入 BOM）`] : []),
     `解析告警：${project.stats.warnings} 条`
   ].join('\n');
 }

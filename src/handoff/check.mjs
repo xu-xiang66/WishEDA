@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { displayPath } from '../util/paths.mjs';
 import { unzipSync, strFromU8 } from 'fflate';
 
 const GERBER_EXT = new Set(['.gbr', '.ger', '.gtl', '.gbl', '.gts', '.gbs', '.gto', '.gbo', '.drl', '.xln']);
@@ -111,7 +112,7 @@ export function renderHandoff(result) {
   return `# WishEDA 交付核对报告
 
 - 工程：**${result.project.name}**
-- 目录：\`${result.project.root}\`
+- 目录：\`${displayPath(result.project.root)}\`
 - 元件位号：${result.project.components} 个
 - Gerber/钻孔：${result.artifacts.gerbers.length} 个
 - BOM：${result.artifacts.boms.length} 个

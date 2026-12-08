@@ -1,4 +1,5 @@
 import { summarizeFindings } from '../rules/dfm.mjs';
+import { displayPath } from '../util/paths.mjs';
 
 function table(headers, rows) {
   const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, '<br>');
@@ -43,10 +44,10 @@ export function renderReport({ project, findings, run = {}, drc = null, generate
 
 - 工程：**${project.name}**
 - 生成时间：${generatedAt.toISOString()}
-- 工程目录：\`${project.root}\`
-- 文档：原理图 ${project.stats.schematics} / PCB ${project.stats.pcbs} / 面板 ${project.stats.panels}
+- 工程目录：\`${displayPath(project.root)}\`
+${project.board ? `- PCB：**${project.board}**\n` : ''}- 文档：原理图 ${project.stats.schematics} / PCB ${project.stats.pcbs} / 面板 ${project.stats.panels}
 - 元件：${project.stats.components} 个
-- 结论：${conclusion}
+${project.stats.unclassifiedRecords ? `- 未归类 PCB 记录：${project.stats.unclassifiedRecords} 条（无位号/封装，不计入 BOM）\n` : ''}- 结论：${conclusion}
 
 ## 1. 问题总览
 

@@ -1,0 +1,9 @@
+# 生产资料和证据文件按原始字节归档，禁止 Git 做换行转换。
+# 否则 Windows 的 core.autocrlf=true 会把 LF 改成 CRLF，导致 SHA256 证据全部失效。
+viewer/manufacturing/** -text
+reports/** -text
+.staging/** -text
+viewer/**/*.zip -text
+viewer/**/*.mp4 -text
+viewer/**/*.obj -text
+viewer/**/*.mtl -text

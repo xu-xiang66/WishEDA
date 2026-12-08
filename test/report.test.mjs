@@ -23,4 +23,15 @@ test('TC-03 报告：固定章节、证据、验收表、确定性', () => {
   assert.ok(a.includes('DFM013'));
   assert.ok(a.includes('npm test'));
   assert.ok(a.includes('C1') || a.includes('元件缺少封装'));
+  assert.ok(!a.includes(fixture), '报告不得写入本机绝对工程路径');
+});
+
+test('TC-03b 可按 PCB 过滤工程，报告不混入其他板', () => {
+  const all = readProject(fixture);
+  const one = readProject(fixture, { pcb: 'DemoBoard' });
+  assert.equal(one.board, 'DemoBoard');
+  assert.equal(one.stats.pcbs, 1);
+  assert.equal(one.documents.length, 1);
+  assert.ok(one.components.length <= all.components.length);
+  assert.throws(() => readProject(fixture, { pcb: 'NO-SUCH-PCB' }), /未找到 PCB/);
 });

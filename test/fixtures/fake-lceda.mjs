@@ -11,15 +11,26 @@ if (cmd === 'doctor') {
   const codeIndex = args.indexOf('--code');
   const code = codeIndex >= 0 ? args[codeIndex + 1] : '';
   if (code.includes('pcb_Drc.checkDetailed')) {
-    console.log(JSON.stringify({
-      ok: true,
-      session: args[2] || '',
-      value: {
-        pcb: { name: 'PCB1', uuid: 'pcb-1' },
-        ready: true,
-        result: { state: 'passed', totalCount: 0, failedItems: 0, violations: [], checkedAt: 1 }
-      }
-    }));
+    const targetMatch = code.match(/const target = ("(?:[^"\\]|\\.)*");/);
+    const target = targetMatch ? JSON.parse(targetMatch[1]) : '';
+    if (target === 'NOPE') {
+      console.log(JSON.stringify({
+        ok: false,
+        session: args[2] || '',
+        error: { message: '未找到指定 PCB：NOPE；可选：PCB1, PCB4' }
+      }));
+    } else {
+      const name = target || 'PCB1';
+      console.log(JSON.stringify({
+        ok: true,
+        session: args[2] || '',
+        value: {
+          pcb: { name, uuid: name === 'PCB4' ? 'pcb-4' : 'pcb-1' },
+          ready: true,
+          result: { state: 'passed', totalCount: 0, failedItems: 0, violations: [], checkedAt: 1 }
+        }
+      }));
+    }
   } else if (code.includes('sch_PrimitiveComponent.modify')) {
     console.log(JSON.stringify({
       ok: true,

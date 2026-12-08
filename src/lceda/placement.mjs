@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sha256File } from '../viewer/obj.mjs';
+import { displayPath } from '../util/paths.mjs';
 
 const EXPECTED_COMPONENTS = 15;
 
@@ -18,7 +19,7 @@ function check(id, ok, detail) {
 
 function fileFingerprint(filePath, expected) {
   if (!filePath || !fs.existsSync(filePath)) {
-    return { ok: false, detail: `文件不存在：${filePath || '(空)'}` };
+    return { ok: false, detail: `文件不存在：${displayPath(filePath) || '(空)'}` };
   }
   const actualBytes = fs.statSync(filePath).size;
   const actualSha = sha256File(filePath);
@@ -78,7 +79,7 @@ export function verifyPlacement({ stageDir, evidencePath } = {}) {
   const stage = path.resolve(stageDir || evidence.project?.stagingProject || '.');
   const declaredStage = evidence.project?.stagingProject ? path.resolve(evidence.project.stagingProject) : null;
   const stageOk = !declaredStage || stage === declaredStage;
-  checks.push(check('EDA-V05', stageOk, `stage=${stage}${declaredStage && !stageOk ? `；证据声明=${declaredStage}` : ''}`));
+  checks.push(check('EDA-V05', stageOk, `stage=${displayPath(stage)}${declaredStage && !stageOk ? `；证据声明=${displayPath(declaredStage)}` : ''}`));
 
   const pcbPath = resolveEvidenceFile(evidence.files?.pcb, stage);
   const pcb = fileFingerprint(pcbPath, { bytes: evidence.files?.pcbBytes, sha256: evidence.files?.pcbSha256 });
@@ -167,9 +168,9 @@ export function verifyPlacement({ stageDir, evidencePath } = {}) {
   return {
     ok,
     stage: 'eda-placement-verify',
-    evidencePath: evPath,
+    evidencePath: displayPath(evPath),
     project: {
-      stage,
+      stage: displayPath(stage),
       board: evidence.board || null,
       schematic: evidence.schematic || null,
       pcb: evidence.pcb || null
@@ -184,14 +185,14 @@ export function verifyPlacement({ stageDir, evidencePath } = {}) {
     manufacturing: evidence.manufacturing || null,
     release: evidence.release || null,
     files: {
-      pcb: pcbPath,
-      schematic: schPath,
-      zip: zipPath,
-      obj: objPath,
-      gerber: gerber.path,
-      bom: bom.path,
-      pickAndPlace: pnp.path,
-      ipc: ipc.path
+      pcb: displayPath(pcbPath),
+      schematic: displayPath(schPath),
+      zip: displayPath(zipPath),
+      obj: displayPath(objPath),
+      gerber: displayPath(gerber.path),
+      bom: displayPath(bom.path),
+      pickAndPlace: displayPath(pnp.path),
+      ipc: displayPath(ipc.path)
     },
     checks,
     blockers,

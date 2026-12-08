@@ -24,3 +24,15 @@ test('TC-07b 工程目录会解析到 .eprj3 索引文件', () => {
   const resolved = resolveProjectFile(fixture);
   assert.equal(path.basename(resolved), 'DemoBoard.eprj3');
 });
+
+test('TC-07c 多 PCB 工程必须能指定目标板，未知板明确失败', async () => {
+  const cli = new LcedaCli(process.execPath, { binArgs: [fake], timeoutMs: 5000 });
+  const chosen = await runDrc(fixture, { cli, pcb: 'PCB4' });
+  assert.equal(chosen.stage, 'done');
+  assert.equal(chosen.pcb.name, 'PCB4');
+
+  const missing = await runDrc(fixture, { cli, pcb: 'NOPE' });
+  assert.equal(missing.stage, 'invoke');
+  assert.match(missing.error.message, /未找到指定 PCB/);
+  assert.match(summarizeDrc(missing), /NOPE/);
+});

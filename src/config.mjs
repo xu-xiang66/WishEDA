@@ -22,9 +22,9 @@ export function config() {
   return {
     lcedaBin: process.env.LCEDA_BIN || 'lceda-pro',
     model: {
-      baseUrl: (process.env.OPENAI_BASE_URL || 'http://127.0.0.1:8080/v1').replace(/\/+$/, ''),
+      baseUrl: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
       apiKey: process.env.OPENAI_API_KEY || '',
-      model: process.env.OPENAI_MODEL || 'qwen4-35b-a3b-ud-iq3_xxs'
+      model: process.env.OPENAI_MODEL || 'gpt-4o-mini'
     },
     agentMaxSteps: Number(process.env.AGENT_MAX_STEPS || 12),
     allowWrite: process.env.AGENT_ALLOW_WRITE === '1'

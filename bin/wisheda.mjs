@@ -19,8 +19,11 @@ import { defaultSelection } from '../src/product/catalog.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
+import { displayPath } from '../src/util/paths.mjs';
 
 loadEnv();
+
+const PKG = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] || 'help';
@@ -37,13 +40,13 @@ function positional() {
 const ALLOW_WRITE = has('--allow-write') || process.env.AGENT_ALLOW_WRITE === '1';
 
 function printHelp() {
-  console.log(`WishEDA 0.1.0
+  console.log(`WishEDA ${PKG.version}
 
 用法：
   wisheda doctor
-  wisheda inspect <工程目录> [--json]
-  wisheda audit <工程目录> [--out reports/board.md] [--drc] [--json]
-  wisheda drc <工程目录> [--out reports/board-drc.json] [--json]
+  wisheda inspect <工程目录> [--pcb <名称|uuid>] [--json]
+  wisheda audit <工程目录> [--pcb <名称|uuid>] [--out reports/board.md] [--drc] [--json]
+  wisheda drc <工程目录> [--pcb <名称|uuid>] [--out reports/board-drc.json] [--json]
   wisheda eda-verify [--stage <staging目录>] [--evidence reports/eda-placement.json] [--json]
   wisheda eco <工程目录> --ref C1 --value 2nF --allow-write [--json]
   wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]
@@ -86,13 +89,20 @@ async function doctor() {
 function inspect() {
   const projectPath = positional()[0];
   if (!projectPath) {
-    console.error('缺少工程目录。用法：wisheda inspect <工程目录>');
+    console.error('缺少工程目录。用法：wisheda inspect <工程目录> [--pcb <名称|uuid>]');
     process.exitCode = 1;
     return;
   }
-  const p = readProject(projectPath);
+  let p;
+  try {
+    p = readProject(projectPath, { pcb: valueOf('--pcb') || undefined });
+  } catch (e) {
+    console.error(e?.message || String(e));
+    process.exitCode = 2;
+    return;
+  }
   if (has('--json')) {
-    console.log(JSON.stringify({ ok: true, project: p }, null, 2));
+    console.log(JSON.stringify({ ok: true, project: { ...p, root: displayPath(p.root) } }, null, 2));
     return;
   }
   console.log(projectBrief(p));
@@ -110,14 +120,21 @@ function inspect() {
 async function audit() {
   const projectPath = positional()[0];
   if (!projectPath) {
-    console.error('缺少工程目录。用法：wisheda audit <工程目录> --out reports/board.md [--drc]');
+    console.error('缺少工程目录。用法：wisheda audit <工程目录> [--pcb <名称|uuid>] --out reports/board.md [--drc]');
     process.exitCode = 1;
     return;
   }
-  const p = readProject(projectPath);
+  let p;
+  try {
+    p = readProject(projectPath, { pcb: valueOf('--pcb') || undefined });
+  } catch (e) {
+    console.error(e?.message || String(e));
+    process.exitCode = 2;
+    return;
+  }
   const findings = runDfm(p);
   const counts = summarizeFindings(findings);
-  const drcResult = has('--drc') ? await runDrc(projectPath) : null;
+  const drcResult = has('--drc') ? await runDrc(projectPath, { pcb: valueOf('--pcb') || undefined }) : null;
   const outPath = valueOf('--out') || '';
   const run = {
     cliCommand: has('--drc')
@@ -133,7 +150,7 @@ async function audit() {
     const abs = path.resolve(process.cwd(), outPath);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, report, 'utf8');
-    console.error(`报告已写入：${abs}`);
+    console.error(`报告已写入：${displayPath(abs)}`);
   }
   if (has('--json')) {
     console.log(JSON.stringify({ ok: true, project: p.name, counts, findings }, null, 2));
@@ -368,27 +385,29 @@ async function mcpTools() {
 async function drc() {
   const projectPath = positional()[0];
   if (!projectPath) {
-    console.error('用法：wisheda drc <工程目录> [--out reports/xxx-drc.json]');
+    console.error('用法：wisheda drc <工程目录> [--pcb <名称|uuid>] [--out reports/xxx-drc.json]');
     process.exitCode = 1;
     return;
   }
   const r = await runDrc(projectPath, {
     timeoutMs: Number(valueOf('--timeout') || 180000),
-    session: valueOf('--session') || null
+    session: valueOf('--session') || null,
+    pcb: valueOf('--pcb') || null
   });
   const outPath = valueOf('--out') || path.join('reports', `${path.basename(path.resolve(projectPath))}-drc.json`);
   const abs = path.resolve(process.cwd(), outPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, JSON.stringify(r, null, 2), 'utf8');
+  const printable = { ...r, projectFile: displayPath(r.projectFile) };
+  fs.writeFileSync(abs, JSON.stringify(printable, null, 2), 'utf8');
   if (has('--json')) {
-    console.log(JSON.stringify(r, null, 2));
+    console.log(JSON.stringify(printable, null, 2));
   } else {
-    console.log(`工程：${path.basename(path.resolve(projectPath))}`);
+    console.log(`工程：${path.basename(path.resolve(projectPath))}${valueOf('--pcb') ? ` / ${valueOf('--pcb')}` : ''}`);
     console.log(summarizeDrc(r));
     for (const v of (r.violations || []).slice(0, 20)) {
       console.log(`- ${v.ruleName || '未知规则'} | ${v.errorType || ''} | ${v.explanation || ''}`);
     }
-    console.error(`原始结果：${abs}`);
+    console.error(`原始结果：${displayPath(abs)}`);
   }
   process.exitCode = r.stage === 'done' ? (r.ok ? 0 : 5) : 2;
 }
@@ -474,10 +493,10 @@ function handoff() {
     const abs = path.resolve(process.cwd(), outPath);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, renderHandoff(result), 'utf8');
-    console.error(`报告已写入：${abs}`);
+    console.error(`报告已写入：${displayPath(abs)}`);
   }
   if (has('--json')) {
-    console.log(JSON.stringify(result, null, 2));
+    console.log(JSON.stringify({ ...result, project: { ...result.project, root: displayPath(result.project.root) } }, null, 2));
   } else {
     console.log(`工程：${result.project.name}`);
     console.log(`交付：Gerber ${result.artifacts.gerbers.length} / BOM ${result.artifacts.boms.length} / 坐标 ${result.artifacts.positions.length}`);

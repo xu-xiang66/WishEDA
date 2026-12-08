@@ -17,8 +17,10 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Install
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Test
         run: npm test
-      - name: Offline audit
+      - name: Dependency audit
+        run: npm audit --omit=dev --registry=https://registry.npmjs.org
+      - name: Board audit
         run: node bin/wisheda.mjs audit test/fixtures/demo-board --out reports/ci-report.md

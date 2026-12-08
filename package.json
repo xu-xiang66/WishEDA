@@ -24,7 +24,7 @@
     "mcp-tools": "node bin/wisheda.mjs mcp-tools"
   },
   "dependencies": {
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.4",
     "manifold-3d": "^3.5.5",
     "three": "^0.187.0"
   }
