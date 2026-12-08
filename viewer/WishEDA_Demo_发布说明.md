@@ -3,7 +3,7 @@
 ## 视频
 
 - 文件：`viewer/WishEDA_Demo.mp4`
-- GitHub Release 附件：https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.0/WishEDA_Demo_v0.3.0.mp4
+- GitHub Release 附件：https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4
 - 规格：1920×1080，约 2 分 45 秒，中文旁白，带操作与终端/证据画面。
 
 ## 统一参赛话题
@@ -17,6 +17,6 @@ WishEDA 是一个用自然语言驱动嘉立创EDA专业版的硬件工程 Agent
 ## 发布位置
 
 - 仓库：https://github.com/xu-xiang66/WishEDA
-- Release：https://github.com/xu-xiang66/WishEDA/releases/tag/v0.3.0
+- Release：https://github.com/xu-xiang66/WishEDA/releases/tag/v0.3.1
 
 GitHub Release 页面同时保留本说明入口和视频附件；如转到其他平台发布，标题/简介也保留上面的统一话题。

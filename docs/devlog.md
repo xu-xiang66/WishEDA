@@ -237,3 +237,10 @@
 
 - 补传 `WishEDA_Demo_v0.3.0.mp4`（7,541,668 B）到 `v0.3.0` Release；README 里的演示视频链接不再 404，实测 HTTP 200 / 可下载。
 - `WishEDA_v0.3.0.zip` 仍是旧源码包，本轮未替换；`main` 已包含 49/49 测试与本次鲁棒性修复。没有把旧 tag 强行指向新代码，避免版本语义混乱。
+
+### 2026-12-09 07:30 v0.3.1 发布前复盘与版本准备
+
+- 新增 `docs/retrospective-v0.3.1.md`：复盘连接误报、MCP 崩溃、noop 静默、3D 新目录缺资源四类问题；结论为“可以发补丁版，不宣称任意产品/量产就绪”。
+- 版本号提升到 `0.3.1`；README 与视频发布说明的 Release 链接改为 `v0.3.1`。
+- 发布前复跑：`npm test` 49/49；真机 `doctor` connected true；`PCB4` DRC `passed / 0`；`eda-verify` EDA-V01–V15 全 PASS；`handoff` Gerber 1 / BOM 2 / 坐标 1。
+- 发布门禁：源码包从当前提交生成，排除 `.env`、`node_modules`、`.git`；敏感信息扫描；tag 与 Release 资产发布后复核。

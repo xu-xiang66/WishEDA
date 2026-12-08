@@ -1,6 +1,6 @@
 {
   "name": "wisheda",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "许愿EDA：用一句自然语言驱动嘉立创EDA专业版完成硬件工程体检、改版与交付。",
   "type": "module",
   "private": false,

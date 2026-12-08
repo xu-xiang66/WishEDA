@@ -6,10 +6,12 @@
 > 本仓库为赛事期间新立项项目，独立于其他项目文档。
 >
 > `#嘉立创EDA AI生态热身赛`
+>
+> 当前版本：`0.3.1`（2026-12-09 鲁棒性修复补丁）。
 
 ## 先看演示
 
-- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.0/WishEDA_Demo_v0.3.0.mp4)（1920×1080，2 分 45 秒，中文旁白；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
+- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
 ![WishEDA BOM + 3D 包络](viewer/screenshot-bom.png)
@@ -52,6 +54,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 测试：`npm test`，**49/49 通过**。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
+- v0.3.1 发布前复盘与门禁：`docs/retrospective-v0.3.1.md`（定位为鲁棒性修复补丁，不宣称任意产品/量产就绪）。
 
 真实接入记录（可复现）：
 
