@@ -159,18 +159,19 @@
     <section class="card">
       <h2>许愿式指令 / COMMAND</h2>
       <div class="cmd-log" id="cmdLog" aria-live="polite">
-        <p class="msg agent"><b>WishEDA</b>：视图指令：“透明 40”“剖 Y”“看内部”“爆炸 50”。建模指令：“做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，开5个3mm散热孔”。</p>
+        <p class="msg agent"><b>WishEDA</b>：先做第一版外壳，再一句一句改。每次只改这句话提到的参数，上一句没说到的会保留；“撤销”“重新开始”“就这样”也直接说。</p>
       </div>
       <form class="cmd-form" id="cmdForm">
-        <input id="cmdInput" autocomplete="off" placeholder="说一句，例如：剖开看内部">
+        <input id="cmdInput" autocomplete="off" placeholder="一句一句说：先做个外壳，然后说“壁厚改成2.5”">
         <button class="primary" type="submit">发送</button>
       </form>
       <div class="examples">
-        <span class="chip" data-cmd="透明 40">透明 40</span>
-        <span class="chip" data-cmd="剖 Y">剖 Y</span>
+        <span class="chip" data-cmd="做个壁厚2mm的外壳，留1mm间隙">做第一版</span>
+        <span class="chip" data-cmd="壁厚改成2.5">改壁厚</span>
+        <span class="chip" data-cmd="加高到24">加高</span>
+        <span class="chip" data-cmd="多加2个散热孔">加孔</span>
+        <span class="chip" data-cmd="撤销">撤销</span>
         <span class="chip" data-cmd="看内部">看内部</span>
-        <span class="chip" data-cmd="爆炸 60">爆炸 60</span>
-        <span class="chip" data-cmd="复位">复位</span>
       </div>
     </section>
 
@@ -182,6 +183,9 @@
         <dt>ZIP</dt><dd class="mono" id="metaZip">-</dd>
         <dt>校验</dt><dd class="mono" id="metaHash" style="font-size:10px;word-break:break-all">-</dd>
         <dt>材质组</dt><dd class="mono" id="metaMaterials">-</dd>
+        <dt>当前步骤</dt><dd class="mono" id="metaStep">-</dd>
+        <dt>最近许愿</dt><dd id="metaWish" style="font-size:11px;line-height:1.45">-</dd>
+        <dt>历史</dt><dd id="metaHistory" class="mono" style="font-size:10px;line-height:1.5;white-space:pre-wrap">-</dd>
         <dt>说明</dt><dd style="color:var(--muted);font-size:11px;line-height:1.5">OBJ 由真实工程导出；当前为只读查看，不写回 EDA。修改工程仍走 ECO/Agent。</dd>
       </dl>
     </section>
@@ -236,6 +240,7 @@ const state = {
   offset: 0,
   explode: 0,
   parts: [],
+  assembly: null,
   size: new THREE.Vector3(60, 40, 2),
   center: new THREE.Vector3(),
   plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
@@ -376,7 +381,7 @@ function setExplode(v) {
 }
 
 function fitCamera() {
-  const d = Math.max(state.size.x, state.size.y, state.size.z * 8, 40);
+  const d = Math.max(state.size.x, state.size.y, state.size.z * 3, 40);
   camera.position.set(d * 1.15, -d * 1.35, d * 1.05);
   controls.target.set(0, 0, state.size.z * 0.35);
   controls.update();
@@ -409,11 +414,11 @@ function reply(text, cls = 'agent') {
   addLog('WishEDA', text, cls);
 }
 
-function handleCommand(raw) {
+async function handleCommand(raw) {
   const text = String(raw || '').trim();
   if (!text) return;
   addLog('你', text);
-  if (/复位|重置|回到原点/.test(text)) {
+  if (/复位|回到原点/.test(text)) {
     resetAll();
     reply('已复位：实体、无剖切、无爆炸。');
     return;
@@ -424,21 +429,35 @@ function handleCommand(raw) {
     reply(controls.autoRotate ? '已开启自动旋转。' : '已停止自动旋转。');
     return;
   }
-  const isModelWish = /(外壳|壁厚|壳厚|支撑柱|螺柱|散热孔|通风孔|抽壳|开孔|开个|接口口|加高|建模)/.test(text)
-    && !/(透明|透视|看内部|剖|切|爆炸|复位|重置|旋转|俯视|适应窗口)/.test(text);
+  const isModelWish = /(外壳|壁厚|壳厚|支撑柱|螺柱|散热孔|通风孔|抽壳|开孔|开个|接口口|加高|建模|撤销|退回|上一步|重新开始|重来|就这样|定稿)/.test(text)
+    && !/(透明|透视|看内部|剖|切|爆炸|复位|旋转|俯视|适应窗口)/.test(text);
   if (isModelWish) {
-    reply('收到，正在按这句话改外壳；几何由 Manifold 内核执行，不是 LLM 直接吐网格。');
-    fetch('/api/model', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ wish: text })
-    }).then(async (r) => {
+    reply('收到，按这句话处理当前模型；只动这句话提到的参数，其余保留。几何由 Manifold 内核执行，不是 LLM 直接吐网格。');
+    try {
+      const r = await fetch('/api/model', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ wish: text })
+      });
       const data = await r.json();
       if (!r.ok || !data.ok) throw new Error(data?.error?.message || `HTTP ${r.status}`);
-      addLog('WishEDA', data.summary || '模型已更新。');
-      addLog('WishEDA', `体积 ${data.stats?.volumeMm3} mm³ / ${data.stats?.triangles} 三角形；正在重载 3D…`);
-      setTimeout(() => location.reload(), 900);
-    }).catch((e) => reply('建模失败：' + (e?.message || e), 'warn'));
+      const loaded = await load({ quiet: true });
+      if (!loaded) throw new Error('模型已写入，但 3D 场景重载失败；看左侧加载提示。');
+      const label = data.action === 'undo' ? '撤销完成'
+        : data.action === 'reset' ? '已重新开始'
+          : data.action === 'finalize' ? ''
+            : data.action === 'noop' ? '这句话没有产生参数变化'
+              : `第 ${data.step} 步 · ${data.action || 'update'}`;
+      reply(label ? `${label}：${data.summary}` : data.summary, data.action === 'noop' ? 'warn' : 'ok');
+      if (data.stats) reply(`读回：${data.stats.vertices} 顶点 / ${data.stats.triangles} 三角形 / 体积 ${data.stats.volumeMm3} mm³`);
+      if (data.patch?.ops?.length) {
+        const ops = data.patch.ops.map((o) => `${o.path}: ${o.from ?? '无'} → ${o.to ?? '无'}`).join('；');
+        reply('本步只改了：' + ops);
+      }
+      for (const w of data.warnings || []) reply('注意：' + w, 'warn');
+    } catch (e) {
+      reply('建模失败：' + (e?.message || e), 'warn');
+    }
     return;
   }
   if (/看内部|内部结构|透视|透明|x-?ray/i.test(text)) {
@@ -535,7 +554,20 @@ function splitMaterialGroups(object) {
   return split.children;
 }
 
-async function load() {
+function clearAssembly() {
+  if (!state.assembly) return;
+  scene.remove(state.assembly);
+  state.assembly.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry?.dispose?.();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) m?.dispose?.();
+  });
+  state.assembly = null;
+  state.parts = [];
+}
+
+async function load({ quiet = false } = {}) {
   try {
     const meta = await fetch('/scene.json', { cache: 'no-store' }).then((r) => {
       if (!r.ok) throw new Error(`scene.json ${r.status}`);
@@ -549,6 +581,19 @@ async function load() {
     $('#metaZip').textContent = meta.files?.zip ? `${meta.files.zip} · ${meta.evidence?.zipBytes ?? '?'} B` : '-';
     $('#metaHash').textContent = meta.evidence?.objSha256 ? `OBJ ${meta.evidence.objSha256.slice(0, 20)}…` : '-';
     $('#metaMaterials').textContent = meta.stats?.materials?.length ? `${meta.stats.materials.length} 组` : '-';
+    if (meta.modelPlan) {
+      const mp = meta.modelPlan;
+      $('#metaStep').textContent = `第 ${mp.step ?? 0} 步 · rev ${mp.revision ?? 0}${mp.finalizedAt ? ' · 已定稿' : ''}`;
+      $('#metaWish').textContent = mp.summary || mp.wish || '-';
+      const hist = Array.isArray(mp.history) ? mp.history : [];
+      $('#metaHistory').textContent = hist.length
+        ? hist.map((h) => `• ${h.wish || h.action || '?'}（rev ${h.revision ?? '?'}）`).join('\n')
+        : '-';
+    } else {
+      $('#metaStep').textContent = '板 V0（未建模）';
+      $('#metaWish').textContent = '-';
+      $('#metaHistory').textContent = '-';
+    }
     if (meta.stats?.bounds?.size) {
       const [x, y, z] = meta.stats.bounds.size;
       state.size.set(x, y, z);
@@ -560,7 +605,9 @@ async function load() {
     const specs = Array.isArray(meta.models) && meta.models.length
       ? meta.models
       : [{ name: 'PCB', role: 'board', obj: meta.files?.obj, mtl: meta.files?.mtl }];
+    clearAssembly();
     const assembly = new THREE.Group();
+    const stamp = Date.now();
     const loaded = [];
     for (const spec of specs) {
       if (!spec?.obj) continue;
@@ -569,7 +616,7 @@ async function load() {
       let materials = null;
       if (spec.mtl) {
         try {
-          materials = await mtlLoader.loadAsync(spec.mtl);
+          materials = await mtlLoader.loadAsync(`${spec.mtl}?v=${stamp}`);
           materials.preload();
         } catch (e) {
           console.warn('MTL 加载失败，回退单色材质', spec.mtl, e);
@@ -577,7 +624,7 @@ async function load() {
       }
       const objLoader = new OBJLoader();
       if (materials) objLoader.setMaterials(materials);
-      const obj = await objLoader.loadAsync('/' + spec.obj);
+      const obj = await objLoader.loadAsync(`/${spec.obj}?v=${stamp}`);
       obj.userData._role = spec.role || 'board';
       obj.userData._name = spec.name || spec.role || 'model';
       obj.traverse((o) => {
@@ -610,6 +657,7 @@ async function load() {
     state.size.set(box2.max.x - box2.min.x, box2.max.y - box2.min.y, box2.max.z - box2.min.z);
 
     scene.add(assembly);
+    state.assembly = assembly;
     state.parts = meshes.length ? meshes : [];
     state.parts.forEach((m, i) => {
       m.userData._baseZ = m.position.z;
@@ -628,10 +676,12 @@ async function load() {
     fitCamera();
     resize();
     $('#loading').style.display = 'none';
-    reply(`已加载：${specs.length} 个模型 / ${state.parts.length} 个网格，板级包围盒 ${fmt(state.size.x)} × ${fmt(state.size.y)} × ${fmt(state.size.z)} mm。`);
+    if (!quiet) reply(`已加载：${specs.length} 个模型 / ${state.parts.length} 个网格，板级包围盒 ${fmt(state.size.x)} × ${fmt(state.size.y)} × ${fmt(state.size.z)} mm。`);
+    return true;
   } catch (e) {
     console.error(e);
     $('#loading').innerHTML = `<div class="box"><b>场景加载失败</b><span style="color:var(--danger)">${escapeHtml(e?.message || e)}</span><br><span style="color:var(--dim)">先运行 <code>wisheda 3d &lt;工程&gt;</code> 生成 scene.json / OBJ。</span></div>`;
+    return false;
   }
 }
 

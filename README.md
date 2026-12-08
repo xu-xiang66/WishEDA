@@ -34,7 +34,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
 - 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
-- 测试：`npm test`，**13/13 通过**。
+- 测试：`npm test`，**29/29 通过**。
 
 真实接入记录（可复现）：
 
@@ -57,7 +57,7 @@ node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
 
 注意：真实 DRC 当前是 **failed**，原因是 PCB 与原理图网表未同步（`Import Changes`）。这是真实结果，不写成“通过”。
 
-## 3D 方向（V0 已实现，V1 原型已跑通）
+## 3D 方向（V0 已实现，V1.1 增量许愿已跑通）
 
 你提到的“和 Agent 一句一句聊，3D 界面一步步长出立体，还能透视看内部”，准确叫 **对话式参数化建模（Conversational Parametric CAD）+ 3D 剖视/透视**；“协同建模”只在“人机协同”这一层成立，不是多人实时协同 CAD。
 
@@ -68,7 +68,8 @@ node bin/wisheda.mjs eco "C:/path/to/user\Documents\LCEDA-Pro\projects\WishEDA S
 - 真实 EDA 3D 导出：`get3DFile` → ZIP → OBJ/MTL；真实板级 OBJ 421 顶点 / 727 面 / 5 个材质组，包围盒 60.93 × 40.61 × 2.2 mm。
 - Three.js 只读查看器：X-Ray、X/Y/Z 剖视、爆炸、复位/自动旋转/适应窗口/俯视、许愿式视图指令。
 - 许愿式外壳原型：中文口语 → FeaturePlan → Manifold WASM 抽壳/支撑柱/散热孔/接口口 → OBJ；板 + 外壳同屏。
-- 证据链：`scene.json` 带 ZIP/OBJ/MTL SHA256，`model-plan.json` 带体积/包围盒/三角形/OBJ SHA256。
+- **一句一句增量许愿**：第二句只改这句话提到的参数，上一句没说到的保留；`model-state.json` 保存参数状态/历史栈，支持“撤销 / 重新开始 / 就这样”。页面原地更新，不整页刷新，对话记录不丢。
+- 证据链：`scene.json` 带 ZIP/OBJ/MTL SHA256，`model-plan.json` 带体积/包围盒/三角形/OBJ SHA256，`model-state.json` 带每步 before/after 与历史。
 
 命令：
 
@@ -83,9 +84,15 @@ node bin/wisheda.mjs viewer --port 4173
 
 # 许愿式外壳（读 viewer/scene.json 的真实板级包围盒）
 node bin/wisheda.mjs model "做一个壁厚2mm的外壳，留1mm间隙，4个M3支撑柱，前面开5个3mm散热孔，开个USB口"
+
+# 接着上一句改：只改壁厚，其他参数保留
+node bin/wisheda.mjs model "壁厚改成2.5"
+node bin/wisheda.mjs model "加高到24"
+node bin/wisheda.mjs model "多加2个散热孔"
+node bin/wisheda.mjs model "撤销"
 ```
 
-当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1 是规则解析，不是 LLM，没有特征树回滚、圆角/螺纹/STEP。3D 不计入 v0.1.0 参赛验收，作为 v0.2 演示分支。
+当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1.1 是规则解析，不是 LLM；已有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标；圆角/螺纹/STEP 未实现。3D 不计入 v0.1.0 参赛验收，作为 v0.2 演示分支。
 
 ## 快速开始
 
@@ -207,7 +214,7 @@ npm test
 | TC-08 | ECO 改值、读回、元数据告警（假 CLI） |
 | TC-09 | 交付核对：缺 Gerber/BOM/坐标时给阻断项 |
 
-最近一次结果：`tests 13 / pass 13 / fail 0`。
+最近一次结果：`tests 29 / pass 29 / fail 0`。
 
 ## 目标验收表
 

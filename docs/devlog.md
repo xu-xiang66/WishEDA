@@ -122,7 +122,23 @@
 - `viewer/index.html` 支持 `scene.models` 多模型：板+外壳同屏，X-Ray 时外壳更透明，爆炸时外壳上移、板留原位；证据面板显示 ZIP/哈希/材质组。
 - `src/viewer/server.mjs` 增加 `POST /api/model`，`wisheda viewer` 注入 `applyWish`；在 3D 页面输入“壁厚2mm/4个M3支撑柱/5个散热孔/开个USB口”会真的重算并写盘，然后页面重载。实测同一句话生成 127,011 B OBJ、13,189.99 mm³。
 - 新增 `test/cad.test.mjs`（CAD-01–06）、`test/viewer.test.mjs` 的建模接口用例；`npm test` 25/25 通过。
-- 限制：V0 真实导出仍来自临时会话（真实 `PCB1.epcb2` 无板框/器件），没有 `save()`；V1 规则解析不接 LLM，没有特征树回滚、圆角/螺纹/STEP。
+- 限制：V0 真实导出仍来自临时会话（真实 `PCB1.epcb2` 无板框/器件），没有 `save()`；V1 规则解析不接 LLM，没有特征树回滚、圆角/螺纹/STEP。（V1.1 已补参数状态/历史栈/撤销，见 15:50 段；仍不是完整 B-rep 特征树。）
+
+### 15:50–16:40 V1.1：一句一句许愿，不是一次性生成
+
+- 用户明确：要“一句一句话许愿式跟进”，把脑子里的想法逐步具现出来；不是一次说一大堆参数、一次性完成。
+- `src/cad/plan.mjs` 重构为 `parseWishPatch()`：第一次从默认参数开始；后续以 `model-state.json` 的 `current.params` 为基准，只改这句话明确提到的字段，未提到的保留。
+- 新增增量语法：`壁厚改成/加厚`、`间隙`、`底板厚`、`高/高度/加高到/加高N`、`N个支撑柱/多加/少N个`、`N个散热孔/多加/少N个/孔径`、`开/去掉USB口`、`撤销/重新开始/就这样`。
+- 新增 `src/cad/apply.mjs` 状态机：`model-state.json` 保存 `current.params`、`history`（每步 before/after、stats、OBJ SHA256）、`events`、`revision`；建模失败不覆盖上一版。
+- `model-plan.json` 继续保存当前 FeaturePlan + 最近历史摘要；`scene.json` 增加 `modelPlan.history`、`modelState`，页面证据面板显示“第几步 / rev / 最近许愿”。
+- `viewer/index.html` 改为**原地重载场景**（不再 `location.reload()`）：清旧 assembly、重新加载 OBJ/MTL、保留对话日志；输入框/快捷 chip 改为“先做第一版 → 改壁厚 → 加高 → 加孔 → 撤销”。
+- 修复 `fitCamera` 在高度 24 时相机太远、模型被雾吞掉的问题：`d` 从 `z*8` 改为 `max(x,y,z*3,40)`。
+- 新增浏览器端验收：在页面提交一句许愿，断言前后步骤、日志、尺寸、canvas；新增 CAD-07–10 测试。
+- 实测：`壁厚改成2.5`（第1步，wall 2→2.5）→ `加高到24`（第2步，height 18→24）→ `多加2个散热孔`（第3步，5→7）→ `撤销`（回到第2步，7→5）；每步壁厚/孔数/接口口按预期保留。
+- 页面实测：`before=第2步 rev4` → `after=第3步 rev5`，`canvas:true`、`loading:none`、`boot:""`，日志保留；截图 `viewer/screenshot-incremental.png`（317,863 B）。
+- 当前外壳：68.13 × 47.81 × 24 mm，壁厚 2.6，5 个散热孔，体积 19,086.1 mm³，2,180 三角形；`enclosure.obj` 127,004 B，SHA256 `452c59e9…`。
+- `npm test` 29/29 通过（原 25 + CAD-07–10）。
+- 限制：这是“参数状态 + 历史栈”，不是完整 B-rep 特征树；不能单独选中某个孔改坐标；仍是规则解析，没有接 LLM。
 
 ### 待补（不写成已完成）
 

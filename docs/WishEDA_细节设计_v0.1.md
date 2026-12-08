@@ -537,11 +537,12 @@ HEADER||{"type":"COMPONENT",...}|
 | Step 3 | 报告器 | `src/report/render.mjs` | TC-03 通过 | done |
 | Step 4 | CLI 适配 | `src/lceda/cli.mjs`、假 CLI | TC-05 通过 | done |
 | Step 5 | MCP 客户端 | `src/lceda/mcp-client.mjs`、假 MCP | TC-04 通过 | done |
-| Step 6 | CLI 命令入口 | `bin/wisheda.mjs` | `inspect/audit/doctor` 可跑；13/13 测试通过 | done |
+| Step 6 | CLI 命令入口 | `bin/wisheda.mjs` | `inspect/audit/doctor` 可跑；29/29 测试通过 | done |
 | Step 7 | Agent 循环 | `src/agent/llm.mjs`、`loop.mjs`、`trace.mjs` | TC-06/06b/06c 通过 | done |
 | Step 8 | 技能包 | `src/skills/*.md` | 三个技能有输入/步骤/验收 | done |
 | Step 9 | 实机接入 | 真实 `.eprj3` + 专业版 CLI | 8.3 前 7 步通过；交付核对待补 | done（DRC failed、ECO 读回已跑） |
 | Step 10 | 参赛材料 | README、验收表、演示脚本、devlog | 提交清单全勾 | 文档 done；GitHub/视频 pending |
+| Step 11 | 3D 增量许愿 | `src/cad/plan.mjs`、`src/cad/apply.mjs`、`viewer/index.html`、`model-state.json` | CAD-07–10 + 页面原地更新/撤销 | done（参数状态/历史栈，不是完整 B-rep） |
 
 ### Step 0 已完成证据
 
@@ -566,7 +567,20 @@ HEADER||{"type":"COMPONENT",...}|
 - `src/report/render.mjs`
 - 报告固定章节与验收表
 
-> 说明：Step 1–8 的测试已跑绿（`npm test` 13/13）。Step 9 已用真实专业版 4.1.126 和真实工程 `WishEDA Smoke 20261208` 完成安装、探活、工程解析、真实 DRC、真实 ECO 读回；DRC 当前是 `failed`（1 条 `Import Changes`），不能写成“通过”；ECO 只改了 Value，料号/描述/数据手册未同步，已告警。交付核对仍待补。
+> 说明：Step 1–8 的测试已跑绿（`npm test` 29/29，含 3D/CAD 增量用例）。Step 9 已用真实专业版 4.1.126 和真实工程 `WishEDA Smoke 20261208` 完成安装、探活、工程解析、真实 DRC、真实 ECO 读回；DRC 当前是 `failed`（1 条 `Import Changes`），不能写成“通过”；ECO 只改了 Value，料号/描述/数据手册未同步，已告警。交付核对仍待补。
+
+### Step 11 已完成证据：V1.1 增量许愿
+
+- `parseWishPatch(text, board, basePlan)`：有上一版时以 `current.params` 为基准，只产生本句提到的字段补丁；没有上一版时才用默认值。
+- `applyWish()`：读 `viewer/model-state.json` → 解析补丁 → `planFromParams` → Manifold → 写 `enclosure.obj` / `model-plan.json` / `scene.json`；失败不覆盖上一版。
+- 状态结构：
+  - `current.params`：当前壁厚/间隙/底板/高度/支撑柱/散热孔/接口口；
+  - `history`：每步 `paramsBefore`、`paramsAfter`、`statsBefore`、`statsAfter`、`patch.ops`、OBJ SHA256；
+  - `events`：撤销/重置/定稿也留痕；
+  - `revision`：每次动作递增，`step` = 当前几何历史条数。
+- 页面：`load({quiet:true})` 原地清旧 assembly、重载 OBJ/MTL，不整页刷新；证据面板显示第几步、rev、最近许愿、历史。
+- 证据：`test/cad.test.mjs` CAD-07–10；`viewer/model-state.json`；`viewer/screenshot-incremental.png`；`reports/3d-evidence.json`。
+- 边界：没有孔位坐标/面选择，不能单独拖某个孔；圆角/螺纹/STEP 仍未实现；仍是规则解析，没有接 LLM。
 
 ---
 

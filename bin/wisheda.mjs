@@ -250,15 +250,18 @@ async function model() {
   if (has('--json')) {
     console.log(JSON.stringify(r, null, 2));
   } else {
-    console.log(r.summary);
-    console.log(`几何：${r.stats.vertices} 顶点 / ${r.stats.triangles} 三角形 / 体积 ${r.stats.volumeMm3} mm³`);
-    console.log(`包围盒：${r.stats.bounds.size.join(' × ')} mm`);
-    console.log(`OBJ：${r.files.objPath}`);
-    console.log(`计划：${r.plan}`);
-    console.log(`场景：${r.scene}`);
-    for (const w of r.warnings) console.log('注意：' + w);
+    console.log(`第 ${r.step} 步 · ${r.action || 'update'}：${r.summary}`);
+    if (r.stats) {
+      console.log(`几何：${r.stats.vertices} 顶点 / ${r.stats.triangles} 三角形 / 体积 ${r.stats.volumeMm3} mm³`);
+      console.log(`包围盒：${r.stats.bounds.size.join(' × ')} mm`);
+    }
+    if (r.files?.objPath) console.log(`OBJ：${r.files.objPath}`);
+    if (r.plan) console.log(`计划：${r.plan}`);
+    if (r.scene) console.log(`场景：${r.scene}`);
+    if (r.state) console.log(`状态：${r.state}`);
+    for (const w of r.warnings || []) console.log('注意：' + w);
   }
-  process.exitCode = r.stats.triangles > 0 ? 0 : 6;
+  process.exitCode = r.stats?.triangles > 0 ? 0 : 6;
 }
 
 async function viewer() {

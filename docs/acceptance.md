@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 13/13；`node bin/wisheda.mjs audit ... --drc` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 29/29；`node bin/wisheda.mjs audit ... --drc` |
 | A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 13 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 29 个测试，见第 3 节 |
 | A-08 | 演示视频 | 待录制 | `viewer/WishEDA_Demo.mp4` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 
@@ -43,8 +43,8 @@ npm test
 最近一次：
 
 ```text
-tests 13
-pass 13
+tests 29
+pass 29
 fail 0
 ```
 
@@ -63,6 +63,16 @@ fail 0
 | TC-07b | `test/drc.test.mjs` | 工程目录解析到 `.eprj3` 索引 |
 | TC-08 | `test/eco.test.mjs` | 改值、读回、元数据告警 |
 | TC-09 | `test/handoff.test.mjs` | 缺 Gerber/BOM/坐标时给阻断项 |
+| CAD-01 | `test/cad.test.mjs` | 首句解析壁厚/间隙/高度/支撑柱/散热孔/接口 |
+| CAD-02 | `test/cad.test.mjs` | 缺板级包围盒拒绝，不猜尺寸 |
+| CAD-03 | `test/cad.test.mjs` | Manifold 抽壳体积/包围盒/三角形读回 |
+| CAD-04 | `test/cad.test.mjs` | OBJ 的 v/f 面数与内核统计一致 |
+| CAD-05 | `test/cad.test.mjs` | OBJ/MTL 落盘 |
+| CAD-06 | `test/cad.test.mjs` | applyWish 更新 scene.models 与 model-plan |
+| CAD-07 | `test/cad.test.mjs` | 第二句只改 wall，其余参数保留 |
+| CAD-08 | `test/cad.test.mjs` | 多加散热孔后撤销，回到上一版 |
+| CAD-09 | `test/cad.test.mjs` | 去掉 USB 口；重新开始回默认 |
+| CAD-10 | `test/cad.test.mjs` | 没有上一步时撤销明确失败 |
 
 ## 4. 实机接入验收（已完成/待补）
 
@@ -91,7 +101,7 @@ fail 0
 - 不能说“已改版”，除非有读回值。
 - 不能用合成 fixture 的结果代表真实工程。
 - 不能把“已安装专业版”说成“所有场景都已接入”。
-- 不能把 3D 设计稿说成“已实现”：V0 只读查看与 V1 外壳原型已跑通，但 V0 的真实导出仍依赖临时会话准备板框/器件，V1 仍是规则解析、没有特征树回滚；见 `docs/WishEDA_3D协同建模_v0.1.md`。
+- 不能把 3D 设计稿说成“已实现”：V0 只读查看与 V1.1 增量外壳已跑通，但 V0 的真实导出仍依赖临时会话准备板框/器件；V1.1 仍是规则解析，已有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标；见 `docs/WishEDA_3D协同建模_v0.1.md`。
 
 ## 6. 3D 方向（不计入 v0.1.0 验收）
 
@@ -100,9 +110,10 @@ fail 0
 | 3D-00 | 术语定名：对话式参数化建模 / 3D 剖视，不是多人协同 | 设计稿完成 |
 | 3D-01 | 只读 3D 板视图（板框/层叠/器件） | V0 通过（真实 `get3DFile` 导出；临时会话准备板框/器件） |
 | 3D-02 | X-Ray 半透明与剖切平面 | V0 通过（X/Y/Z + 偏移；截图 `screenshot-assembly-xray.png`） |
-| 3D-03 | 对话式盒子/抽壳/孔/倒角 | V1 原型部分通过：CLI 与 viewer `/api/model` 均能抽壳/支撑柱/圆孔/矩形接口；圆角未实现 |
-| 3D-04 | 改尺寸后特征保持、读回/校验 | 部分通过：单次生成有体积/包围盒/三角形读回；无特征树 diff/回滚 |
-| 3D-05 | 板壳干涉检查 | 未实现（V2） |
+| 3D-03 | 对话式盒子/抽壳/孔/倒角 | V1.1 原型部分通过：CLI 与 viewer `/api/model` 均能抽壳/支撑柱/圆孔/矩形接口；圆角未实现 |
+| 3D-04 | 改尺寸后特征保持、读回/校验 | 通过：`model-state.json` 历史栈；第二句只改指定参数，其余保留；撤销回到上一版 |
+| 3D-05 | 一句一句增量许愿 | 通过：连续 3 句 + 撤销；页面原地更新、日志保留；`screenshot-incremental.png` |
+| 3D-06 | 板壳干涉检查 | 未实现（V2） |
 
 > 3D 方向不阻塞本次嘉立创EDA热身赛提交；先保证 DRC/ECO/交付核对的真实证据。
 

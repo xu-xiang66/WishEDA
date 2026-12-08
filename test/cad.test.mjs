@@ -91,3 +91,108 @@ test('CAD-06 applyWish：写完 OBJ 后更新 scene.models 与 model-plan', asyn
   assert.equal(scene.modelPlan.file, 'model-plan.json');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+function makeApplyFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wisheda-incremental-'));
+  const scenePath = path.join(dir, 'scene.json');
+  fs.writeFileSync(scenePath, JSON.stringify({
+    version: 1,
+    kind: 'wisheda-3d-board',
+    files: { zip: 'board.zip', obj: 'board.obj', mtl: 'board.mtl' },
+    stats: { bounds: board.bounds },
+    models: [{ name: 'PCB', role: 'board', obj: 'board.obj', mtl: 'board.mtl' }]
+  }, null, 2));
+  return { dir, scenePath };
+}
+
+test('CAD-07 增量许愿：第二句只改壁厚，上一句参数全部保留', async () => {
+  const { dir, scenePath } = makeApplyFixture();
+  try {
+    const first = await applyWish({
+      wish: '壁厚2mm，留1mm间隙，高20mm，4个M3支撑柱，5个3mm散热孔，开个USB口',
+      scenePath,
+      outDir: dir
+    });
+    assert.equal(first.ok, true);
+    assert.equal(first.step, 1);
+
+    const second = await applyWish({ wish: '壁厚改成2.5', scenePath, outDir: dir });
+    assert.equal(second.ok, true);
+    assert.equal(second.action, 'update');
+    assert.equal(second.step, 2);
+    assert.equal(second.params.wall, 2.5);
+    assert.equal(second.params.clearance, 1);
+    assert.equal(second.params.height, 20);
+    assert.equal(second.params.standoff.count, 4);
+    assert.equal(second.params.vents.count, 5);
+    assert.ok(second.params.port);
+    assert.ok(second.patch.ops.some((o) => o.path === 'wall' && o.from === 2 && o.to === 2.5));
+    assert.equal(second.patch.ops.length, 1);
+
+    const state = JSON.parse(fs.readFileSync(path.join(dir, 'model-state.json'), 'utf8'));
+    assert.equal(state.history.length, 2);
+    assert.equal(state.current.params.wall, 2.5);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CAD-08 增量许愿：多加散热孔后撤销，回到上一版而不是默认值', async () => {
+  const { dir, scenePath } = makeApplyFixture();
+  try {
+    await applyWish({ wish: '壁厚2mm，留1mm间隙，高20mm，4个M3支撑柱，5个3mm散热孔，开个USB口', scenePath, outDir: dir });
+    const more = await applyWish({ wish: '多加2个散热孔', scenePath, outDir: dir });
+    assert.equal(more.ok, true);
+    assert.equal(more.params.vents.count, 7);
+    assert.equal(more.step, 2);
+
+    const undo = await applyWish({ wish: '撤销', scenePath, outDir: dir });
+    assert.equal(undo.ok, true);
+    assert.equal(undo.action, 'undo');
+    assert.equal(undo.step, 1);
+    assert.equal(undo.params.vents.count, 5);
+    assert.equal(undo.params.wall, 2);
+    assert.equal(undo.params.height, 20);
+    assert.equal(undo.params.standoff.count, 4);
+
+    const state = JSON.parse(fs.readFileSync(path.join(dir, 'model-state.json'), 'utf8'));
+    assert.equal(state.history.length, 1);
+    assert.equal(state.current.params.vents.count, 5);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CAD-09 增量许愿：去掉 USB 口；重新开始回到默认参数', async () => {
+  const { dir, scenePath } = makeApplyFixture();
+  try {
+    await applyWish({ wish: '壁厚2mm，高20mm，4个M3支撑柱，5个3mm散热孔，开个USB口', scenePath, outDir: dir });
+    const removed = await applyWish({ wish: '不要USB口', scenePath, outDir: dir });
+    assert.equal(removed.ok, true);
+    assert.equal(removed.params.port, null);
+    assert.equal(removed.params.vents.count, 5);
+    assert.equal(removed.params.height, 20);
+
+    const reset = await applyWish({ wish: '重新开始', scenePath, outDir: dir });
+    assert.equal(reset.ok, true);
+    assert.equal(reset.action, 'reset');
+    assert.equal(reset.step, 1);
+    assert.equal(reset.params.wall, 2);
+    assert.equal(reset.params.port, null);
+    assert.equal(reset.params.standoff.count, 4);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CAD-10 增量许愿：没有上一步时撤销必须明确失败', async () => {
+  const { dir, scenePath } = makeApplyFixture();
+  try {
+    await applyWish({ wish: '壁厚2mm，高18mm', scenePath, outDir: dir });
+    const undo = await applyWish({ wish: '撤销', scenePath, outDir: dir });
+    assert.equal(undo.ok, false);
+    assert.equal(undo.error.code, 'NO_UNDO');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
