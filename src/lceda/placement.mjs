@@ -99,11 +99,11 @@ export function verifyPlacement({ stageDir, evidencePath } = {}) {
   for (const c of checks) {
     if (c.status !== 'pass') blockers.push(`${c.id} ${c.detail}`);
   }
-  const ok = blockers.length === 0;
 
   if (evidence.productionReady === true) {
     blockers.push('证据自称 productionReady=true，但本工具不据此放行；量产门禁必须由 Gerber/坐标/实物测试单独证明');
   }
+  const ok = blockers.length === 0;
 
   return {
     ok,
