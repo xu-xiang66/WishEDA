@@ -1,8 +1,8 @@
 # WishEDA 细节设计 v0.1
-## 独立文档 · 不并入现有 AI 文档
+
+> 历史设计文档：本文记录 v0.1 设计阶段的模块划分与验收口径，部分“尚未/失败”描述已过时；当前状态以 `README.md` 与 `docs/acceptance.md` 为准。
 
 > 用途：先把“要做成什么、每个模块怎么验收”写死，再按第 10 节的步骤一步一步实现。
-> 本文写“具体怎么做、做到什么算完成”。
 
 ---
 
@@ -547,9 +547,8 @@ HEADER||{"type":"COMPONENT",...}|
 
 ### Step 0 已完成证据
 
-- 目录：`D:/path/to/WishEDA`
+- 目录：仓库根目录
 - 文件：`package.json`、`LICENSE`、`.gitignore`、`.env.example`
-- 说明：独立目录，不与 `D:/path/to/docs` 合并。
 
 ### Step 1 已完成证据
 

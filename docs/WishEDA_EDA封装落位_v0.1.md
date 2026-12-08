@@ -11,7 +11,7 @@
 
 所以本次：
 
-- 复制真实工程到 `D:/path/to\WishEDA\.staging\WishEDA Product 20261208`；
+- 复制真实工程到 `.staging/WishEDA Product 20261208`；
 - 所有写入只落在 staging 副本，源工程未写入；
 - 在副本里新建 `WishEDA Product V1` 板，原理图 `Schematic4`，PCB `PCB4`；
 - 板框 2400 × 1600 EDA 单位 = **60.96 × 40.64 mm**。

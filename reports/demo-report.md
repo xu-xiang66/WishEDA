@@ -2,7 +2,7 @@
 
 - 工程：**DemoBoard**
 - 生成时间：2026-12-08T04:52:11.617Z
-- 工程目录：`D:/path/to\WishEDA\test\fixtures\demo-board`
+- 工程目录：`test/fixtures/demo-board`
 - 文档：原理图 1 / PCB 1 / 面板 0
 - 元件：4 个
 - 结论：有高风险项，建议修复后打样
@@ -42,10 +42,10 @@
 | 要求 | 验收标准 | 当前证据 | 复现入口 |
 | --- | --- | --- | --- |
 | 原创开发 | 赛事期间新立项，仓库保留连续提交记录 | 框架首版，2026-12-08 起记录 | devlog 提交 |
-| 真实接入 | 必须调用嘉立创EDA CLI 或读取 .eprj3 | 框架已实现 CLI/MCP 适配层；实机演示待接真实工程 | npm run doctor / mcp-tools |
+| 真实接入 | 必须调用嘉立创EDA CLI 或读取 .eprj3 | 本报告为合成 fixture 示例；真实接入证据见 `reports/eda-placement.json` | npm run doctor / mcp-tools |
 | 实际可用 | 有真实功能、可复现 | 离线体检与报告已可运行 | npm test |
 | 开源交付 | GitHub 公开仓库 + 中文 README + 验收表 + ≥3 测试 | 本仓库结构已具备 | npm test |
-| 完整演示 | 3–5 分钟视频，展示操作与结果 | 待录 | docs/acceptance.md |
+| 完整演示 | 3–5 分钟视频，展示操作与结果 | 已录制 | viewer/WishEDA_Demo.mp4 |
 | 开发记录 | 从启动阶段开始，非截止前一次性上传 | docs/devlog.md 持续追加 | git log |
 
 ## 5. 下一步

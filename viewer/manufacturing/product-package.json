@@ -662,7 +662,7 @@
   "simulation": {
     "ok": true,
     "status": 0,
-    "stdout": "temp=18.00 hum=50.00 led=0\r\ntemp=31.00 hum=50.00 led=1\r\ntemp=35.00 hum=50.00 led=0\r\nSIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}",
+    "stdout": "temp=18.00 hum=50.00 led=0\r\ntemp=31.00 hum=50.00 led=1\r\ntemp=35.00 hum=50.00 led=0\r\nSIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"viewer/firmware/main.py\"}",
     "stderr": ""
   },
   "checks": [
@@ -766,7 +766,7 @@
       "id": "CHK-14",
       "title": "软件仿真",
       "status": "pass",
-      "detail": "主机仿真通过：SIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}"
+      "detail": "主机仿真通过：SIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"viewer/firmware/main.py\"}"
     }
   ],
   "checkSummary": {

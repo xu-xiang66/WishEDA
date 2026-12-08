@@ -5,8 +5,8 @@
   "updatedAt": "2026-12-08T19:26:00+08:00",
   "project": {
     "name": "WishEDA Smoke 20261208",
-    "sourceProject": "C:/path/to/user\\Documents\\LCEDA-Pro\\projects\\WishEDA Smoke 20261208",
-    "stagingProject": "D:/path/to\\WishEDA\\.staging\\WishEDA Product 20261208",
+    "sourceProject": "C:/path/to/user/Documents/LCEDA-Pro/projects/WishEDA Smoke 20261208",
+    "stagingProject": ".staging/WishEDA Product 20261208",
     "index": "WishEDA Smoke 20261208.eprj3",
     "projectId": "df8b8158f7e6e055ce0b65a8be8f35dfef2ea62a5aa6ad2a567c24745c258ae5",
     "writePolicy": "所有写入只落在 staging 副本；源工程未写入"

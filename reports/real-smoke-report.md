@@ -50,7 +50,7 @@
 | 真实接入 | 必须调用嘉立创EDA CLI 或读取 .eprj3 | 真实接入：.eprj3 解析 + 专业版 DRC | npm run doctor / mcp-tools |
 | 实际可用 | 有真实功能、可复现 | 离线体检与报告已可运行 | npm test |
 | 开源交付 | GitHub 公开仓库 + 中文 README + 验收表 + ≥3 测试 | 本仓库结构已具备 | npm test |
-| 完整演示 | 3–5 分钟视频，展示操作与结果 | 待录 | docs/acceptance.md |
+| 完整演示 | 3–5 分钟视频，展示操作与结果 | 已录制 | viewer/WishEDA_Demo.mp4 |
 | 开发记录 | 从启动阶段开始，非截止前一次性上传 | docs/devlog.md 持续追加 | git log |
 
 ## 6. 下一步

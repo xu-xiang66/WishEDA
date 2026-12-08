@@ -92,7 +92,7 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 4. 从 BOM/坐标文本里抽取位号，与工程位号求交集；缺失给 HND005。
 5. 缺 Gerber 给 HND001（blocker）；缺 BOM/坐标给 HND002/003（high）。
 
-合成工程实跑：0 个 Gerber、0 个 BOM、0 个坐标，正确报 3 个缺项。真实工程尚未导出交付包，不能宣称“交付核对通过”。
+合成工程实跑：0 个 Gerber、0 个 BOM、0 个坐标，正确报 3 个缺项。真实产品板已由 `PCB_ManufactureData` 导出 Gerber/BOM/坐标/IPC，并通过 `handoff` 核对为齐套；这不等于可量产，`productionReady` 仍为 `false`。
 
 ### 2.6 产品选型与试制包路径
 

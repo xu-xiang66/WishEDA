@@ -955,7 +955,7 @@
         "id": "CHK-14",
         "title": "软件仿真",
         "status": "pass",
-        "detail": "主机仿真通过：SIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"D:\\\\path/to\\\\WishEDA\\\\viewer\\\\firmware\\\\main.py\"}"
+        "detail": "主机仿真通过：SIM_OK {\"scenarios\": 3, \"temps\": [18, 31, 35], \"buttons\": [1, 1, 0], \"led\": [0, 1, 0], \"firmware\": \"viewer/firmware/main.py\"}"
       }
     ],
     "checkSummary": {

@@ -10,7 +10,6 @@
 ## 先看演示
 
 - 演示视频：`viewer/WishEDA_Demo.mp4`（1920×1080，2 分 45 秒，中文旁白）
-- 视频说明与 GitHub 发布步骤：`docs/GitHub发布与演示视频_v0.1.md`
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
 ![WishEDA BOM + 3D 包络](viewer/screenshot-bom.png)
@@ -112,7 +111,7 @@ node bin/wisheda.mjs model "多加2个散热孔"
 node bin/wisheda.mjs model "撤销"
 ```
 
-当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1.1 是规则解析，不是 LLM；已有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标；圆角/螺纹/STEP 未实现。3D 不计入 v0.1.0 参赛验收，作为 v0.2 演示分支。
+当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1.1 是规则解析，不是 LLM；已有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标；圆角/螺纹/STEP 未实现。3D 已纳入 v0.3.0 演示，但仍为原型能力，不改变量产门禁。
 
 ## V1.2：选型勾选 → 3D 包络 → 固件 → 试制包
 
@@ -281,7 +280,7 @@ npm test
 | 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
 | 可复现 | 合成 fixture + 42 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
-| 完整演示 | 演示视频与录屏说明 | `viewer/WishEDA_Demo.mp4` |
+| 完整演示 | 2 分 45 秒中文演示视频，含真实终端输出与 Gerber/3D 画面 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |
 
 ## 安全边界

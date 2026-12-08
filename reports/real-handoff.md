@@ -1,7 +1,7 @@
 # WishEDA 交付核对报告
 
 - 工程：**WishEDA Smoke 20261208**
-- 目录：`D:/path/to\WishEDA\.staging\WishEDA Product 20261208`
+- 目录：`.staging/WishEDA Product 20261208`
 - 元件位号：15 个
 - Gerber/钻孔：1 个
 - BOM：2 个
@@ -16,13 +16,13 @@
 
 ### gerbers
 
-- `D:/path/to\WishEDA\viewer\manufacturing\WishEDA_Product_V1_Gerber.zip`
+- `viewer/manufacturing/WishEDA_Product_V1_Gerber.zip`
 
 ### boms
 
-- `D:/path/to\WishEDA\viewer\manufacturing\02-电气BOM.csv`
-- `D:/path/to\WishEDA\viewer\manufacturing\WishEDA_Product_V1_BOM.xlsx`
+- `viewer/manufacturing/02-电气BOM.csv`
+- `viewer/manufacturing/WishEDA_Product_V1_BOM.xlsx`
 
 ### positions
 
-- `D:/path/to\WishEDA\viewer\manufacturing\WishEDA_Product_V1_坐标.xlsx`
+- `viewer/manufacturing/WishEDA_Product_V1_坐标.xlsx`

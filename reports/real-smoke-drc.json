@@ -2,7 +2,7 @@
   "ok": false,
   "stage": "done",
   "sessionId": "e267658b-c09f-46cb-becb-b3e13e4c47af",
-  "projectFile": "C:/path/to/user\\Documents\\LCEDA-Pro\\projects\\WishEDA Smoke 20261208\\WishEDA Smoke 20261208.eprj3",
+  "projectFile": "C:/path/to/user/Documents/LCEDA-Pro/projects/WishEDA Smoke 20261208/WishEDA Smoke 20261208.eprj3",
   "pcb": {
     "name": "PCB1",
     "uuid": "e8d9807c87a6fc0d"

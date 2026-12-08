@@ -8,11 +8,5 @@ reports/*.md
 !reports/real-handoff.md
 .DS_Store
 *.log
-.private/
 coverage/
-demo/audio/
-demo/clips/
-demo/check/
-demo/gerber/
-demo/frames/
 reports/desktop-test.png

@@ -12,10 +12,10 @@ function table(headers, rows) {
 export function acceptanceRows(run = {}) {
   return [
     ['原创开发', '赛事期间新立项，仓库保留连续提交记录', run.original || '框架首版，2026-12-08 起记录', 'devlog 提交'],
-    ['真实接入', '必须调用嘉立创EDA CLI 或读取 .eprj3', run.realAccess || '框架已实现 CLI/MCP 适配层；实机演示待接真实工程', 'npm run doctor / mcp-tools'],
+    ['真实接入', '必须调用嘉立创EDA CLI 或读取 .eprj3', run.realAccess || 'CLI/MCP 适配层；实机接入结果以报告为准', 'npm run doctor / mcp-tools'],
     ['实际可用', '有真实功能、可复现', run.usable || '离线体检与报告已可运行', 'npm test'],
     ['开源交付', 'GitHub 公开仓库 + 中文 README + 验收表 + ≥3 测试', run.openSource || '本仓库结构已具备', 'npm test'],
-    ['完整演示', '3–5 分钟视频，展示操作与结果', run.demo || '待录', 'docs/acceptance.md'],
+    ['完整演示', '3–5 分钟视频，展示操作与结果', run.demo || '已录制', 'viewer/WishEDA_Demo.mp4'],
     ['开发记录', '从启动阶段开始，非截止前一次性上传', run.log || 'docs/devlog.md 持续追加', 'git log']
   ];
 }

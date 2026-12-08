@@ -2,14 +2,15 @@
 
 > 真实、连续记录。每次开发追加一条，不事后补写“完美过程”。
 > 时区：Asia/Shanghai。
+> 公开仓库只保留可复现证据与最终材料；过程中产生的内部操作说明、调试脚本与视频生成素材已移除，历史记录中的文件名仅作过程留痕。
 
 ## 2026-12-08
 
 ### 11:40–12:00 立项与骨架
 
 - 赛事：嘉立创EDA「AI驱动硬件开发工具生态热身赛」，AI Agent 赛道。
-- 决定独立目录 `D:/path/to\WishEDA`，不并入现有 AI 文档。
-- 写 `赛题要求`、`docs/WishEDA_细节设计_v0.1.md`、`docs/实现台账.md`。
+- 决定独立目录 `WishEDA`，独立立项。
+- 写 `docs/WishEDA_细节设计_v0.1.md`、`docs/实现台账.md`。
 - 建 `package.json`、`.gitignore`、`.env.example`、`LICENSE`。
 
 ### 12:00–12:20 `.eprj3` 读取与 fixture
@@ -167,7 +168,7 @@
 ### 17:00–17:25 V0.2：把 15 个选型真的放进 EDA，DRC 从 failed 到 pass
 
 - 目标：不再停在“3D 包络/BOM 仿真”，把 V1.2 的 15 个选型落成真实 `.eprj3` 原理图符号/PCB 封装，再跑真实 DRC。
-- 安全边界：先复制真实工程到 `D:/path/to\WishEDA\.staging\WishEDA Product 20261208`；所有写入只落在副本，源工程不动。
+- 安全边界：先复制真实工程到 `.staging/WishEDA Product 20261208`；所有写入只落在副本，源工程不动。
 - 新建 `WishEDA Product V1`：原理图 `Schematic4` / 页 `P1`，PCB `PCB4`；板框 `['R',0,0,2400,1600,0,0]` = 60.96 × 40.64 mm。
 - 立创编号反查：USB-C `C9900026744`、AMS1117 `C2891839`、ESP32-C3 `C5290152`、SHT30 `C77361`、6×6×5 按键 `C2691649`、10uF `C15850`、1uF `C15849`、1k `C21190`、4.7k `C23162`、5.1k `C23186`、AO3400 `C30094725`、红色 LED `C9900005314`。
 - 第一次尝试：直接在 PCB 上 `pcb_PrimitiveComponent.create()` 放 15 个封装，DRC 报 `Import Changes / Netlist Error`；原因是 PCB 有 15 个元件、原理图 0 个。结论：不能绕过原理图，必须让两边元件一致。
