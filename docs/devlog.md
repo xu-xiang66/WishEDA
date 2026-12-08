@@ -78,13 +78,23 @@
 - 真实结果：C1 `Value` 2.2nF → 2.4nF，`changed=true`，读回 2.4nF。
 - 发现：只改 `Value` 不会同步 `LCSC Part Name`、`Description`、`Datasheet`；三者仍指向 1nF 旧料，已作为 3 条告警写入 JSON，不宣称“换料完成”。
 - 改版后 DRC 仍为 `failed`，仍是 `Import Changes`，说明网表同步问题未解决；ECO 不能只看单测，要看读回和 DRC。
-- 新增 `test/eco.test.mjs`（TC-08）；`npm test` 12/12 通过。
+- 新增 `test/eco.test.mjs`（TC-08）；此时 `npm test` 12/12 通过。
+
+### 13:50–14:05 交付核对
+
+- 新建 `src/handoff/check.mjs`：扫描 Gerber/钻孔、BOM、坐标文件；按工程位号做交集，缺项给 HND001–005。
+- 新建 `bin/wisheda.mjs handoff`：无文件时退出码 5，生成 `reports/demo-handoff.md`。
+- 合成工程实跑：Gerber 0 / BOM 0 / 坐标 0，3 个缺项（HND001 blocker、HND002/003 high）。
+- 新增 `test/handoff.test.mjs`（TC-09）；`npm test` 13/13 通过。
+- 限制：BOM/坐标只做文本位号交集，不解析真实 Excel 合并单元格；真实工程还没有导出交付包，不能宣称“交付核对通过”。
 
 ### 待补（不写成已完成）
 
-- BOM/坐标/Gerber 交付核对。
+- 真实工程导出 Gerber/BOM/坐标后跑一次交付核对。
 - 处理 `Import Changes` 后重跑 DRC，验证能否 `passed`。
 - 把“只改 Value”升级为“换料号/换封装”的完整 ECO 语义，或明确限制为“参数值变更 + 人工换料确认”。
 - 模型端点真实跑通 `ask`。
 - GitHub 仓库初始化与推送。
 - 演示视频录制。
+
+

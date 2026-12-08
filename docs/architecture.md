@@ -5,7 +5,7 @@
 ```text
 ┌─────────────────────────────────────────────┐
 │ bin/wisheda.mjs                             │
-│ doctor / inspect / audit / drc / eco / mcp-tools / ask │
+│ doctor / inspect / audit / drc / eco / handoff / mcp-tools / ask │
 └───────────────┬─────────────────────────────┘
                 │
 ┌───────────────▼─────────────────────────────┐
@@ -82,6 +82,18 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 实测：C1 `Value` 2.2nF → 2.4nF 读回成功；但料号/描述/数据手册仍指向 1nF 旧料，所以结果里保留 3 条告警，不能对外说“已完成换料”。
 
+### 2.5 交付核对路径
+
+`src/handoff/check.mjs` 只读扫描工程目录，不调用模型：
+
+1. 按扩展名找 Gerber/钻孔：`.gbr/.ger/.gtl/.gbl/.gts/.gbs/.gto/.gbo/.drl/.xln`。
+2. 按文件名找 BOM（含 `bom/物料/用料` 的 CSV/XLSX）。
+3. 按文件名找坐标文件（含 `坐标/pick/place/pos/cpn/centroid` 的 CSV/TXT）。
+4. 从 BOM/坐标文本里抽取位号，与工程位号求交集；缺失给 HND005。
+5. 缺 Gerber 给 HND001（blocker）；缺 BOM/坐标给 HND002/003（high）。
+
+合成工程实跑：0 个 Gerber、0 个 BOM、0 个坐标，正确报 3 个缺项。真实工程尚未导出交付包，不能宣称“交付核对通过”。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：
@@ -126,7 +138,7 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 
 - **真实接入**：MCP stdio + CLI `invoke`，不是预设结果。
 - **实际可用**：离线体检可直接跑；在线改版必须真实读回。
-- **可复现**：合成 fixture + 12 个测试 + CI。
+- **可复现**：合成 fixture + 13 个测试 + CI。
 - **开源交付**：README、验收表、技能包、演示脚本。
 - **连续记录**：`docs/devlog.md` 按日期追加，不一次性补写。
 
@@ -138,4 +150,5 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 - ECO 当前只改 `Value`，不会自动替换 LCSC 料号/封装/数据手册；遇到料号变更必须人工确认，不能把“值改了”当成“料换了”。
 - 写工具识别基于名称，真实 MCP 工具名需要在实机接入后校准。
 - 模型端点默认本地，未验证；参赛演示前必须跑通一次真实调用。
+
 

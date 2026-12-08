@@ -8,11 +8,11 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 12/12；`node bin/wisheda.mjs audit ... --drc` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC） | `npm test` 13/13；`node bin/wisheda.mjs audit ... --drc` |
 | A-04 | GitHub 公开仓库 | 待完成 | 尚未初始化/推送 |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 12 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 13 个测试，见第 3 节 |
 | A-08 | 演示视频 | 待录制 | `viewer/WishEDA_Demo.mp4` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 
@@ -30,7 +30,7 @@
 | P-08 | 写操作显式放行 | 有 `--allow-write` 时写工具执行 | 通过 |
 | P-09 | 真实 DRC | 调 CLI 跑 DRC 并保留原始结果 | 通过（真实返回 `failed`，1 条 Import Changes） |
 | P-10 | 真实改版读回 | before/after 值一致 | 通过（C1 2.2nF → 2.4nF 读回；元数据不一致已告警） |
-| P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 待实机 |
+| P-11 | 交付包核对 | BOM/坐标/Gerber 位号对齐 | 部分通过（离线检查器；真实工程未导出交付包） |
 
 ## 3. 测试清单与最近结果
 
@@ -43,8 +43,8 @@ npm test
 最近一次：
 
 ```text
-tests 12
-pass 11
+tests 13
+pass 13
 fail 0
 ```
 
@@ -62,6 +62,7 @@ fail 0
 | TC-07 | `test/drc.test.mjs` | 假 CLI 返回结构化 DRC |
 | TC-07b | `test/drc.test.mjs` | 工程目录解析到 `.eprj3` 索引 |
 | TC-08 | `test/eco.test.mjs` | 改值、读回、元数据告警 |
+| TC-09 | `test/handoff.test.mjs` | 缺 Gerber/BOM/坐标时给阻断项 |
 
 ## 4. 实机接入验收（已完成/待补）
 
@@ -74,10 +75,11 @@ fail 0
 5. 只读体检与真实工程对比：原理图 2 / PCB 2 / 面板 1，元件 1，解析告警 0。
 6. 真实 DRC 已跑：`state: failed`、1 条 `Import Changes / Netlist Error`；原始结果在 `reports/real-smoke-drc.json`，报告在 `reports/real-smoke-report.md`。
 7. 真实 ECO 已跑：C1 `Value` 2.2nF → 2.4nF 读回；LCSC 料号/描述/数据手册仍指向旧值，已作为告警写入 `reports/real-eco.json`。
+8. 交付核对器已实现：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程正确报 3 个缺项。
 
 待补：
 
-1. 导出 BOM/坐标/Gerber，跑交付核对。
+1. 真实工程导出 BOM/坐标/Gerber，跑一次 `handoff`。
 2. 处理 `Import Changes` 后重跑 DRC，验证能否转为 `passed`。
 3. 把“只改 Value”升级为“换料号/换封装”的完整 ECO 语义，或明确限制为“参数值变更 + 人工换料确认”。
 
@@ -89,4 +91,6 @@ fail 0
 - 不能说“已改版”，除非有读回值。
 - 不能用合成 fixture 的结果代表真实工程。
 - 不能把“已安装专业版”说成“所有场景都已接入”。
+
+
 

@@ -33,7 +33,8 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 技能包：DFM 体检、ECO 改版、交付核对。
 - 真实接入：官方嘉立创EDA专业版 4.1.126 已安装，`doctor` 返回 `connected: true`；真实工程可读到 C1（0402 / FH 风华 / C1523）；真实 DRC 可跑出 `failed` 与违规明细。
 - 真实 ECO：`eco` 已能把 C1 的 `Value` 从 2.2nF 改到 2.4nF 并读回；同时检测到 LCSC 料号/描述/数据手册仍指向旧值，作为告警保留，不假装换料成功。
-- 测试：`npm test`，**12/12 通过**。
+- 交付核对：`handoff` 扫描 Gerber/钻孔、BOM、坐标文件，按工程位号找缺项；合成工程无交付包时正确报 3 个缺项。
+- 测试：`npm test`，**13/13 通过**。
 
 真实接入记录（可复现）：
 
@@ -97,12 +98,15 @@ node bin/wisheda.mjs drc "D:/path/to/YourBoard" --out reports/your-board-drc.jso
 # 4. 显式授权 ECO：改一个值并读回
 node bin/wisheda.mjs eco "D:/path/to/YourBoard" --ref C1 --value 2.4nF --allow-write
 
-# 5. 自然语言体检（只读）
+# 5. 交付核对
+node bin/wisheda.mjs handoff "D:/path/to/YourBoard" --out reports/your-board-handoff.md
+
+# 6. 自然语言体检（只读）
 node bin/wisheda.mjs ask "帮我做打样前体检，重点看缺封装和 BOM" \
   --project "D:/path/to/YourBoard" \
   --out reports/your-board.md
 
-# 6. 显式授权改版（Agent 路径）
+# 7. 显式授权改版（Agent 路径）
 node bin/wisheda.mjs ask "把 LED1 的限流电阻从 1k 改成 330R，改完读回并跑 DRC" \
   --project "D:/path/to/YourBoard" \
   --allow-write
@@ -171,8 +175,9 @@ npm test
 | TC-07 | 真实 DRC 适配（假 CLI） |
 | TC-07b | 工程目录解析到 `.eprj3` 索引 |
 | TC-08 | ECO 改值、读回、元数据告警（假 CLI） |
+| TC-09 | 交付核对：缺 Gerber/BOM/坐标时给阻断项 |
 
-最近一次结果：`tests 12 / pass 11 / fail 0`。
+最近一次结果：`tests 13 / pass 13 / fail 0`。
 
 ## 目标验收表
 
@@ -181,7 +186,7 @@ npm test
 | 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
 | 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
 | 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
-| 可复现 | 合成 fixture + 12 个自动化测试 | `test/`、`npm test` |
+| 可复现 | 合成 fixture + 13 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
 | 完整演示 | 演示视频与录屏说明 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |
@@ -202,6 +207,7 @@ src/lceda/project.mjs       .eprj3 只读解析
 src/lceda/cli.mjs           嘉立创EDA CLI 适配
 src/lceda/drc.mjs           真实 DRC 适配
 src/lceda/eco.mjs           真实 ECO 改值/读回
+src/handoff/check.mjs       交付核对
 src/lceda/mcp-client.mjs    MCP stdio 客户端
 src/rules/dfm.mjs           DFM/BOM 规则
 src/report/render.mjs       Markdown 报告
@@ -214,4 +220,6 @@ docs/                       细节设计、台账、验收、演示、开发记�
 ## 许可
 
 MIT。合成 fixture 为自建数据，不含第三方工程文件。
+
+
 

@@ -8,6 +8,7 @@ import { renderReport } from '../src/report/render.mjs';
 import { LcedaCli } from '../src/lceda/cli.mjs';
 import { runDrc, summarizeDrc } from '../src/lceda/drc.mjs';
 import { runEco } from '../src/lceda/eco.mjs';
+import { checkHandoff, renderHandoff } from '../src/handoff/check.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
@@ -37,6 +38,7 @@ function printHelp() {
   wisheda audit <工程目录> [--out reports/board.md] [--drc] [--json]
   wisheda drc <工程目录> [--out reports/board-drc.json] [--json]
   wisheda eco <工程目录> --ref C1 --value 2nF --allow-write [--json]
+  wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
   wisheda ask "<愿望>" --project <工程目录> [--allow-write]
@@ -220,6 +222,33 @@ async function eco() {
   process.exitCode = r.stage === 'done' ? 0 : 2;
 }
 
+function handoff() {
+  const projectPath = positional()[0];
+  if (!projectPath) {
+    console.error('用法：wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]');
+    process.exitCode = 1;
+    return;
+  }
+  const project = readProject(projectPath);
+  const result = checkHandoff(project, { dir: valueOf('--dir') || projectPath });
+  const outPath = valueOf('--out') || '';
+  if (outPath) {
+    const abs = path.resolve(process.cwd(), outPath);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, renderHandoff(result), 'utf8');
+    console.error(`报告已写入：${abs}`);
+  }
+  if (has('--json')) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.log(`工程：${result.project.name}`);
+    console.log(`交付：Gerber ${result.artifacts.gerbers.length} / BOM ${result.artifacts.boms.length} / 坐标 ${result.artifacts.positions.length}`);
+    console.log(`结论：${result.ok ? '齐套' : `${result.findings.length} 个缺项`}`);
+    for (const f of result.findings.slice(0, 20)) console.log(`- [${f.severity}] ${f.id} ${f.title}`);
+  }
+  process.exitCode = result.ok ? 0 : 5;
+}
+
 async function ask() {
   const wish = positional()[0] || '';
   const projectPath = valueOf('--project');
@@ -307,6 +336,7 @@ async function main() {
   if (cmd === 'audit') return audit();
   if (cmd === 'drc') return drc();
   if (cmd === 'eco') return eco();
+  if (cmd === 'handoff') return handoff();
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();
   if (cmd === 'ask') return ask();

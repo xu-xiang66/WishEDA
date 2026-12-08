@@ -481,6 +481,7 @@ HEADER||{"type":"COMPONENT",...}|
 | `test/cli.test.mjs` | doctor/open/invoke 契约 |
 | `test/drc.test.mjs` | DRC 适配、工程目录解析 |
 | `test/eco.test.mjs` | ECO 改值、读回、元数据告警 |
+| `test/handoff.test.mjs` | 交付核对缺项 |
 | `test/agent-loop.test.mjs` | 只读工具循环、写工具默认拒绝/显式放行 |
 
 ### 8.2 集成测试
@@ -536,7 +537,7 @@ HEADER||{"type":"COMPONENT",...}|
 | Step 3 | 报告器 | `src/report/render.mjs` | TC-03 通过 | done |
 | Step 4 | CLI 适配 | `src/lceda/cli.mjs`、假 CLI | TC-05 通过 | done |
 | Step 5 | MCP 客户端 | `src/lceda/mcp-client.mjs`、假 MCP | TC-04 通过 | done |
-| Step 6 | CLI 命令入口 | `bin/wisheda.mjs` | `inspect/audit/doctor` 可跑；12/12 测试通过 | done |
+| Step 6 | CLI 命令入口 | `bin/wisheda.mjs` | `inspect/audit/doctor` 可跑；13/13 测试通过 | done |
 | Step 7 | Agent 循环 | `src/agent/llm.mjs`、`loop.mjs`、`trace.mjs` | TC-06/06b/06c 通过 | done |
 | Step 8 | 技能包 | `src/skills/*.md` | 三个技能有输入/步骤/验收 | done |
 | Step 9 | 实机接入 | 真实 `.eprj3` + 专业版 CLI | 8.3 前 7 步通过；交付核对待补 | done（DRC failed、ECO 读回已跑） |
@@ -565,7 +566,7 @@ HEADER||{"type":"COMPONENT",...}|
 - `src/report/render.mjs`
 - 报告固定章节与验收表
 
-> 说明：Step 1–8 的测试已跑绿（`npm test` 12/12）。Step 9 已用真实专业版 4.1.126 和真实工程 `WishEDA Smoke 20261208` 完成安装、探活、工程解析、真实 DRC、真实 ECO 读回；DRC 当前是 `failed`（1 条 `Import Changes`），不能写成“通过”；ECO 只改了 Value，料号/描述/数据手册未同步，已告警。交付核对仍待补。
+> 说明：Step 1–8 的测试已跑绿（`npm test` 13/13）。Step 9 已用真实专业版 4.1.126 和真实工程 `WishEDA Smoke 20261208` 完成安装、探活、工程解析、真实 DRC、真实 ECO 读回；DRC 当前是 `failed`（1 条 `Import Changes`），不能写成“通过”；ECO 只改了 Value，料号/描述/数据手册未同步，已告警。交付核对仍待补。
 
 ---
 
@@ -667,4 +668,5 @@ HEADER||{"type":"COMPONENT",...}|
 ---
 
 *本文是独立细节文档；实现必须按第 10 节顺序推进，每步先补证据再进下一步。*
+
 
