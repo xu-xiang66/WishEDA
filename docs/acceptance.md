@@ -298,3 +298,24 @@ node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/ma
 不能宣称：任意目标自动出 PCB/Gerber；已量产；安装包无需 Node 运行时。
 
 详细复现：`docs/onboarding-v0.8.0.md`、`docs/retrospective-v0.8.0.md`。
+
+## 9. 许愿画布（v0.9.0）
+
+| 编号 | 验收项 | 当前状态 |
+|---|---|---|
+| A-27 | 主界面初始为空白工作台 | 通过：`blank_canvas.empty=true`，`briefHidden=true`，`bomHidden=true` |
+| A-28 | 说目标后才出现第一版概念包络 | 通过：温湿度目标 90×60×30 mm；机器人 220×180×210 mm / 11 模块 |
+| A-29 | 解析卡显示听到/解析/已知/待确认/包络 | 通过：`#wishBrief` 五项均有内容 |
+| A-30 | 一次只问一题 | 通过：`qCount=1` |
+| A-31 | 选项只预览，确认才写入 | 通过：点“外部 5V”后仍第 1 题，变化卡 `+ DC 输入`；确认后第 2 题 |
+| A-32 | 变化卡显示 `+ / - / ~` | 通过：`+ DC 输入`、`~ 电源接口`；确认后保留 |
+| A-33 | 完整样板必须显式加载 | 通过：初始无 OBJ；点“看完整样板”后才加载 |
+| A-34 | 返回空白画布 | 通过：`back_to_blank.empty=true` |
+| A-35 | 机器人目标不伪造 PCB/BOM | 通过：只出概念与问题，交付包仍不生成 |
+| A-36 | 真实浏览器无脚本异常 | 通过：`hardErrors=[]`，18 张截图 |
+| A-37 | 全量测试 | 通过：84/84 |
+
+不能宣称：概念包络是 CAD/STL/可制造结构；机器人可打样；自动下单。
+
+详细复现：`docs/onboarding-v0.9.0.md`、`docs/retrospective-v0.9.0.md`。
+

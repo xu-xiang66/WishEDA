@@ -11,11 +11,14 @@ import { spawn } from 'node:child_process';
 
 const ROOT = path.resolve('.');
 const CLEAN_ROOT = process.env.WISHEDA_CLEAN_ROOT || path.join(ROOT, 'viewer');
-const BASE = process.env.WISHEDA_URL || 'http://127.0.0.1:8791';
+const BASE = (process.env.WISHEDA_URL || 'http://127.0.0.1:8791').replace(/\/+$/, '');
 const PORT = Number(process.env.CDP_PORT || 9223);
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const OUT = path.join(ROOT, 'reports', process.env.WISHEDA_UI_OUT || 'v0.8.0-novice-ui');
-const PROFILE = path.join(ROOT, 'dist', `chrome-profile-v08-${process.pid}`);
+const OUT_NAME = process.env.WISHEDA_UI_OUT || 'v0.9.0-novice-ui';
+const OUT = path.isAbsolute(OUT_NAME) ? OUT_NAME : path.join(ROOT, 'reports', OUT_NAME);
+const OUT_PARENT = path.dirname(OUT);
+const LOG_PREFIX = process.env.WISHEDA_LOG_PREFIX || 'v0.9.0-novice-ui';
+const PROFILE = path.join(ROOT, 'dist', `chrome-profile-v09-${process.pid}`);
 const LOG = [];
 
 function log(step, data = {}) {
@@ -176,19 +179,91 @@ async function main() {
     await click('#weTourNext');
     await waitFor('!document.querySelector("#weTour")', 5000, '导览结束');
     log('tour_done', { goalFocused: await evalJs('document.activeElement?.id') });
-    await shot('08-goal', true);
+    const blank = await evalJs(`({
+      empty: !!document.querySelector('#wishEmpty') && !document.querySelector('#wishEmpty').hidden,
+      briefHidden: !!document.querySelector('#wishBrief')?.hidden,
+      bomHidden: !!document.querySelector('#bomCard')?.hidden,
+      hasConcept: !!document.querySelector('#scenegraph')?.innerText.includes('wisheda-wish-concept'),
+      bodyHasPcb: document.body.innerText.includes('PCB 3D')
+    })`);
+    log('blank_canvas', blank);
+    if (!blank.empty || !blank.briefHidden || !blank.bomHidden) throw new Error('进入主界面时中央不是空白画布');
+    await shot('08-goal-blank', true);
 
     const goal = '阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，预算50元以内';
     await fill('#nvGoal', goal);
     await click('#nvStart');
-    await waitFor('document.querySelector("#nvDefaults")', 12000, '问题卡');
-    log('questions', { count: await evalJs('document.querySelectorAll(".nv-q").length') });
-    await shot('09-questions', true);
+    await waitFor('document.querySelector("#nvConfirmQ")', 12000, '第一题');
+    const first = await evalJs(`({
+      qCount: document.querySelectorAll('.nv-q').length,
+      briefVisible: !!document.querySelector('#wishBrief') && !document.querySelector('#wishBrief').hidden,
+      heard: document.querySelector('#wishBriefHeard')?.innerText,
+      type: document.querySelector('#wishBriefType')?.innerText,
+      changes: document.querySelector('#wishChangeList')?.innerText,
+      confirm: document.querySelector('#nvConfirmQ')?.innerText
+    })`);
+    log('first_question', first);
+    if (first.qCount !== 1) throw new Error(`应一次只问一题，实际 ${first.qCount} 题`);
+    if (!first.briefVisible || !String(first.heard || '').includes('温湿度')) throw new Error('解析卡没有显示听到的目标');
+    if (!String(first.changes || '').trim()) throw new Error('变化卡没有内容');
+    await shot('09-first-question', true);
 
-    await click('#nvDefaults');
-    await waitFor('document.querySelector("#nvPackage")', 12000, '设计计划');
-    log('plan', { summary: await evalJs('document.querySelector(".nv-summary")?.innerText') });
-    await shot('10-plan', true);
+    const originalChange = first.changes;
+    const picked = await evalJs(`(() => {
+      const opts = Array.from(document.querySelectorAll('.nv-q .nv-opt'));
+      const el = opts.find((o) => /外部 5V|ext-5v/.test(o.innerText)) || opts[0];
+      if (!el) return '';
+      el.click();
+      return el.innerText;
+    })()`);
+    await sleep(500);
+    const preview = await evalJs(`({
+      qCount: document.querySelectorAll('.nv-q').length,
+      picked: ${JSON.stringify(picked)},
+      changes: document.querySelector('#wishChangeList')?.innerText,
+      revision: document.querySelector('#wishChangeRev')?.innerText,
+      stage: document.querySelector('#nvStage')?.innerText
+    })`);
+    log('option_preview', preview);
+    if (preview.qCount !== 1) throw new Error('点选项时不该跳到下一题；应只预览');
+    if (!String(preview.changes || '').trim()) throw new Error('点选项后没有变化说明');
+    if (/\+\s*\S|~\s*\S|-\s*\S/.test(String(preview.changes)) === false) {
+      throw new Error('选择已验证电源后中间没有几何变化');
+    }
+    await shot('10-option-preview', true);
+
+    await click('#nvConfirmQ');
+    await sleep(500);
+    const afterConfirm = await evalJs(`({
+      qCount: document.querySelectorAll('.nv-q').length,
+      change: document.querySelector('#wishChangeList')?.innerText,
+      stage: document.querySelector('#nvStage')?.innerText
+    })`);
+    log('confirm_advance', afterConfirm);
+    await shot('11-question-2', true);
+
+    let advanced = 1;
+    while (advanced < 8) {
+      const nextLabel = await evalJs('document.querySelector("#nvConfirmQ")?.innerText || ""');
+      if (!nextLabel.includes('下一个')) break;
+      await click('.nv-q .nv-opt');
+      await sleep(250);
+      await click('#nvConfirmQ');
+      await sleep(350);
+      advanced += 1;
+    }
+    if (advanced > 1) await shot('12-questions-confirmed', true);
+    await waitFor('document.querySelector("#nvConfirmQ")?.innerText.includes("生成设计计划")', 5000, '最后一题');
+    await click('.nv-q .nv-opt');
+    await sleep(250);
+    await click('#nvConfirmQ');
+    await waitFor('document.querySelector("#nvPackage")', 15000, '设计计划');
+    log('plan', {
+      summary: await evalJs('document.querySelector(".nv-summary")?.innerText'),
+      questionsConfirmed: advanced,
+      change: await evalJs('document.querySelector("#wishChangeList")?.innerText')
+    });
+    await shot('13-plan', true);
 
     await click('#nvPackage');
     await waitFor('document.querySelector("#nvBody")?.innerText.includes("状态：")', 20000, '交付包结果');
@@ -200,7 +275,7 @@ async function main() {
     });
     const pkgStage = await evalJs('document.querySelector("#nvStage")?.innerText || ""');
     if (pkgStage.includes('人工确认')) throw new Error('生成交付包时误触发了人工确认门');
-    await shot('11-package-blocked', true);
+    await shot('14-package-blocked', true);
 
     await click('#nvBackPlan');
     await waitFor('document.querySelector("#nvShowcase2")', 5000, '回到计划');
@@ -211,7 +286,7 @@ async function main() {
       hasDownload: await evalJs('!!document.querySelector("a[href*=\\"/api/showcase/download\\"]")'),
       hasManual: await evalJs('!!document.querySelector("a[href*=\\"/api/showcase/file\\"]")')
     });
-    await shot('12-showcase', true);
+    await shot('15-showcase', true);
 
     const showcaseStage = await evalJs('document.querySelector("#nvStage")?.innerText || ""');
     const showcaseReady = showcaseStage.includes('样板可人工打样');
@@ -230,9 +305,38 @@ async function main() {
         confirmedByUser: intent.confirmedByUser,
         autoSubmitted: intent.autoSubmitted
       });
-      await shot('13-showcase-confirmed', true);
+      await shot('16-showcase-confirmed', true);
     } else {
       log('showcase_not_ready', { stage: showcaseStage });
+    }
+
+    if (await evalJs('!!document.querySelector("#nvAfterShowcase")')) {
+      await click('#nvAfterShowcase');
+      await sleep(600);
+      const backBlank = await evalJs(`({
+        empty: !!document.querySelector('#wishEmpty') && !document.querySelector('#wishEmpty').hidden,
+        briefHidden: !!document.querySelector('#wishBrief')?.hidden,
+        bomHidden: !!document.querySelector('#bomCard')?.hidden
+      })`);
+      log('back_to_blank', backBlank);
+      if (!backBlank.empty || !backBlank.briefHidden) throw new Error('“做我自己的目标”没有回到空白画布');
+      await shot('17-back-to-blank', true);
+
+      await fill('#nvGoal', '自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障');
+      await click('#nvStart');
+      await waitFor('document.querySelector("#nvConfirmQ")', 12000, '机器人第一题');
+      const robot = await evalJs(`({
+        qCount: document.querySelectorAll('.nv-q').length,
+        type: document.querySelector('#wishBriefType')?.innerText,
+        changes: document.querySelector('#wishChangeList')?.innerText,
+        stats: document.querySelector('#metaStats')?.innerText,
+        heard: document.querySelector('#wishBriefHeard')?.innerText,
+        debug: window.WishEDAView?.debugConcept?.()
+      })`);
+      log('robot_concept', robot);
+      if (!/运动|机器人|平台/.test(String(robot.type))) throw new Error('机器人目标没有解析成运动平台');
+      if (!/轮组|底盘|电池/.test(String(robot.changes))) throw new Error('机器人概念没有轮组/底盘/电池');
+      await shot('18-robot-concept', true);
     }
 
     const hardErrors = cdp.events
@@ -245,7 +349,7 @@ async function main() {
     const bodyText = await evalJs('document.body.innerText.slice(0, 2000)');
     log('final', { canvas, hardErrors, resourceErrors, bodyText });
 
-    fs.writeFileSync(path.join(ROOT, 'reports', 'v0.8.0-novice-ui-log.json'), JSON.stringify({
+    fs.writeFileSync(path.join(OUT_PARENT, `${LOG_PREFIX}-log.json`), JSON.stringify({
       base: BASE,
       finishedAt: new Date().toISOString(),
       steps: LOG,
@@ -253,7 +357,7 @@ async function main() {
       resourceErrors,
       canvas
     }, null, 2));
-    fs.writeFileSync(path.join(ROOT, 'reports', 'v0.8.0-novice-ui-text.txt'), bodyText);
+    fs.writeFileSync(path.join(OUT_PARENT, `${LOG_PREFIX}-text.txt`), bodyText);
     if (hardErrors.length) throw new Error(`页面脚本异常：${hardErrors.join(' | ')}`);
     if (!canvas) throw new Error('3D canvas 未创建');
   } finally {
@@ -263,9 +367,10 @@ async function main() {
 
 main().catch((e) => {
   console.error('UI 测试失败：', e?.stack || e);
-  fs.writeFileSync(path.join(ROOT, 'reports', 'v0.8.0-novice-ui-log.json'), JSON.stringify({
+  fs.writeFileSync(path.join(OUT_PARENT, `${LOG_PREFIX}-log.json`), JSON.stringify({
     failedAt: new Date().toISOString(), steps: LOG, error: e?.message || String(e)
   }, null, 2));
   process.exitCode = 1;
 });
+
 

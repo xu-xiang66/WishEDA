@@ -1,5 +1,5 @@
 /**
- * 构建 v0.8.0 发布包：
+ * 构建 v0.9.0 发布包：
  * - Source.zip：源码 + 文档 + 安装脚本（不含 node_modules / dist / work）
  * - Portable.zip：源码 + 文档 + 安装脚本 + 运行时依赖（fflate / manifold-3d），供新手直接安装
  *

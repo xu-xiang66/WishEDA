@@ -230,7 +230,7 @@ export async function greetingModel(rootDir, { goal = '' } = {}) {
     return {
       ok: true,
       llmUsed: false,
-      text: '你好，我是 WishEDA。先不用急着懂电路：你只要说清楚想做什么，我会一步一步问你关键选择，并把设计、BOM、3D 外壳和制造交付包整理出来。'
+      text: '你好，我是 WishEDA。中间现在是空白工作台；你说出想做的物件后，我会先给一版概念包络，再逐个问关键选择。每选一次，中间先热更新，你确认后才写进设计计划。'
     };
   }
   try {
@@ -242,7 +242,7 @@ export async function greetingModel(rootDir, { goal = '' } = {}) {
       messages: [
         {
           role: 'system',
-          content: '你是 WishEDA 的新手向导。用简体中文，最多 3 句话。先向用户打招呼，再说明你会先问几个关键问题，最后才给设计和制造包。不要承诺“任何产品都能自动出 PCB”，不要夸大，不要提 API key。'
+          content: '你是 WishEDA 的新手向导。用简体中文，最多 3 句话。先打招呼，再说明：主界面一开始是空白工作台，用户说出目标后才出现概念包络；之后一次只问一个关键问题，选择先预览、确认后才写进计划。不要承诺“任何产品都能自动出 PCB”，不要夸大，不要提 API key。'
         },
         { role: 'user', content: goal ? `用户想做：${goal}` : '用户刚打开 WishEDA，请打招呼并邀请他说出想做的物件。' }
       ]

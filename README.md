@@ -7,11 +7,11 @@
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.8.0`（2026-12-09 新手引导 + Windows 安装包：欢迎页/API 选填/导览/许愿到交付包/人工确认）。
+> 当前版本：`0.9.0`（2026-12-09 许愿画布：空白工作台 / 首版概念包络 / 逐题确认 / 热更新 diff / 显式样板）。
 
 ## 先看演示
 
-- **新手安装包（v0.8.0）**：`WishEDA_v0.8.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。
+- **新手安装包（v0.9.0）**：`WishEDA_v0.9.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。
 - 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4–v0.8 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
@@ -57,7 +57,8 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - **许愿式会话（v0.6.0）**：`wisheda wish` 把一次性 `open` 升级为可续跑会话：先分类目标/置信度，给出建议默认值和决策记录，再按域进入设计计划、系统评估或发现报告。改答案会把旧计划标记 `stale`；移动平台和未知域只出评估/发现，不生成 BOM/PCB；见 `docs/WishEDA_许愿式智能体_v0.1.md`。
 - **制造交付包（v0.7.0）**：`wisheda package --product viewer` 把已验证产品打成可人工提交打样的交付包：真实 3D 外壳转 STL、BOM-JLC/CPL-JLC、Gerber/BOM/坐标/IPC 拷贝、装配说明书、测试记录、打印设置和 `manifest.json` 哈希清单。`--confirm-submit` 只写人工确认记录，**不联网下单/不代付款**；移动平台仍拒绝打包，只保留系统评估；见 `docs/WishEDA_制造交付包_v0.1.md`。
 - **新手引导与安装包（v0.8.0）**：`WishEDA_v0.8.0_Portable.zip` 解压后运行 `installer/install.ps1`，安装到桌面并生成快捷方式。首次打开是欢迎页 → API 选填（6 家入口，可跳过）→ 主界面打招呼 → 60 秒导览 → “你想做什么物件” → 问题卡/推荐值 → 设计计划 → 制造交付包 → 人工确认。API Key 只存本机 `viewer/.wisheda/config.json`，服务端拒绝静态访问；自定义目标缺 EDA 证据时明确 `blocked`，只有已验证样板能到 `ready-for-prototype-order`。实测记录见 `docs/onboarding-v0.8.0.md`、`reports/v0.8.0-novice-ui-log.json`、`reports/v0.8.0-installed-ui-final/`。
-- 测试：`npm test`，**84/84 通过**（v0.7 的 81 个 + 3 个新手引导/配置脱敏测试）。
+- **许愿画布（v0.9.0）**：主界面初始为空白工作台；说目标后才出现“概念包络”，一次只问一题，选项先热更新、点“确认”才写入；左下实时显示 `+ 新增 / - 移除 / ~ 尺寸或包络变化`。完整样板必须显式点“看完整样板”，否则不加载。概念包络明确标注“非可制造结构”，不冒充 CAD/STL/PCB；机器人/跟随平台只出概念与系统评估，不生成 BOM/PCB/交付包。实测记录见 `docs/onboarding-v0.9.0.md`、`reports/v0.9.0-novice-ui-log.json`、`reports/v0.9.0-installed-ui-final/`。
+- 测试：`npm test`，**84/84 通过**（v0.7 的 81 个 + 3 个新手引导/配置脱敏测试；v0.9.0 沿用并复跑）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
 - v0.3.1 发布前复盘与门禁：`docs/retrospective-v0.3.1.md`（定位为鲁棒性修复补丁，不宣称任意产品/量产就绪）。
@@ -66,6 +67,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - v0.6.0 发布前复盘与门禁：`docs/retrospective-v0.6.0.md`（定位为许愿式会话 MVP，不宣称自由对话直出任意产品）。
 - v0.7.0 发布前复盘与门禁：`docs/retrospective-v0.7.0.md`（定位为制造交付包，不宣称量产放行；参考产品可人工打样，许愿域仍阻断）。
 - v0.8.0 发布前复盘与门禁：`docs/retrospective-v0.8.0.md`（定位为新手入口/安装包；不宣称任意目标自动出板、不宣称量产；安装包仍需要 Node 20+）。
+- v0.9.0 发布前复盘与门禁：`docs/retrospective-v0.9.0.md`（定位为许愿画布；概念包络不是 CAD/STL/可制造结构；机器人只到系统评估；不自动下单）。
 
 真实接入记录（可复现）：
 

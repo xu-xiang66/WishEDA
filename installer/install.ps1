@@ -21,7 +21,7 @@ function Write-Log([string]$Text) {
 }
 
 try {
-  Write-Step "WishEDA v0.8.0 安装"
+  Write-Step "WishEDA v0.9.0 安装"
   Write-Host "安装目录：$InstallDir"
   Write-Host "临时日志：$Log"
   Write-Log "install start source=$Source target=$InstallDir"

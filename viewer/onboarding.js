@@ -17,7 +17,14 @@
     pkg: null,
     busy: false,
     tourStep: 0,
-    greeted: false
+    greeted: false,
+    goal: '',
+    pendingGoal: '',
+    answers: {},
+    previewAnswers: {},
+    qIndex: 0,
+    pendingLabel: '',
+    concept: null
   };
 
   async function api(path, body) {
@@ -96,9 +103,10 @@
             <div class="we-kicker">WishEDA · 新手模式</div>
             <h1 class="we-title">把一句愿望，<br>变成<em>能打样的硬件</em></h1>
             <p class="we-sub">你不需要先会画原理图。先说你想要什么，WishEDA 会问几个关键问题，再把选件、BOM、3D 外壳、装配说明和制造检查整理成一条可核验的路径。</p>
+            <div class="we-callout green"><b>中间一开始是空白的。</b> 只有你说了目标，第一版轮廓才会出现；之后每回答一个问题，中间会同步改变，并在左下角标出“加了什么 / 改了什么”。确认前都只是预览。</div>
             <div class="we-grid">
               <div class="we-benefit"><i></i><b>先说目标</b><span>“阳台温湿度计，USB-C 供电，WiFi 上报”——用日常语言即可。</span></div>
-              <div class="we-benefit"><i></i><b>再选关键项</b><span>每个问题都给推荐值和理由，不懂就点“用推荐值”。</span></div>
+              <div class="we-benefit"><i></i><b>逐题确认</b><span>一次只问一个关键问题；每个选择先改中间轮廓，你确认后才写入计划。</span></div>
               <div class="we-benefit"><i></i><b>最后看交付</b><span>BOM、3D 打印件、Gerber/坐标（有证据时）、装配说明和阻断项。</span></div>
             </div>
             <div class="we-callout blue"><b>这条链路是“辅助设计”，不是“许愿自动量产”。</b> 只有通过 DRC/制造检查且证据齐全的包才会标为可人工打样；其余会明确 blocked，避免把试装件当生产件。</div>
@@ -138,7 +146,7 @@
                 <button class="we-chip" data-sample="自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障">跟随行李架</button>
               </div>
             </div>
-            <div class="we-callout green" style="margin-top:16px"><b>建议先走“完整样板”。</b> 样板是仓库里已经验证过的智能环境节点，能真实生成 BOM、3D 打印件、Gerber/坐标和装配说明；自定义目标用于练习问答和看阻断项，不会假装成可量产。</div>
+            <div class="we-callout green" style="margin-top:16px"><b>接下来会先出现“概念包络”，不是直接出板。</b> 我会一次问一个关键选择；你点选时中间先热更新，确认后才写进设计计划。完整样板是备选，不会默认替你落地。</div>
             <div class="we-actions">
               <button class="we-btn" id="weBackApi">上一步</button>
               <button class="we-btn primary" id="weGoalStart">就开始</button>
@@ -270,15 +278,29 @@
   function enterMain(showcase, goal) {
     const overlay = $('#weOnboard');
     if (overlay) overlay.remove();
+    window.WishEDAView?.showBlank?.();
     showNovicePanel();
     if (showcase) {
+      state.pendingGoal = '';
       runShowcase(false);
     } else if (goal) {
-      const input = $('#nvGoal');
-      if (input) input.value = goal;
+      state.pendingGoal = goal;
+      state.goal = goal;
+      renderGoal(goal);
       showHello();
     } else {
+      state.pendingGoal = '';
       showHello();
+    }
+  }
+
+  function startPendingGoal() {
+    if (state.pendingGoal) {
+      const goal = state.pendingGoal;
+      state.pendingGoal = '';
+      startWish(goal);
+    } else {
+      focusGoal();
     }
   }
 
@@ -292,7 +314,7 @@
       <div class="we-modal-card">
         <div class="we-kicker">WishEDA · 已进入主界面</div>
         <h2>你好，我是 WishEDA。</h2>
-        <p id="weHelloText">先不用急着懂电路。你只要说清楚想做什么，我会一步一步问关键选择，并把设计、BOM、3D 外壳和制造交付包整理出来。</p>
+        <p id="weHelloText">先不用急着懂电路。中间现在是空白工作台；你说清楚想做什么，我会先给一版概念包络，再逐个问关键选择。每选一次，中间先变，你确认后才写进计划。</p>
         <div class="we-actions" style="padding-top:0">
           <button class="we-btn primary" id="weTourStart">开始 60 秒导览</button>
           <button class="we-btn" id="weTourSkip">直接开始</button>
@@ -301,7 +323,7 @@
       </div>`;
     document.body.appendChild(modal);
     $('#weTourStart').addEventListener('click', () => { modal.remove(); startTour(); });
-    $('#weTourSkip').addEventListener('click', () => { modal.remove(); focusGoal(); });
+    $('#weTourSkip').addEventListener('click', () => { modal.remove(); startPendingGoal(); });
     logEvent('greeting_modal');
 
     api('/api/setup/greeting', {}).then((r) => {
@@ -390,7 +412,7 @@
   function endTour() {
     const root = $('#weTour');
     if (root) root.remove();
-    focusGoal();
+    startPendingGoal();
   }
 
   function showNovicePanel() {
@@ -418,6 +440,13 @@
   }
 
   function renderGoal(goal = '') {
+    state.goal = goal;
+    state.answers = {};
+    state.previewAnswers = {};
+    state.qIndex = 0;
+    state.pendingLabel = '';
+    state.concept = null;
+    window.WishEDAView?.showBlank?.();
     setNvStage(1, '说目标');
     $('#nvBody').innerHTML = `
       <textarea class="nv-goal" id="nvGoal" placeholder="例如：阳台温湿度计，USB-C 供电，WiFi 上报，3D 打印外壳">${esc(goal)}</textarea>
@@ -430,7 +459,7 @@
         <button class="nv-btn primary" id="nvStart">开始许愿</button>
         <button class="nv-btn" id="nvShowcase">看完整样板</button>
       </div>
-      <div class="nv-empty" style="margin-top:7px">样板 = 已验证的智能环境节点，能真实生成可人工打样的交付包；自定义目标用于练习问答和检查阻断项。</div>`;
+      <div class="nv-empty" style="margin-top:7px">中间现在是空白工作台。你写下目标后，才会出现第一版概念包络；样板是已验证参考产品，不会默认加载。</div>`;
     $$('#nvBody [data-nv-sample]').forEach((b) => b.addEventListener('click', () => {
       const input = $('#nvGoal');
       if (input) { input.value = b.dataset.nvSample || ''; input.focus(); }
@@ -443,17 +472,49 @@
     $('#nvShowcase').addEventListener('click', () => runShowcase(false));
   }
 
+  function applyConcept(stage = 'question', pendingLabel = '', keepChanges = false) {
+    const engine = window.WishEDAConcept;
+    if (!engine) return;
+    const previousChanges = state.concept?.changes;
+    const concept = engine.build({
+      goal: state.goal,
+      session: state.session,
+      answers: state.previewAnswers,
+      stage,
+      pendingLabel
+    });
+    concept.changes = keepChanges && previousChanges?.length
+      ? previousChanges
+      : engine.diff(state.concept, concept);
+    state.concept = concept;
+    window.WishEDAView?.renderConcept?.(concept);
+    const line = document.getElementById('nvAgentLine');
+    if (line) line.textContent = `${concept.brief.type} · ${concept.brief.progress}`;
+  }
+
   async function startWish(goal) {
     if (state.busy) return;
     state.busy = true;
+    state.goal = goal;
+    state.sessionId = null;
+    state.session = null;
+    state.plan = null;
+    state.answers = {};
+    state.previewAnswers = {};
+    state.qIndex = 0;
+    state.pendingLabel = '';
+    state.concept = null;
+    window.WishEDAView?.showBlank?.();
     setNvStage(1, '识别目标');
-    $('#nvBody').innerHTML = `<div class="nv-summary">正在识别目标类型和关键问题…</div>`;
+    $('#nvBody').innerHTML = `<div class="nv-summary">先给你一版概念包络；再逐题确认关键选择。</div>`;
+    applyConcept('goal');
     try {
       const r = await api('/api/wish/start', { goal });
       if (!r.ok) throw new Error(r.error?.message || '启动许愿失败');
       state.sessionId = r.sessionId;
       state.session = r.session;
       logEvent('wish_start', { goal, sessionId: r.sessionId, classification: r.session?.classification });
+      applyConcept('question', '识别到关键问题', true);
       if (r.session?.questions?.length) {
         renderQuestions(r.session);
       } else {
@@ -466,44 +527,87 @@
   }
 
   function renderQuestions(session) {
-    setNvStage(2, '选件');
-    const qs = session.questions || [];
+    setNvStage(2, '逐题确认');
+    const qs = session?.questions || [];
+    if (!qs.length) return;
+    state.qIndex = Math.max(0, Math.min(state.qIndex || 0, qs.length - 1));
+    const q = qs[state.qIndex];
+    const selected = state.previewAnswers?.[q.id] || q.defaultId;
+    const brief = state.concept?.brief || {};
     const body = $('#nvBody');
     body.innerHTML = `
-      ${qs.map((q) => `
-        <div class="nv-q" data-qid="${esc(q.id)}">
-          <b>${esc(q.prompt || q.id)}</b>
-          <span class="why">${esc(q.why || '')}</span>
-          ${(q.options || []).map((o) => {
-            const checked = (session.answers?.[q.id]?.optionId && session.answers[q.id].optionId === o.id) || (!session.answers?.[q.id] && o.id === q.defaultId);
-            return `<label class="nv-opt${checked ? ' sel' : ''}"><input type="radio" name="q_${esc(q.id)}" value="${esc(o.id)}" ${checked ? 'checked' : ''}><span>${esc(o.label)}<small>${esc(o.detail || '')}${o.recommended ? ' · 推荐' : ''}</small></span></label>`;
-          }).join('')}
-        </div>`).join('')}
+      <div class="nv-agent"><b>WishEDA</b><p>${esc(brief.heard ? `我听到：${brief.heard}` : '先确认一个关键选择。')}<br><span id="nvAgentLine">${esc(brief.type || '')} · ${esc(brief.progress || '')}</span>。这一步只问一个，选完先看中间变化，再确认。</p></div>
+      <div class="nv-q" data-qid="${esc(q.id)}">
+        <div class="nv-qhead"><b>${esc(q.prompt || q.id)}</b><span>${state.qIndex + 1}/${qs.length}</span></div>
+        <span class="why">${esc(q.why || '')}</span>
+        ${(q.options || []).map((o) => {
+          const checked = o.id === selected;
+          return `<label class="nv-opt${checked ? ' sel' : ''}"><input type="radio" name="q_${esc(q.id)}" value="${esc(o.id)}" ${checked ? 'checked' : ''}><span>${esc(o.label)}<small>${esc(o.detail || '')}${o.recommended ? ' · 推荐' : ''}</small></span></label>`;
+        }).join('')}
+      </div>
       <div class="nv-actions">
-        <button class="nv-btn primary" id="nvAnswer">生成设计计划</button>
+        <button class="nv-btn primary" id="nvConfirmQ">${state.qIndex >= qs.length - 1 ? '确认并生成设计计划' : '确认这个选择，问下一个'}</button>
+        ${state.qIndex > 0 ? '<button class="nv-btn" id="nvPrevQ">上一个</button>' : ''}
         <button class="nv-btn" id="nvDefaults">全部用推荐值</button>
       </div>
-      <div class="nv-empty" style="margin-top:6px">不确定就点“全部用推荐值”；之后仍可回看每个选择。</div>`;
+      <div class="nv-empty" style="margin-top:6px">点选项只改中间预览；点“确认”才写入设计计划。不懂就点“全部用推荐值”。</div>`;
     $$('.nv-opt').forEach((el) => el.addEventListener('click', () => {
       $$('.nv-opt', el.parentElement).forEach((x) => x.classList.remove('sel'));
       el.classList.add('sel');
+      const input = $('input', el);
+      if (!input) return;
+      if (state.previewAnswers?.[q.id] === input.value) return;
+      state.previewAnswers = { ...state.answers, [q.id]: input.value };
+      state.pendingLabel = q.options.find((x) => x.id === input.value)?.label || '';
+      applyConcept('question', state.pendingLabel);
     }));
-    $('#nvAnswer').addEventListener('click', () => {
-      const answers = {};
-      qs.forEach((q) => {
-        const checked = $(`input[name="q_${CSS.escape(q.id)}"]:checked`);
-        if (checked) answers[q.id] = checked.value;
-      });
-      answerAndPlan(answers, false);
+    $('#nvConfirmQ').addEventListener('click', () => {
+      const checked = $(`input[name="q_${CSS.escape(q.id)}"]:checked`);
+      if (!checked) { toast('先选一个选项。', 'bad'); return; }
+      const chosenLabel = q.options.find((x) => x.id === checked.value)?.label || checked.value;
+      const alreadyPreviewed = state.previewAnswers?.[q.id] === checked.value;
+      state.previewAnswers = { ...state.answers, [q.id]: checked.value };
+      if (!alreadyPreviewed) {
+        state.pendingLabel = chosenLabel;
+        applyConcept('question', chosenLabel);
+      }
+      state.answers = { ...state.answers, [q.id]: checked.value };
+      state.previewAnswers = { ...state.answers };
+      state.pendingLabel = '';
+      if (state.qIndex >= qs.length - 1) {
+        answerAndPlan(state.answers, false);
+      } else {
+        state.qIndex += 1;
+        applyConcept('question', '已确认，进入下一题', true);
+        renderQuestions(state.session);
+      }
     });
-    $('#nvDefaults').addEventListener('click', () => answerAndPlan({}, true));
+    if ($('#nvPrevQ')) $('#nvPrevQ').addEventListener('click', () => {
+      state.qIndex = Math.max(0, state.qIndex - 1);
+      state.previewAnswers = { ...state.answers };
+      state.pendingLabel = '';
+      applyConcept('question', '回到上一题');
+      renderQuestions(state.session);
+    });
+    $('#nvDefaults').addEventListener('click', () => {
+      const all = {};
+      qs.forEach((item) => { all[item.id] = item.defaultId; });
+      state.answers = { ...all };
+      state.previewAnswers = { ...all };
+      state.pendingLabel = '全部推荐值';
+      applyConcept('question', '全部推荐值');
+      answerAndPlan(all, true);
+    });
   }
 
   async function answerAndPlan(answers, acceptDefaults) {
     if (state.busy) return;
     state.busy = true;
+    state.answers = { ...answers };
+    state.previewAnswers = { ...answers };
+    applyConcept('question', '准备生成计划');
     setNvStage(3, '生成设计计划');
-    $('#nvBody').innerHTML = `<div class="nv-summary">正在把选择落到元件、BOM 和检查项…</div>`;
+    $('#nvBody').innerHTML = `<div class="nv-summary">正在把确认过的选择落到元件、BOM 和检查项…</div>`;
     try {
       const a = await api('/api/wish/answer', { sessionId: state.sessionId, answers, acceptDefaults });
       if (!a.ok) throw new Error(a.error?.message || '答案没有通过校验');
@@ -540,6 +644,8 @@
 
   function renderPlan(result) {
     setNvStage(3, '设计计划已生成');
+    state.previewAnswers = { ...state.answers };
+    applyConcept('plan', '设计计划已生成');
     const s = result.summary || {};
     const gates = s.gates || {};
     const gateLabel = { planning: '计划自洽', schematic: '原理图', pcb: 'PCB', drc: 'DRC', manufacturing: '生产资料', production: '量产放行' };
@@ -563,6 +669,8 @@
 
   function renderPlanBlocked(result) {
     setNvStage(3, '目标需要评估');
+    state.previewAnswers = { ...state.answers };
+    applyConcept('blocked', '目标需要评估');
     const s = result.summary || result.session?.assessmentSummary || {};
     $('#nvBody').innerHTML = `
       <div class="nv-summary">
@@ -642,6 +750,7 @@
       const r = await api('/api/showcase/package', { confirmSubmit: Boolean(confirmSubmit) });
       logEvent(confirmSubmit ? 'showcase_confirm' : 'showcase_package', { ok: r.ok, status: r.status, prototypeOrderReady: r.prototypeOrderReady });
       state.pkg = r;
+      await window.WishEDAView?.loadDemo?.();
       const ready = r.prototypeOrderReady === true || r.status === 'ready-for-prototype-order';
       const confirmed = r.manifest?.submission?.confirmedByUser === true;
       const blockers = Array.isArray(r.blockers) ? r.blockers : (Array.isArray(r.manifest?.blockers) ? r.manifest.blockers : []);

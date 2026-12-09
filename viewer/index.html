@@ -114,6 +114,36 @@
   .loading b{display:block;color:var(--text);font-size:13px;margin-bottom:6px}
   .spin{width:14px;height:14px;border:2px solid #2a3d47;border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:7px;animation:spin .9s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
+  body.wish-mode aside > section.card:not(.nv-card){display:none}
+  body.wish-mode #bomCard{display:none!important}
+  body.wish-mode header .badge,body.wish-mode header .hint{display:none}
+  [hidden]{display:none!important}
+  .wish-empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(18,33,42,.18),rgba(10,15,19,.55) 70%)}
+  .wish-empty h2{font-size:30px;letter-spacing:.02em;margin:9px 0 8px}
+  .wish-empty p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}
+  .wish-empty .we-kicker{color:var(--cyan)}
+  .wish-empty-hint{margin-top:18px;font-size:11px;color:var(--accent);animation:breathe 2.4s ease-in-out infinite}
+  .wish-empty-boundary{margin-top:9px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+  .wish-status{position:absolute;right:16px;top:14px;z-index:3;padding:5px 8px;border:1px solid #3d4a2a;background:#172012;color:#d6e8a8;border-radius:6px;font-size:10px;pointer-events:none}
+  .wish-brief{position:absolute;left:16px;top:56px;z-index:3;width:286px;max-width:calc(100% - 32px);padding:12px 13px;border:1px solid #24414b;background:rgba(9,18,23,.88);border-radius:9px;backdrop-filter:blur(7px);pointer-events:none}
+  .wb-head,.wc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .wb-head b,.wc-head b{font-size:11px;color:var(--accent);letter-spacing:.05em}
+  .wb-head span,.wc-head span{font-family:var(--mono);font-size:9px;color:var(--dim)}
+  .wb-heard{font-size:12px;line-height:1.55;color:var(--text);margin-bottom:6px;word-break:break-word}
+  .wb-row{font-size:10px;line-height:1.55;color:var(--muted);margin-top:3px}
+  .wb-row b{color:var(--cyan);font-weight:500}
+  .wb-envelope{margin-top:7px;padding-top:7px;border-top:1px dashed #22343d;font-family:var(--mono);font-size:10px;color:var(--battery,#ffd479)}
+  .wish-change{position:absolute;left:16px;bottom:14px;z-index:3;width:320px;max-width:calc(100% - 32px);padding:11px 13px;border:1px solid #3b3525;background:rgba(22,19,10,.9);border-radius:9px;backdrop-filter:blur(7px);pointer-events:none}
+  .wish-change ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  .wish-change li{font-family:var(--mono);font-size:10px;line-height:1.45;color:#f2d89b;word-break:break-word}
+  .wish-change li:first-child{color:#fff0bd}
+  .wc-note{margin-top:7px;font-size:9px;color:var(--dim)}
+  @media (max-width:900px){
+    .wish-brief{top:50px;width:250px}
+    .wish-change{width:260px}
+    .wish-empty h2{font-size:23px}
+  }
   @media (max-width:900px){
     main{grid-template-columns:1fr;grid-template-rows:minmax(260px,42vh) 1fr;height:auto;min-height:calc(100vh - 58px)}
     aside{order:2;border-right:0;border-top:1px solid var(--line);max-height:none}
@@ -128,7 +158,7 @@
 <body>
 <header>
   <div class="logo" aria-hidden="true"></div>
-  <div class="brand"><b>WishEDA 3D</b><span>BOARD INSPECTION</span></div>
+  <div class="brand"><b id="brandTitle">WishEDA 3D</b><span id="brandSub">BOARD INSPECTION</span></div>
   <span class="badge">真实 EDA 导出</span>
   <span class="badge readonly">板 V0 · 壳 V1.2 · BOM</span>
   <div class="grow"></div>
@@ -235,8 +265,29 @@
   <section class="stage" aria-label="3D 视图">
     <div id="canvas"></div>
     <div class="hud">
-      <div class="line"><span class="dot"></span><b>PCB 3D</b><span id="hudMode" class="mode">实体</span></div>
+      <div class="line"><span class="dot"></span><b id="hudTitle">PCB 3D</b><span id="hudMode" class="mode">实体</span></div>
       <span id="hudSub">旋转：拖拽 · 缩放：滚轮 · 平移：右键</span>
+    </div>
+    <div class="wish-status" id="wishStatus" hidden>概念示意 · 非可制造结构</div>
+    <div class="wish-empty" id="wishEmpty">
+      <div class="we-kicker">WISH CANVAS · 空白工作台</div>
+      <h2>这里先空着。</h2>
+      <p>说出你想做的物件，第一版轮廓才会出现。<br>之后每回答一个问题，中间都会显示“加了什么 / 改了什么”。</p>
+      <div class="wish-empty-hint">← 从左侧“新手许愿”开始</div>
+      <div class="wish-empty-boundary">当前是概念包络，不是可制造结构，也不是 CAD 模型</div>
+    </div>
+    <div class="wish-brief" id="wishBrief" hidden>
+      <div class="wb-head"><b>我听到</b><span id="wishBriefProgress">第 1 版</span></div>
+      <div class="wb-heard" id="wishBriefHeard"></div>
+      <div class="wb-row" id="wishBriefType"></div>
+      <div class="wb-row" id="wishBriefKnown"></div>
+      <div class="wb-row" id="wishBriefUnknown"></div>
+      <div class="wb-envelope" id="wishBriefEnvelope"></div>
+    </div>
+    <div class="wish-change" id="wishChange" hidden>
+      <div class="wc-head"><b>刚刚变化</b><span id="wishChangeRev">v1</span></div>
+      <ul id="wishChangeList"></ul>
+      <div class="wc-note">形状随对话热更新；确认前只是预览。</div>
     </div>
     <div class="legend">
       <span><i style="background:#55e0b0"></i>板 / 器件</span>
@@ -264,6 +315,7 @@
   });
 </script>
 <div id="bootError" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:99;padding:10px 12px;border:1px solid #6b3434;background:#2a1414;color:#ff9d9d;border-radius:8px;font:12px/1.5 Consolas,monospace"></div>
+<script src="wish-concept.js"></script>
 <script type="importmap">
 {"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}
 </script>
@@ -282,6 +334,7 @@ const state = {
   explode: 0,
   parts: [],
   assembly: null,
+  conceptGroup: null,
   size: new THREE.Vector3(60, 40, 2),
   center: new THREE.Vector3(),
   plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
@@ -425,6 +478,11 @@ function fitCamera() {
   const d = Math.max(state.size.x, state.size.y, state.size.z * 3, 40);
   camera.position.set(d * 1.15, -d * 1.35, d * 1.05);
   controls.target.set(0, 0, state.size.z * 0.35);
+  const dist = camera.position.distanceTo(controls.target);
+  if (scene.fog) {
+    scene.fog.near = Math.max(180, dist * 0.72);
+    scene.fog.far = Math.max(420, dist * 1.9);
+  }
   controls.update();
 }
 
@@ -729,8 +787,228 @@ function clearAssembly() {
   state.parts = [];
 }
 
+function clearWishConcept() {
+  if (!state.conceptGroup) return;
+  scene.remove(state.conceptGroup);
+  state.conceptGroup.traverse((o) => {
+    if (o.geometry) o.geometry.dispose?.();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (m?.map) m.map.dispose?.();
+      m?.dispose?.();
+    }
+  });
+  state.conceptGroup = null;
+}
+
+function setWishBrand(on) {
+  const title = $('#brandTitle');
+  const sub = $('#brandSub');
+  const hud = $('#hudTitle');
+  const hudSub = $('#hudSub');
+  if (title) title.textContent = on ? 'WishEDA 许愿画布' : 'WishEDA 3D';
+  if (sub) sub.textContent = on ? 'WISH CANVAS' : 'BOARD INSPECTION';
+  if (hud) hud.textContent = on ? '概念包络' : 'PCB 3D';
+  if (hudSub) hudSub.textContent = on
+    ? '拖拽旋转 · 滚轮缩放 · 只示意，不是可制造结构'
+    : '旋转：拖拽 · 缩放：滚轮 · 平移：右键';
+}
+
+function showWishBlank() {
+  clearAssembly();
+  clearWishConcept();
+  state.wishRevision = 0;
+  document.body.classList.add('wish-mode');
+  setWishBrand(true);
+  if ($('#hudTitle')) $('#hudTitle').textContent = '空白工作台';
+  if ($('#hudSub')) $('#hudSub').textContent = '说出目标后才出现概念包络 · 只示意，不是可制造结构';
+  $('#wishEmpty').hidden = false;
+  $('#wishBrief').hidden = true;
+  $('#wishChange').hidden = true;
+  $('#wishStatus').hidden = true;
+  $('#bomCard').hidden = true;
+  $('#loading').style.display = 'none';
+  $('#metaProject').textContent = '等待你的第一句话';
+  $('#metaPcb').textContent = '-';
+  $('#metaLayers').textContent = '-';
+  $('#metaStats').textContent = '-';
+  $('#metaFiles').textContent = '-';
+  $('#metaZip').textContent = '-';
+  $('#metaHash').textContent = '-';
+  $('#metaMaterials').textContent = '-';
+  $('#metaStep').textContent = '空白工作台';
+  $('#metaWish').textContent = '-';
+  $('#metaHistory').textContent = '-';
+  state.size.set(120, 90, 55);
+  state.center.set(0, 0, 22);
+  fitCamera();
+}
+
+async function loadDemo() {
+  clearWishConcept();
+  document.body.classList.remove('wish-mode');
+  setWishBrand(false);
+  $('#wishEmpty').hidden = true;
+  $('#wishBrief').hidden = true;
+  $('#wishChange').hidden = true;
+  $('#wishStatus').hidden = true;
+  return load();
+}
+
+function wishLabel(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(7,16,20,.82)';
+  ctx.strokeStyle = 'rgba(98,201,255,.55)';
+  ctx.lineWidth = 3;
+  const x = 10;
+  const y = 20;
+  const w = 492;
+  const h = 86;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, 16); else ctx.rect(x, y, w, h);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#dff7ff';
+  ctx.font = '700 56px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(text).slice(0, 16), 256, 63);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, fog: false }));
+  sprite.userData.labelText = String(text);
+  sprite.scale.set(23, 5.75, 1);
+  sprite.frustumCulled = false;
+  sprite.renderOrder = 20;
+  return sprite;
+}
+
+function addWishPart(group, part) {
+  const [w, d, h] = part.size || [10, 10, 10];
+  let geometry;
+  if (part.shape === 'cylinder') {
+    geometry = new THREE.CylinderGeometry(part.radius || h / 2, part.radius || h / 2, part.length || w, 24);
+  } else {
+    geometry = new THREE.BoxGeometry(w, d, h);
+  }
+  const opacity = part.opacity == null ? 0.9 : part.opacity;
+  const mat = new THREE.MeshStandardMaterial({
+    color: part.color == null ? 0x62c9ff : part.color,
+    roughness: 0.52,
+    metalness: 0.16,
+    transparent: opacity < 0.99,
+    opacity,
+    depthWrite: opacity >= 0.99,
+    side: part.role === 'shell' ? THREE.DoubleSide : THREE.FrontSide
+  });
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.position.set(...(part.pos || [0, 0, h / 2]));
+  if (part.shape === 'cylinder') mesh.rotation.z = Math.PI / 2;
+  mesh.userData._wishId = part.id;
+  mesh.userData._role = part.role || 'part';
+  group.add(mesh);
+
+  const edge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geometry),
+    new THREE.LineBasicMaterial({ color: 0x071014, transparent: true, opacity: 0.58 })
+  );
+  edge.position.copy(mesh.position);
+  edge.rotation.copy(mesh.rotation);
+  group.add(edge);
+
+  if (part.labelOn) {
+    const label = wishLabel(part.label);
+    const large = state.size.x > 150;
+    const lift = large
+      ? (part.role === 'sensor' ? 105 : part.role === 'power' ? 42 : 14)
+      : (part.role === 'sensor' ? 26 : part.role === 'power' ? 18 : 10);
+    label.position.set(mesh.position.x, mesh.position.y, mesh.position.z + h / 2 + lift);
+    if (large) label.scale.multiplyScalar(3);
+    group.add(label);
+  }
+}
+
+function renderWishConcept(concept) {
+  if (!concept) return;
+  clearAssembly();
+  clearWishConcept();
+  document.body.classList.add('wish-mode');
+  setWishBrand(true);
+  $('#wishEmpty').hidden = true;
+  $('#wishBrief').hidden = false;
+  $('#wishChange').hidden = false;
+  $('#wishStatus').hidden = false;
+  $('#bomCard').hidden = true;
+  $('#loading').style.display = 'none';
+  $('#wishStatus').textContent = '概念示意 · 非可制造结构';
+
+  const brief = concept.brief || {};
+  $('#wishBriefHeard').textContent = `“${brief.heard || '还没说目标'}”`;
+  $('#wishBriefType').innerHTML = `<b>解析：</b>${escapeHtml(brief.type || concept.type || '待识别')} · ${escapeHtml(brief.progress || '')}`;
+  const unknown = brief.unknown || [];
+  const allKnown = unknown.length === 1 && unknown[0] === '关键项已确认';
+  $('#wishBriefKnown').innerHTML = `<b>已知：</b>${escapeHtml((brief.known || []).join(' / ') || '—')}`;
+  $('#wishBriefUnknown').innerHTML = `<b>${allKnown ? '关键项' : '待确认'}：</b>${escapeHtml(unknown.join(' / ') || '—')}`;
+  const env = concept.envelope || {};
+  $('#wishBriefEnvelope').textContent = `概念包络：${env.w} × ${env.d} × ${env.h} mm`;
+  $('#wishBriefProgress').textContent = brief.progress || '第 1 版';
+
+  state.wishRevision = (state.wishRevision || 0) + 1;
+  $('#wishChangeRev').textContent = `v${state.wishRevision}`;
+  const changes = Array.isArray(concept.changes) && concept.changes.length ? concept.changes : ['轮廓已更新'];
+  $('#wishChangeList').innerHTML = changes.map((c) => `<li>${escapeHtml(c)}</li>`).join('');
+
+  const group = new THREE.Group();
+  group.name = 'wisheda-wish-concept';
+  state.size.set(env.w || 120, env.d || 90, env.h || 55);
+  state.center.set(0, 0, (env.h || 55) * 0.4);
+  for (const part of (concept.parts || [])) addWishPart(group, part);
+  const s = 0.94;
+  group.scale.set(s, s, s);
+  scene.add(group);
+  state.conceptGroup = group;
+  fitCamera();
+  $('#dimX').textContent = fmt(env.w);
+  $('#dimY').textContent = fmt(env.d);
+  $('#dimZ').textContent = fmt(env.h);
+  $('#metaProject').textContent = '概念设计（未落到 EDA 工程）';
+  $('#metaPcb').textContent = '—';
+  $('#metaLayers').textContent = '—';
+  $('#metaStats').textContent = `${(concept.parts || []).length} 个概念模块`;
+  $('#metaFiles').textContent = '前端示意，无 OBJ';
+  $('#metaZip').textContent = '—';
+  $('#metaHash').textContent = '—';
+  $('#metaMaterials').textContent = '概念包络';
+  $('#metaStep').textContent = concept.stage === 'plan' ? '设计计划' : '对话预览';
+  $('#metaWish').textContent = concept.status || '—';
+  $('#metaHistory').textContent = (concept.parts || []).map((p) => `• ${p.label}`).slice(0, 12).join('\n') || '—';
+
+  const start = performance.now();
+  const tick = (now) => {
+    if (!state.conceptGroup || state.conceptGroup !== group) return;
+    const t = Math.min(1, (now - start) / 260);
+    const k = s + (1 - s) * (1 - Math.pow(1 - t, 3));
+    group.scale.set(k, k, k);
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  if (state.wishRevision === 1) reply('先给你一版概念包络。它不是可制造结构；每回答一个问题，我会在中间把变化标出来。');
+}
+
 async function load({ quiet = false } = {}) {
   try {
+    clearWishConcept();
+    document.body.classList.remove('wish-mode');
+    setWishBrand(false);
+    $('#bomCard').hidden = false;
+    $('#wishEmpty').hidden = true;
+    $('#wishBrief').hidden = true;
+    $('#wishChange').hidden = true;
+    $('#wishStatus').hidden = true;
     const meta = await fetch('/scene.json', { cache: 'no-store' }).then((r) => {
       if (!r.ok) throw new Error(`scene.json ${r.status}`);
       return r.json();
@@ -858,7 +1136,38 @@ function animate() {
 
 resize();
 animate();
-load();
+window.WishEDAView = {
+  showBlank: showWishBlank,
+  loadDemo,
+  renderConcept: renderWishConcept,
+  clearConcept: clearWishConcept,
+  debugConcept: () => {
+    if (!state.conceptGroup) return null;
+    const box = new THREE.Box3().setFromObject(state.conceptGroup);
+    const labels = [];
+    state.conceptGroup.traverse((o) => {
+      if (!o.isSprite) return;
+      const v = o.getWorldPosition(new THREE.Vector3()).project(camera);
+      labels.push({
+        text: o.userData.labelText,
+        screen: [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight, v.z],
+        scale: o.scale.toArray(),
+        visible: o.visible
+      });
+    });
+    return {
+      children: state.conceptGroup.children.length,
+      box: { min: box.min.toArray(), max: box.max.toArray() },
+      camera: camera.position.toArray(),
+      target: controls.target.toArray(),
+      size: state.size.toArray(),
+      labels
+    };
+  },
+  isBlank: () => Boolean($('#wishEmpty') && !$('#wishEmpty').hidden)
+};
+const bootMode = new URLSearchParams(location.search).get('demo');
+if (bootMode === '1') load(); else showWishBlank();
 </script>
   <script src="onboarding.js" defer></script>
 </body>

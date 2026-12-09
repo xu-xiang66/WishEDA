@@ -322,3 +322,19 @@
 - 测试：新增 `test/onboarding.test.mjs` 3 个（SETUP-01 脱敏、SETUP-02 跳过、SETUP-03 静态拒绝），`npm test` **84/84 通过**。
 - 文档：新增 `docs/onboarding-v0.8.0.md`、`docs/retrospective-v0.8.0.md`；README/验收表/架构/台账同步到 0.8.0。
 - 边界：任意目标仍不能自动出 PCB/Gerber；自定义低电压目标只到设计计划 + 试装/阻断包；安装包需要 Node 20+；未对 6 家 provider 逐一做真实付费调用；未打样/未实物测试。
+
+### 2026-12-09 17:00–19:10 v0.9.0 许愿画布
+
+- 定位：不改后端会话/计划/交付协议；把“新手入口”改成空白画布 + 首版概念包络 + 逐题确认 + 热更新 diff。
+- 新增 `viewer/wish-concept.js`：六类产品概念包络；`build()` 返回 envelope/parts/brief；`diff()` 输出 `+/-/~`；电源优先级电池→外部 DC→USB；机器人按载重/场景放大包络并加避障件。
+- 修改 `viewer/index.html`：默认 `showWishBlank()`；`renderWishConcept()` blockout + 标签；`loadDemo()`/`?demo=1` 才加载 OBJ；`window.WishEDAView`；`[hidden]` 强制隐藏；`fitCamera()` 动态雾平面；大包络标签放大/抬高。
+- 修改 `viewer/onboarding.js`：`applyConcept()` 统一刷新；一次一题；选项只预览；确认才写答案；上一题；全部推荐值；确认后保留几何变化；左栏进度同步。
+- 修改 `src/viewer/setup.mjs`：问候文案改为空白工作台/概念包络/逐题确认。
+- 修改 `scripts/novice-ui-test.mjs`：空白、一次一题、选项预览、机器人目标断言；支持 `WISHEDA_LOG_PREFIX`；18 张截图。
+- 版本：`package.json`/`package-lock.json`/`WISH_VERSION` = `0.9.0`；Portable/Source 构建 v0.9.0。
+- 仓库版真实 Chrome：空白 `empty=true`；第一题 `qCount=1`；`+ DC 输入`；计划 12 行/15 件/¥18.30；blocked 包 7/2/4；样板 11/0/2；人工确认正确；机器人 11 模块 / 220×180×210 mm；`hardErrors=[]`。
+- 安装版：Portable 解压→`install.ps1`→桌面 `WishEDA`；`/health` 200；同一脚本 18 张截图；样板 10 通过/0 失败/2 未跑/1 警告（EDA 源快照不随便携包）。
+- 实测发现并修：启动自动 `load()`；空白遮罩 CSS 覆盖 hidden；label 二次触发导致 diff 被覆盖；大包络被雾吞掉；机器人标签几像素；左栏进度不同步；USB-C/外部 5V 已知项矛盾；问候文案旧；计划完成状态仍显示“待确认”。
+- 测试：`npm test` **84/84 通过**。
+- 文档：新增 `docs/onboarding-v0.9.0.md`、`docs/retrospective-v0.9.0.md`；README/验收表/架构/台账/安装说明同步到 0.9.0。
+- 边界：概念包络不是 CAD/STL/可制造结构；机器人只到系统评估；自定义目标缺 Gerber/坐标/DRC 仍 blocked；不自动下单；安装包仍需要 Node 20+。

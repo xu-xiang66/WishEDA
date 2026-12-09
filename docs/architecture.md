@@ -298,3 +298,31 @@ v0.8.0 在原有 CLI/Viewer 之上加了一层“新手入口”，不改底层 
 - 自定义目标只到设计计划 + 试装/阻断包；没有原理图/PCB/Gerber/坐标/DRC 时不伪造。
 - 已验证样板来自仓库内真实制造文件与 `reports/eda-placement.json`；Portable 包不带 `.staging`，所以样板检查会多 1 个 `warn`（EDA 源快照），不影响 Gerber/BOM/坐标/STL。
 - API Key 只写本机，服务端不回传明文，静态服务器拒绝访问。
+
+## 10. 许愿画布（v0.9.0）
+
+v0.9.0 不改后端会话/计划/交付协议，只在前端加“概念层”：
+
+- `viewer/wish-concept.js`：纯数据层，`build()` 生成概念包络 parts/brief/envelope，`diff()` 生成 `+/-/~` 变化；支持 robot/sensor/lamp/audio/display/device。
+- `viewer/index.html`：默认 `showWishBlank()`；`renderWishConcept()` 把 parts 画成方块/圆柱 blockout；`loadDemo()` 只在显式样板时加载 OBJ；`window.WishEDAView` 暴露给 onboarding。
+- `viewer/onboarding.js`：`applyConcept()` 统一刷新中央与左栏；`renderQuestions()` 一次一题；选项只写入 `previewAnswers`，确认后才写 `answers`；`answerAndPlan()` 只在最后一题确认或显式“全部用推荐值”后调用。
+- `scripts/novice-ui-test.mjs`：新增空白态、一次一题、选项预览、机器人目标断言。
+
+数据流：
+
+```text
+用户目标
+  → /api/wish/start（会话/问题）
+  → WishEDAConcept.build（概念包络）
+  → renderWishConcept（3D blockout + 解析卡 + diff）
+  → 选项点击：previewAnswers → build → diff（不提交）
+  → 确认：answers 落库 → 下一题
+  → 最后一题：/api/wish/answer → /api/wish/plan → 计划/阻断
+```
+
+边界：
+
+- 概念包络是前端示意，不是 CAD/B-rep，不导出 STEP/STL，不进入制造交付包。
+- 机器人/移动平台仍只到系统评估；概念画布不能绕过后端门禁。
+- 只有显式“看完整样板”才加载仓库内已验证产品；默认空白。
+- 视觉层不改变 `/api/wish/*` 的阻断规则（如锂电池未验证、缺 Gerber/坐标/DRC）。

@@ -1,0 +1,34 @@
+[welcome] {"title":"把一句愿望，\n变成能打样的硬件"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\01-welcome.png"}
+[api_panel] {"providers":["火山方舟（豆包）","阿里云百炼（通义千问）","智谱 BigModel（GLM）","DeepSeek","OpenAI","本地 OpenAI 兼容服务"],"baseUrl":"http://127.0.0.1:11434/v1","model":"qwen2.5:7b"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\02-api.png"}
+[api_test] {"status":"模型服务不可达：请确认服务已启动、Base URL 可访问，并检查本机网络/代理。"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\03-api-test-result.png"}
+[hello] {"text":"你好，我是 WishEDA。中间现在是空白工作台；你说出想做的物件后，我会先给一版概念包络，再逐个问关键选择。每选一次，中间先热更新，你确认后才写进设计计划。"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\04-hello.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\05-tour-1.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\06-tour-2.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\07-tour-3.png"}
+[tour_done] {"goalFocused":"nvGoal"}
+[blank_canvas] {"empty":true,"briefHidden":true,"bomHidden":true,"hasConcept":false,"bodyHasPcb":false}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\08-goal-blank.png"}
+[first_question] {"qCount":1,"briefVisible":true,"heard":"“阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，预算50元以内”","type":"解析：环境传感节点 · 0/5 个关键选择已确认","changes":"新建设计：环境传感节点（概念包络）\n加入：主控板 / SHT30 温湿度\n包络：90 × 60 × 30 mm","confirm":"确认这个选择，问下一个"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\09-first-question.png"}
+[option_preview] {"qCount":1,"picked":"外部 5V 电源","changes":"~ 电源接口：12×9×6 → 12×9×6\n+ DC 输入","revision":"v3","stage":"第 2/5 步 · 逐题确认"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\10-option-preview.png"}
+[confirm_advance] {"qCount":1,"change":"~ 电源接口：12×9×6 → 12×9×6\n+ DC 输入","stage":"第 2/5 步 · 逐题确认"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\11-question-2.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\12-questions-confirmed.png"}
+[plan] {"summary":"领域：低压 MCU 传感器/控制板\nBOM：12 行 / 15 件\n估算：¥18.30\n检查：7 通过 / 0 失败 / 1 待执行","questionsConfirmed":4,"change":"= 设计计划已生成：只更新说明/状态"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\13-plan.png"}
+[package] {"text":"状态：blocked\n检查：7 通过 / 2 失败 / 4 未跑\n自动提交：否 · 需人工上传：是\n阻断：PKG-03 Gerber/钻孔齐套：缺少 Gerber 或钻孔层，不能打样。\n阻断：PKG-04 BOM 与坐标位号一致：BOM/坐标未齐套。\n阻断：未生成原理图/PCB/Gerber/坐标/DRC；当前只能做试装外壳和装配草案，不能交嘉立创生产。\n阻断：机械模型是选件包络试装件，不是最终 PCB 板框。\n这是试装/评估包，不能直接当生产文件。 缺 Gerber、坐标或 DRC 时 WishEDA 不会伪造。\n下载交付包 ZIP\n看装配说明书\n回看计划\n下载后请自己打开 JLC-ORDER / 装配说明核对；提交嘉立创前必须人工确认，WishEDA 不代下单。","stage":"第 4/5 步 · 交付包已生成","hasDownload":true,"hasConfirm":false}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\14-package-blocked.png"}
+[showcase] {"text":"样板：智能环境节点（仓库内已验证）\n状态：ready-for-prototype-order\n检查：10 通过 / 0 失败 / 2 未跑 / 1 警告\n人工确认：未确认 · 自动提交：否\n量产：不自动放行；仅支持人工打样确认。\n警告：PKG-13 EDA 源工程快照：源工程快照未复制；生产文件仍在。\nGerber/BOM/坐标/STL 仍可人工打样；EDA 源工程快照不在便携包内，二次编辑请回仓库。\n下载完整样板包\n看装配说明书\n我已人工确认，记录提交意向\n做我自己的目标\n打开包里的 README.md → CHECKLIST.md → JLC-ORDER.md → assembly-manual.html，按顺序核对再人工提交。WishEDA 不代下单。","hasDownload":true,"hasManual":true}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\15-showcase.png"}
+[showcase_confirm] {"stage":"第 5/5 步 · 人工确认已记录","confirmedByUser":true,"autoSubmitted":false}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\16-showcase-confirmed.png"}
+[back_to_blank] {"empty":true,"briefHidden":true,"bomHidden":true}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\17-back-to-blank.png"}
+[robot_concept] {"qCount":1,"type":"解析：运动 / 机器人平台 · 0/6 个关键选择已确认","changes":"新建设计：自动跟随底盘（概念包络）\n加入：底盘 / 电池包 / 传感器 / 急停\n包络：220 × 180 × 210 mm","stats":"11 个概念模块","heard":"“自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障”","debug":{"children":26,"box":{"min":[-129,-98,0],"max":[129,98,224]},"camera":[688.6146003262945,-808.3736612526005,632.3756176561194],"target":[0,0,73.5],"size":[220,180,210],"labels":[{"text":"底盘","screen":[720.0000000000001,499.4151719291461,0.9998832980671688],"scale":[69,17.25,3],"visible":true},{"text":"电池包","screen":[659.3099681913093,383.168640147385,0.9998818381687306],"scale":[69,17.25,3],"visible":true},{"text":"传感器","screen":[661.5770215148109,333.1474062775315,0.9998675076078598],"scale":[69,17.25,3],"visible":true},{"text":"急停","screen":[885.897115982264,464.3545696734337,0.9998805976942089],"scale":[69,17.25,3],"visible":true}]}}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.9.0-installed-ui-final\\18-robot-concept.png"}
+[final] {"canvas":true,"hardErrors":[],"resourceErrors":["Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"],"bodyText":"WishEDA 许愿画布\nWISH CANVAS\n新手许愿\n第 2/5 步 · 逐题确认\n不知道元件型号也没关系。先写目标，再按推荐值回答几个问题。\n目标\n选件\n设计\n交付包\n人工确认\nWishEDA\n\n我听到：自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障\n运动 / 机器人平台 · 0/6 个关键选择已确认。这一步只问一个，选完先看中间变化，再确认。\n\n载重和速度要到多少？\n1/6\n载重和速度决定电机、轮径、制动和电池，不是先选板子。\n20 kg 以内 / 步行速度\n50 kg 左右 / 步行速度\n100 kg 以上 / 需要更强驱动与制动\n确认这个选择，问下一个\n全部用推荐值\n点选项只改中间预览；点“确认”才写入设计计划。不懂就点“全部用推荐值”。\n概念包络\n实体\n拖拽旋转 · 滚轮缩放 · 只示意，不是可制造结构\n概念示意 · 非可制造结构\n我听到\n0/6 个关键选择已确认\n“自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障”\n解析：运动 / 机器人平台 · 0/6 个关键选择已确认\n已知：电池/充电 / 有运动/安全约束\n待确认：载重和速度要到多少 / 主要场景是室内、园区还是机场/车站 / 遥控钥匙要“松手即停”还是“档位保持” / 电池选 24V 还是 36V\n概念包络：220 × 180 × 210 mm\n刚刚变化\nv2\n新建设计：自动跟随底盘（概念包络）\n加入：底盘 / 电池包 / 传感器 / 急停\n包络：220 × 180 × 210 mm\n形状随对话热更新；确认前只是预览。\n板 / 器件\n剖切面\n只读"}
