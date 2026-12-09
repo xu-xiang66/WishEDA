@@ -21,3 +21,8 @@ WishEDA_v*.zip
 /dist/
 /handoff/
 
+
+# 新手引导本地配置与生成物（含 API key / 交付包）
+.wisheda/
+viewer/.wisheda/
+viewer/work/

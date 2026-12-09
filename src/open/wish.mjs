@@ -10,7 +10,7 @@ import { planOpenDesign } from './planner.mjs';
 import { renderAssessmentMarkdown } from './assess.mjs';
 import { OPEN_DOMAIN, UNVERIFIED_CANDIDATES } from './library.mjs';
 
-export const WISH_VERSION = '0.7.0';
+export const WISH_VERSION = '0.8.0';
 const SCHEMA = 'wisheda.wish.v1';
 const DISCOVERY_SCHEMA = 'wisheda.wish-discovery.v1';
 
@@ -1060,3 +1060,4 @@ export async function packageWish({ sessionDir, outDir, confirmSubmit = false } 
 }
 
 export { WISH_REFERENCES };
+

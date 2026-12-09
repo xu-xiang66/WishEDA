@@ -1,6 +1,21 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { publicSetup, saveSetup, testModel, greetingModel } from './setup.mjs';
+import {
+  startGuideWish,
+  answerGuideWish,
+  planGuideWish,
+  packageGuideWish,
+  packageShowcase,
+  resolveGuideFile,
+  resolveShowcaseFile,
+  sessionSnapshot,
+  downloadPathForSession,
+  downloadPathForShowcase,
+  contentTypeFor,
+  appendGuideEvent
+} from './guide-api.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -16,6 +31,36 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.wasm': 'application/wasm'
 };
+
+async function readJsonBody(req, limit = 512 * 1024) {
+  let body = '';
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > limit) throw new Error('请求体过大');
+  }
+  try {
+    return JSON.parse(body || '{}');
+  } catch {
+    throw new Error('请求体不是合法 JSON');
+  }
+}
+
+function sendJson(res, status, value) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(value));
+}
+
+function sendFile(res, filePath, { download = false } = {}) {
+  const stat = fs.statSync(filePath);
+  const name = path.basename(filePath);
+  res.writeHead(200, {
+    'content-type': contentTypeFor(filePath),
+    'content-length': stat.size,
+    'cache-control': 'no-store',
+    ...(download ? { 'content-disposition': `attachment; filename="${encodeURIComponent(name)}"` } : {})
+  });
+  fs.createReadStream(filePath).pipe(res);
+}
 
 export function createViewerServer(rootDir, opts = {}) {
   const root = path.resolve(rootDir);
@@ -73,6 +118,150 @@ export function createViewerServer(rootDir, opts = {}) {
         res.end(JSON.stringify(result));
         return;
       }
+
+      if (req.method === 'GET' && url.pathname === '/api/setup/status') {
+        sendJson(res, 200, publicSetup(root));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/setup/test') {
+        try {
+          const input = await readJsonBody(req, 64 * 1024);
+          const result = await testModel(input);
+          sendJson(res, 200, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'MODEL_TEST_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/setup/save') {
+        try {
+          const input = await readJsonBody(req, 64 * 1024);
+          const result = saveSetup(root, input);
+          sendJson(res, 200, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'SETUP_SAVE_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/setup/greeting') {
+        try {
+          const input = await readJsonBody(req, 16 * 1024);
+          sendJson(res, 200, await greetingModel(root, input));
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'GREETING_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/guide/event') {
+        try {
+          const input = await readJsonBody(req, 16 * 1024);
+          sendJson(res, 200, appendGuideEvent(root, input));
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/wish/start') {
+        try {
+          const input = await readJsonBody(req);
+          const result = startGuideWish(root, input);
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'WISH_START_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/wish/session') {
+        try {
+          const result = sessionSnapshot(root, { sessionId: url.searchParams.get('session') });
+          sendJson(res, result.ok ? 200 : 404, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'SESSION_READ_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/wish/answer') {
+        try {
+          const input = await readJsonBody(req);
+          const result = answerGuideWish(root, input);
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'WISH_ANSWER_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/wish/plan') {
+        try {
+          const input = await readJsonBody(req);
+          const result = planGuideWish(root, input);
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'WISH_PLAN_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/wish/package') {
+        try {
+          const input = await readJsonBody(req);
+          const result = await packageGuideWish(root, input);
+          sendJson(res, result.ok || result.status === 'blocked' ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'WISH_PACKAGE_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/wish/download') {
+        try {
+          const file = downloadPathForSession(root, { sessionId: url.searchParams.get('session') });
+          if (!fs.existsSync(file)) throw new Error('还没有生成交付包 ZIP。');
+          sendFile(res, file, { download: true });
+        } catch (e) {
+          sendJson(res, 404, { ok: false, error: { message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/wish/file') {
+        try {
+          const file = resolveGuideFile(root, {
+            sessionId: url.searchParams.get('session'),
+            filePath: url.searchParams.get('path')
+          });
+          sendFile(res, file);
+        } catch (e) {
+          sendJson(res, 404, { ok: false, error: { message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/showcase/package') {
+        try {
+          const input = await readJsonBody(req, 16 * 1024);
+          const result = await packageShowcase(root, { confirmSubmit: Boolean(input.confirmSubmit) });
+          sendJson(res, 200, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: 'SHOWCASE_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/showcase/download') {
+        try {
+          const file = downloadPathForShowcase(root);
+          if (!fs.existsSync(file)) throw new Error('还没有生成完整样板交付包。');
+          sendFile(res, file, { download: true });
+        } catch (e) {
+          sendJson(res, 404, { ok: false, error: { message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/showcase/file') {
+        try {
+          const file = resolveShowcaseFile(root, { filePath: url.searchParams.get('path') });
+          sendFile(res, file);
+        } catch (e) {
+          sendJson(res, 404, { ok: false, error: { message: e?.message || String(e) } });
+        }
+        return;
+      }
+
       if (url.pathname === '/health') {
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ ok: true, root }));
@@ -80,6 +269,11 @@ export function createViewerServer(rootDir, opts = {}) {
       }
       let rel = decodeURIComponent(url.pathname);
       if (rel === '/' || rel === '') rel = '/index.html';
+      if (rel.startsWith('/.wisheda') || rel.startsWith('/work') || rel.includes('/.wisheda/')) {
+        res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+        res.end('forbidden');
+        return;
+      }
       const target = path.resolve(root, '.' + rel);
       if (target !== root && !target.startsWith(root + path.sep)) {
         res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
@@ -114,3 +308,4 @@ export function startViewer({ rootDir, port = 4173, host = '127.0.0.1', onModel,
     });
   });
 }
+

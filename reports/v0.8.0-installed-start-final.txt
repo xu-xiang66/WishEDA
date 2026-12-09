@@ -1,0 +1,7 @@
+WishEDA v0.8.0 installed start record
+time=2026-12-09 10:29:23 +08:00
+installDir=C:\Users\Administrator\Desktop\WishEDA
+shortcut=True
+health={"ok":true,"root":"C:\\Users\\Administrator\\Desktop\\WishEDA\\viewer"}
+shortcutTarget=C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+shortcutArgs=-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Users\Administrator\Desktop\WishEDA\installer\start-wisheda.ps1"

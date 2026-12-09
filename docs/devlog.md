@@ -304,3 +304,21 @@
 - 测试：`npm test` **81/81 通过**（49 原有 + 9 open + 1 蜂鸣器 + 6 assess + 10 wish + 6 handoff-package）。
 - 边界：没有自动生成原理图/PCB；参考产品仍用 v0.3 的真实 Gerber/BOM/坐标/IPC；没有拼板/工艺复核/实物测试；许愿域只有试装包；移动平台仍不能做实物；只输出 ASCII STL，未做 3MF/STEP。
 
+
+### 2026-12-09 13:00–16:30 v0.8.0 新手引导与安装包
+
+- 定位：不改底层 EDA 证据链，只补“新手第一次打开产品”的入口、引导、安装与交付可见性。
+- 新增 `src/viewer/setup.mjs`：6 家 provider（火山方舟/豆包、阿里云百炼、智谱、DeepSeek、OpenAI、本地 OpenAI 兼容），`getKeyUrl`/Base URL/推荐模型；配置写 `viewer/.wisheda/config.json`（0600）；`publicSetup` 只回脱敏 key；`/api/setup/test` 把网络/401/404/超时翻译成中文新手提示。
+- 新增 `src/viewer/guide-api.mjs`：`startGuideWish`/`answerGuideWish`/`planGuideWish`/`packageGuideWish`/`packageShowcase`/`sessionSnapshot`；ZIP/文件下载；`appendGuideEvent` 写 `viewer/work/novice-events.jsonl`；会话 ID 支持中文并拒绝 `..`。
+- 修改 `src/viewer/server.mjs`：新增 `/api/setup/status|test|save|greeting`、`/api/wish/start|session|answer|plan|package|download|file`、`/api/showcase/package|download|file`、`/api/guide/event`；静态服务器拒绝 `/.wisheda`、`/work`。
+- 新增 `viewer/onboarding.css` / `viewer/onboarding.js`：欢迎页、API 页、打招呼弹窗、60 秒三步导览、左侧许愿面板、设计计划、交付包、完整样板、阻断项、人工确认；字号 10–12px；侧栏可滚动。
+- 修改 `viewer/index.html`：引入 onboarding.css/js、`data:` favicon。
+- 新增 `installer/install.ps1`：检查 Node 20+、复制到桌面、内置依赖跳过 npm、创建 `WishEDA.lnk`；`start-wisheda.ps1` 隐藏启动 viewer 并打开浏览器；`stop-wisheda.ps1`、`启动WishEDA.cmd`、`README-安装.md`。
+- 新增 `scripts/build-portable.mjs`：`WishEDA_v0.8.0_Source.zip` / `Portable.zip`；排除 `.git/.staging/.cache/node_modules/dist/reports/work/.wisheda/.github/.env/.mp4`；保留 `viewer/manufacturing/*.zip` 与 `reports/eda-placement.json`；Portable 只带 `fflate`/`manifold-3d`。
+- 新增 `scripts/novice-ui-test.mjs`：Chrome CDP 真实点击/输入/截图；支持 `WISHEDA_URL`、`WISHEDA_CLEAN_ROOT`、`WISHEDA_UI_OUT`、`CDP_PORT`。
+- 实测发现并修：点“生成交付包”把 click event 当 `confirmSubmit=true`；三个样板按钮同类问题；中文会话 ID 被拒；构建全局排除 `.zip` 导致 Gerber 丢失；安装 `/XF *.zip` 再次漏 Gerber；安装排除 `reports` 导致 EDA 证据缺失；API 报错 `fetch failed`；导览卡片遮挡；计划统计 0；favicon 404。
+- 仓库版真实 Chrome：欢迎→API（本地 11434 未启动，中文报错）→跳过→打招呼→导览→低电压温湿度计→5 问题→计划（12 行/15 件/¥18.30；7 通过/0 失败/1 待执行）→blocked 包（7/2/4）→完整样板（`ready-for-prototype-order`，11/0/2）→人工确认（`confirmedByUser=true`、`autoSubmitted=false`）；`hardErrors=[]`，3D canvas=true，13 张截图。
+- 安装版：Portable 解压→`install.ps1`→桌面 `WishEDA`；`/health` 200；完整流程 `ready-for-prototype-order`，10 通过/0 失败/2 未跑/1 警告（EDA 源快照不随便携包）；人工确认正确。
+- 测试：新增 `test/onboarding.test.mjs` 3 个（SETUP-01 脱敏、SETUP-02 跳过、SETUP-03 静态拒绝），`npm test` **84/84 通过**。
+- 文档：新增 `docs/onboarding-v0.8.0.md`、`docs/retrospective-v0.8.0.md`；README/验收表/架构/台账同步到 0.8.0。
+- 边界：任意目标仍不能自动出 PCB/Gerber；自定义低电压目标只到设计计划 + 试装/阻断包；安装包需要 Node 20+；未对 6 家 provider 逐一做真实付费调用；未打样/未实物测试。

@@ -269,3 +269,32 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 
 
 
+
+## 9. 新手引导与安装层（v0.8.0）
+
+v0.8.0 在原有 CLI/Viewer 之上加了一层“新手入口”，不改底层 EDA 证据链：
+
+- `src/viewer/setup.mjs`：provider 卡片、配置读写、脱敏状态、连接测试、问候生成。
+- `src/viewer/guide-api.mjs`：许愿会话、设计计划、交付包、样板包、ZIP/文件下载、人工确认、新手事件日志。
+- `src/viewer/server.mjs`：新增 `/api/setup/*`、`/api/wish/*`、`/api/showcase/*`、`/api/guide/event`；静态服务器拒绝 `/.wisheda`、`/work`。
+- `viewer/onboarding.css` / `onboarding.js`：全屏 onboarding、打招呼、导览、左侧许愿面板、计划/交付/确认 UI。
+- `installer/install.ps1` / `start-wisheda.ps1` / `stop-wisheda.ps1`：Windows 安装、启动、停止；需要 Node 20+。
+- `scripts/build-portable.mjs`：生成 Source/Portable ZIP 与 SHA256 清单。
+- `scripts/novice-ui-test.mjs`：Chrome CDP 真实点击/输入/截图，验证欢迎→API→导览→许愿→计划→交付→确认。
+
+数据流：
+
+```text
+浏览器 onboarding
+  → /api/setup/*（配置/测试/问候）
+  → /api/wish/start|answer|plan|package
+  → src/agent/wish-session.mjs（分类/计划/BOM）
+  → src/viewer/delivery.mjs / showcase.mjs（交付包/样板）
+  → /api/wish/download|file 或 /api/showcase/download|file
+```
+
+边界：
+
+- 自定义目标只到设计计划 + 试装/阻断包；没有原理图/PCB/Gerber/坐标/DRC 时不伪造。
+- 已验证样板来自仓库内真实制造文件与 `reports/eda-placement.json`；Portable 包不带 `.staging`，所以样板检查会多 1 个 `warn`（EDA 源快照），不影响 Gerber/BOM/坐标/STL。
+- API Key 只写本机，服务端不回传明文，静态服务器拒绝访问。

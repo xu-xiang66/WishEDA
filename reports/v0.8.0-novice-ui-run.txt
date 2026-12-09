@@ -1,0 +1,24 @@
+[welcome] {"title":"把一句愿望，\n变成能打样的硬件"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\01-welcome.png"}
+[api_panel] {"providers":["火山方舟（豆包）","阿里云百炼（通义千问）","智谱 BigModel（GLM）","DeepSeek","OpenAI","本地 OpenAI 兼容服务"],"baseUrl":"http://127.0.0.1:11434/v1","model":"qwen2.5:7b"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\02-api.png"}
+[api_test] {"status":"模型服务不可达：请确认服务已启动、Base URL 可访问，并检查本机网络/代理。"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\03-api-test-result.png"}
+[hello] {"text":"你好，我是 WishEDA。先不用急着懂电路：你只要说清楚想做什么，我会一步一步问你关键选择，并把设计、BOM、3D 外壳和制造交付包整理出来。"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\04-hello.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\05-tour-1.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\06-tour-2.png"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\07-tour-3.png"}
+[tour_done] {"goalFocused":"nvGoal"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\08-goal.png"}
+[questions] {"count":5}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\09-questions.png"}
+[plan] {"summary":"领域：低压 MCU 传感器/控制板\nBOM：12 行 / 15 件\n估算：¥18.30\n检查：7 通过 / 0 失败 / 1 待执行"}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\10-plan.png"}
+[package] {"text":"状态：blocked\n检查：7 通过 / 2 失败 / 4 未跑\n自动提交：否 · 需人工上传：是\n阻断：PKG-03 Gerber/钻孔齐套：缺少 Gerber 或钻孔层，不能打样。\n阻断：PKG-04 BOM 与坐标位号一致：BOM/坐标未齐套。\n阻断：未生成原理图/PCB/Gerber/坐标/DRC；当前只能做试装外壳和装配草案，不能交嘉立创生产。\n阻断：机械模型是选件包络试装件，不是最终 PCB 板框。\n这是试装/评估包，不能直接当生产文件。 缺 Gerber、坐标或 DRC 时 WishEDA 不会伪造。\n下载交付包 ZIP\n看装配说明书\n回看计划\n下载后请自己打开 JLC-ORDER / 装配说明核对；提交嘉立创前必须人工确认，WishEDA 不代下单。","stage":"第 4/5 步 · 交付包已生成","hasDownload":true,"hasConfirm":false}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\11-package-blocked.png"}
+[showcase] {"text":"样板：智能环境节点（仓库内已验证）\n状态：ready-for-prototype-order\n检查：11 通过 / 0 失败 / 2 未跑\n人工确认：未确认 · 自动提交：否\n量产：不自动放行；仅支持人工打样确认。\n下载完整样板包\n看装配说明书\n我已人工确认，记录提交意向\n做我自己的目标\n打开包里的 README.md → CHECKLIST.md → JLC-ORDER.md → assembly-manual.html，按顺序核对再人工提交。WishEDA 不代下单。","hasDownload":true,"hasManual":true}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\12-showcase.png"}
+[showcase_confirm] {"stage":"第 5/5 步 · 人工确认已记录","confirmedByUser":true,"autoSubmitted":false}
+[screenshot] {"file":"D:\\XUYU-AGI\\WishEDA\\reports\\v0.8.0-novice-ui\\13-showcase-confirmed.png"}
+[final] {"canvas":true,"hardErrors":[],"resourceErrors":["Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"],"bodyText":"WishEDA 3D\nBOARD INSPECTION\n真实 EDA 导出\n板 V0 · 壳 V1.2 · BOM\nOBJ + MTL · 本地加载 · 不修改工程\n新手许愿\n第 5/5 步 · 人工确认已记录\n不知道元件型号也没关系。先写目标，再按推荐值回答几个问题。\n目标\n选件\n设计\n交付包\n人工确认\n样板：智能环境节点（仓库内已验证）\n状态：ready-for-prototype-order\n检查：11 通过 / 0 失败 / 2 未跑\n人工确认：已记录提交意向 · 自动提交：否\n量产：不自动放行；仅支持人工打样确认。\n下载完整样板包\n看装配说明书\n做我自己的目标\n打开包里的 README.md → CHECKLIST.md → JLC-ORDER.md → assembly-manual.html，按顺序核对再人工提交。WishEDA 不代下单。\n场景 / SCENE\n工程\nWishEDA Smoke 20261208\nPCB\nPCB1\n铜层\n2 层\n顶点/面\n421 / 727\nX / mm\n68.13\nY / mm\n47.81\nZ / mm\n24\n视图 / VIEW\nX-Ray 透明度\n0%\n剖视 Section View\nX 轴\nY 轴\nZ 轴\n位置\n0%\n爆炸 / 分层\n0%\n复位\n自动旋转\n适应窗口\n俯视\n许愿式指令 / COMMAND\n\nWishEDA：先做第一版外壳，再一句一句改。每次只改这句话提到的参数，上一句没说到的会保留；“撤销”“重新开始”“就这样”也直接说。\n\nWishEDA：已加载：2 个模型 / 18 个网格，板级包围盒 68.13 × 47.81 × 24 mm。\n\n发送\n做第一版\n改壁厚\n加高\n加孔\n撤销\n看内部\n元件选型 / BOM\n\n提出主体后，Agent 按电源、主控、传感、输出、输入给出候选。勾选后同步到 3D 包络、网表、固件和试制包；取消关键件会触发检查阻断。\n\nWishEDA 智能环境节点\n12 类 / 15 个器件 · BOM ¥18.30 · 14/14 项自洽检查通过\nEDA 实封装：PCB4 · DRC pass · 15 个 · 11 网 / 140 段铜箔 / 16 过孔；未打样、未实物测试，仍不是量产文件。\nUSB-C 16Pin 母座关键推荐 J1 · SMD-16P · 电源\n5V 输入，放在板边并把开口对到外壳前面；16Pin 比 6Pin 更适合后续加 CC 识别。\n¥1.20\nAMS1117-3.3 LDO关键推荐 U1 · SOT-223 · 电源\n5V 降到 3.3V，800mA 对 ESP32-C3 + 传感器 + LED 有足够裕量；比 AMS1117-5.0 更适合本板。\n¥0.35\nESP32-C3-MINI-1关键推荐 U2 · SMD-53 · 主控\n单核 RISC-V、Wi-Fi/BLE、MicroPython 支持好；比 ESP32-S3 便宜，当前传感器节点够用。\n¥9.50\n10uF/10V X5R 电容关键推荐 C1/C2 · 0603 · 阻容\nLDO 输入/输出各一颗，压住上电和 Wi-Fi 发射时的电流瞬变。\n¥0.02\n1uF/16V X7R 电容关键推荐 C3 · 0603 · 阻容\nESP32-C3 的 3V3 近端去耦，和 10uF 形成高低频搭配。\n¥0.01\nSHT30-DIS 温湿度传感器关键推荐替代 U3 · DFN-8 2.5×2.5 · 传感\n默认推荐：精度比 AHT20 高，I2C 地址 0x44 不与其它候选冲突；适合做环境节点。\n¥6.80\nAHT20 温湿度传感器替代 U3 · DFN-8 3×3 · 传感\n降本替代：比 SHT30 便宜约 4 元，湿度和长期稳定性略低；与 SHT30 二选一。\n¥2.50\nBMP280 气压/温度传感器替代 U3 · LGA-8 2×2 · 传感\n需要气压/海拔时选它；只有温度没有湿度，和 SHT30/AHT20 三选一。\n¥3.20\nAO3400 N-MOSFET关键推荐 Q1 · SOT-23 · 输出\nESP32 GPIO 不能直接灌 LED 电流，用低边 MOSFET 驱动，PWM 调光也留好了。\n¥0.18\n红色 LED 0603关键推荐 D1 · 0603 · 输出\n状态指示；串 1k 限流，20mA 时亮度足够，也不把 LDO 裕量吃满。\n¥0.05\n1kΩ 1% 电阻关键推荐 R1 · 0603 · 阻容\nLED 限流：3.3V - 2.0V ≈ 1.3V / 1k ≈ 1.3mA 到 20mA 档，具体亮度可按实测换 220Ω。\n¥0.01\n4.7kΩ 1% 电阻关键推荐 R2/R3 · 0603 · 阻容\nI2C SDA/SCL 各一颗"}

@@ -1,0 +1,688 @@
+/* WishEDA 新手引导：欢迎 → API → 打招呼 → 导览 → 许愿 → 交付包 */
+(() => {
+  'use strict';
+
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => `¥${Number(n || 0).toFixed(2)}`;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const state = {
+    setup: null,
+    provider: 'local',
+    sessionId: null,
+    session: null,
+    plan: null,
+    pkg: null,
+    busy: false,
+    tourStep: 0,
+    greeted: false
+  };
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    let data = null;
+    try { data = await res.json(); } catch { data = { ok: false, error: { message: `服务端返回 ${res.status}` } }; }
+    if (!res.ok && data && data.ok !== false) data.ok = false;
+    return data;
+  }
+
+  function logEvent(event, detail) {
+    try { api('/api/guide/event', { event, detail }).catch(() => {}); } catch { /* ignore */ }
+  }
+
+  function toast(text, kind = '') {
+    const old = $('#weToast');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'weToast';
+    el.className = `we-toast ${kind}`;
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 5200);
+  }
+
+  function setStatus(el, text, kind = '') {
+    if (!el) return;
+    el.className = `we-status ${kind}`;
+    el.textContent = text || '';
+  }
+
+  function stepIndex(n) {
+    const rail = $('#weRailSteps');
+    if (!rail) return;
+    $$('.we-step', rail).forEach((el, i) => {
+      el.classList.toggle('active', i === n);
+      el.classList.toggle('done', i < n);
+    });
+  }
+
+  function showOnboardStep(name) {
+    $$('.we-pane').forEach((el) => el.classList.toggle('we-hidden', el.dataset.pane !== name));
+    const map = { welcome: 0, api: 1, goal: 2 };
+    stepIndex(map[name] || 0);
+    const panel = $('.we-panel');
+    if (panel) panel.scrollTop = 0;
+  }
+
+  function brandRail() {
+    return `
+      <div class="we-brand"><span class="we-mark"></span><div><b>WishEDA</b><span>许愿式硬件设计</span></div></div>
+      <div class="we-steps" id="weRailSteps">
+        <div class="we-step active"><i>1</i><span>欢迎：先看懂这条路</span></div>
+        <div class="we-step"><i>2</i><span>接入模型（选填）</span></div>
+        <div class="we-step"><i>3</i><span>说出你想做的物件</span></div>
+        <div class="we-step"><i>4</i><span>选件 / BOM / 3D 外壳</span></div>
+        <div class="we-step"><i>5</i><span>制造交付包 + 人工确认</span></div>
+      </div>
+      <div class="we-note">
+        <b>先说清楚边界：</b><br>
+        已验证参考产品可以一路走到可人工打样；自定义新目标会先出设计计划和检查项，缺少 EDA/Gerber 时会明确标为“阻断”，不会伪造可生产文件。
+      </div>`;
+  }
+
+  function onboardingHtml() {
+    return `
+    <div class="we-onboard" id="weOnboard">
+      <div class="we-shell">
+        <aside class="we-rail">${brandRail()}</aside>
+        <section class="we-panel">
+          <div class="we-pane" data-pane="welcome">
+            <div class="we-kicker">WishEDA · 新手模式</div>
+            <h1 class="we-title">把一句愿望，<br>变成<em>能打样的硬件</em></h1>
+            <p class="we-sub">你不需要先会画原理图。先说你想要什么，WishEDA 会问几个关键问题，再把选件、BOM、3D 外壳、装配说明和制造检查整理成一条可核验的路径。</p>
+            <div class="we-grid">
+              <div class="we-benefit"><i></i><b>先说目标</b><span>“阳台温湿度计，USB-C 供电，WiFi 上报”——用日常语言即可。</span></div>
+              <div class="we-benefit"><i></i><b>再选关键项</b><span>每个问题都给推荐值和理由，不懂就点“用推荐值”。</span></div>
+              <div class="we-benefit"><i></i><b>最后看交付</b><span>BOM、3D 打印件、Gerber/坐标（有证据时）、装配说明和阻断项。</span></div>
+            </div>
+            <div class="we-callout blue"><b>这条链路是“辅助设计”，不是“许愿自动量产”。</b> 只有通过 DRC/制造检查且证据齐全的包才会标为可人工打样；其余会明确 blocked，避免把试装件当生产件。</div>
+            <div class="we-actions">
+              <button class="we-btn primary" id="weStart">开始（约 3 分钟）</button>
+              <button class="we-btn ghost" id="weShowcaseFirst">先看一遍完整样板</button>
+            </div>
+          </div>
+
+          <div class="we-pane we-hidden" data-pane="api">
+            <div class="we-kicker">第 2 步 · 可选</div>
+            <h2 class="we-title" style="font-size:32px">接入一家大模型</h2>
+            <p class="we-sub">接入后，向导可以用模型生成更自然的问候和解释；<b>跳过也能继续</b>，选件、BOM 和交付检查仍由本地确定性引擎完成。API Key 只写到本机 <span class="we-mono">viewer/.wisheda/config.json</span>，不会进仓库，也不会回传到页面。</p>
+            <div class="we-provider-grid" id="weProviders"></div>
+            <div class="we-field"><label>Base URL</label><input id="weBase" autocomplete="off" spellcheck="false" placeholder="https://.../v1"><div class="we-help">OpenAI 兼容地址；Claude Code 一类客户端通常不带 /v1，本页按 OpenAI 兼容填写。</div></div>
+            <div class="we-field"><label>API Key</label><input id="weKey" type="password" autocomplete="off" placeholder="sk-..."><div class="we-help" id="weKeyHelp">只保存在本机；不会写进 Git。没有 key 的本地服务可以留空。</div></div>
+            <div class="we-field"><label>模型名</label><input id="weModel" autocomplete="off" spellcheck="false" placeholder="模型 ID"><div class="we-help">例如 qwen-plus、glm-4-flash、deepseek-chat；方舟通常填 ep- 开头的接入点 ID。</div></div>
+            <div class="we-status" id="weApiStatus"></div>
+            <div class="we-callout" id="weApiNote">不知道去哪里拿 API？点上方每张卡里的“获取 API”直达各家控制台。充值/额度以各家页面为准。</div>
+            <div class="we-actions">
+              <button class="we-btn" id="weBackWelcome">返回</button>
+              <button class="we-btn" id="weTest">测试连接</button>
+              <button class="we-btn primary" id="weSave">保存并进入</button>
+              <button class="we-btn ghost" id="weSkip">跳过，先用本地引擎</button>
+            </div>
+          </div>
+
+          <div class="we-pane we-hidden" data-pane="goal">
+            <div class="we-kicker">第 3 步 · 说目标</div>
+            <h2 class="we-title" style="font-size:32px">你想做什么物件？</h2>
+            <p class="we-sub">一句话就够。可以带场景、供电方式、尺寸或预算；不确定的部分我会在下一步问。</p>
+            <div class="we-goal-wrap">
+              <textarea id="weGoal" placeholder="例如：阳台温湿度计，USB-C 供电，WiFi 上报，带 3D 打印外壳，预算 50 元以内"></textarea>
+              <div class="we-chips">
+                <button class="we-chip" data-sample="阳台温湿度计，USB-C 供电，WiFi 上报，3D 打印外壳，预算 50 元以内">温湿度计</button>
+                <button class="we-chip" data-sample="桌面空气质量小屏，检测温湿度和 PM2.5，USB-C 供电，带外壳">空气质量小屏</button>
+                <button class="we-chip" data-sample="自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障">跟随行李架</button>
+              </div>
+            </div>
+            <div class="we-callout green" style="margin-top:16px"><b>建议先走“完整样板”。</b> 样板是仓库里已经验证过的智能环境节点，能真实生成 BOM、3D 打印件、Gerber/坐标和装配说明；自定义目标用于练习问答和看阻断项，不会假装成可量产。</div>
+            <div class="we-actions">
+              <button class="we-btn" id="weBackApi">上一步</button>
+              <button class="we-btn primary" id="weGoalStart">就开始</button>
+              <button class="we-btn ghost" id="weGoalShowcase">先看完整样板</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>`;
+  }
+
+  function providerCards(providers) {
+    const wrap = $('#weProviders');
+    if (!wrap) return;
+    wrap.innerHTML = providers.map((p) => `
+      <div class="we-provider${p.id === state.provider ? ' sel' : ''}" data-provider="${esc(p.id)}" role="button" tabindex="0">
+        <b>${esc(p.name)}</b>
+        <span>${esc(p.note || '')}</span>
+        <a href="${esc(p.getKeyUrl)}" target="_blank" rel="noreferrer">获取 API ↗</a>
+      </div>`).join('');
+    $$('.we-provider', wrap).forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        state.provider = card.dataset.provider;
+        $$('.we-provider', wrap).forEach((x) => x.classList.toggle('sel', x === card));
+        const p = providers.find((x) => x.id === state.provider);
+        if (p) {
+          $('#weBase').value = p.baseUrl || '';
+          $('#weModel').value = p.model || '';
+          $('#weApiNote').innerHTML = `<b>${esc(p.name)}</b>：${esc(p.note || '')} <a class="we-link" href="${esc(p.getKeyUrl)}" target="_blank" rel="noreferrer">打开控制台 ↗</a>`;
+        }
+        logEvent('provider_select', { provider: state.provider });
+      });
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') card.click(); });
+    });
+  }
+
+  async function init() {
+    let status = null;
+    try { status = await api('/api/setup/status'); } catch { status = null; }
+    state.setup = status || { configured: false, onboardingDone: false, providers: [] };
+    if (state.setup.providers?.length) {
+      const local = state.setup.providers.find((p) => p.id === 'local');
+      state.provider = state.setup.provider && state.setup.provider !== 'skip' ? state.setup.provider : (local ? 'local' : state.setup.providers[0].id);
+    }
+    if (state.setup.onboardingDone) {
+      showNovicePanel();
+      if (!state.setup.configured) toast('欢迎回来。当前未接入模型，本地引擎仍可继续。', '');
+      return;
+    }
+    mountOnboarding();
+  }
+
+  function mountOnboarding() {
+    document.body.insertAdjacentHTML('beforeend', onboardingHtml());
+    const providers = state.setup.providers || [];
+    providerCards(providers);
+    const sel = providers.find((p) => p.id === state.provider);
+    $('#weBase').value = state.setup.baseUrl || sel?.baseUrl || '';
+    $('#weModel').value = state.setup.model || sel?.model || '';
+    if (sel) {
+      $('#weApiNote').innerHTML = `<b>${esc(sel.name)}</b>：${esc(sel.note || '')} <a class="we-link" href="${esc(sel.getKeyUrl)}" target="_blank" rel="noreferrer">打开控制台 ↗</a>`;
+    }
+
+    $('#weStart').addEventListener('click', () => { logEvent('onboarding_start'); showOnboardStep('api'); });
+    $('#weBackWelcome').addEventListener('click', () => showOnboardStep('welcome'));
+    $('#weBackApi').addEventListener('click', () => showOnboardStep('api'));
+
+    $('#weTest').addEventListener('click', async () => {
+      const btn = $('#weTest');
+      btn.disabled = true;
+      setStatus($('#weApiStatus'), '正在请求模型…', 'warn');
+      try {
+        const r = await api('/api/setup/test', {
+          provider: state.provider,
+          baseUrl: $('#weBase').value.trim(),
+          apiKey: $('#weKey').value.trim(),
+          model: $('#weModel').value.trim()
+        });
+        if (r.ok) {
+          const reply = r.reply ? ` 返回：${r.reply}` : '';
+          setStatus($('#weApiStatus'), `连接成功。${reply}`, 'ok');
+          logEvent('model_test_ok', { provider: state.provider, model: $('#weModel').value.trim() });
+        } else {
+          setStatus($('#weApiStatus'), r.error?.message || '连接失败，请检查地址/key/模型名。', 'bad');
+          logEvent('model_test_fail', { provider: state.provider, message: r.error?.message || 'unknown' });
+        }
+      } catch (e) {
+        setStatus($('#weApiStatus'), e.message || String(e), 'bad');
+      } finally { btn.disabled = false; }
+    });
+
+    $('#weSave').addEventListener('click', async () => {
+      const btn = $('#weSave');
+      btn.disabled = true;
+      setStatus($('#weApiStatus'), '保存中…', 'warn');
+      try {
+        const r = await api('/api/setup/save', {
+          provider: state.provider,
+          baseUrl: $('#weBase').value.trim(),
+          apiKey: $('#weKey').value.trim(),
+          model: $('#weModel').value.trim()
+        });
+        if (!r.ok) throw new Error(r.error?.message || '保存失败');
+        state.setup = r;
+        logEvent('setup_save_ok', { provider: state.provider, model: $('#weModel').value.trim() });
+        enterMain(false);
+      } catch (e) {
+        setStatus($('#weApiStatus'), e.message || String(e), 'bad');
+        logEvent('setup_save_fail', { message: e.message || String(e) });
+      } finally { btn.disabled = false; }
+    });
+
+    $('#weSkip').addEventListener('click', async () => {
+      try { await api('/api/setup/save', { skipped: true }); } catch { /* ignore */ }
+      logEvent('setup_skip');
+      enterMain(false);
+    });
+
+    $('#weShowcaseFirst').addEventListener('click', () => { logEvent('onboarding_showcase_first'); enterMain(true); });
+    $('#weGoalStart').addEventListener('click', () => { const v = $('#weGoal').value.trim(); if (!v) { toast('先写一句你想做的物件。', 'bad'); $('#weGoal').focus(); return; } enterMain(false, v); });
+    $('#weGoalShowcase').addEventListener('click', () => enterMain(true));
+    $('#weGoal').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') $('#weGoalStart').click(); });
+    $$('.we-chip').forEach((b) => b.addEventListener('click', () => { $('#weGoal').value = b.dataset.sample || ''; $('#weGoal').focus(); }));
+
+    logEvent('onboarding_view', { configured: Boolean(state.setup.configured) });
+  }
+
+  function enterMain(showcase, goal) {
+    const overlay = $('#weOnboard');
+    if (overlay) overlay.remove();
+    showNovicePanel();
+    if (showcase) {
+      runShowcase(false);
+    } else if (goal) {
+      const input = $('#nvGoal');
+      if (input) input.value = goal;
+      showHello();
+    } else {
+      showHello();
+    }
+  }
+
+  function showHello() {
+    if (state.greeted) return;
+    state.greeted = true;
+    const modal = document.createElement('div');
+    modal.className = 'we-modal';
+    modal.id = 'weHello';
+    modal.innerHTML = `
+      <div class="we-modal-card">
+        <div class="we-kicker">WishEDA · 已进入主界面</div>
+        <h2>你好，我是 WishEDA。</h2>
+        <p id="weHelloText">先不用急着懂电路。你只要说清楚想做什么，我会一步一步问关键选择，并把设计、BOM、3D 外壳和制造交付包整理出来。</p>
+        <div class="we-actions" style="padding-top:0">
+          <button class="we-btn primary" id="weTourStart">开始 60 秒导览</button>
+          <button class="we-btn" id="weTourSkip">直接开始</button>
+        </div>
+        <div class="we-small" style="margin-top:12px">建议顺序：左侧许愿 → 中间 3D 检查 → 下方 BOM/交付物 → 下载交付包。</div>
+      </div>`;
+    document.body.appendChild(modal);
+    $('#weTourStart').addEventListener('click', () => { modal.remove(); startTour(); });
+    $('#weTourSkip').addEventListener('click', () => { modal.remove(); focusGoal(); });
+    logEvent('greeting_modal');
+
+    api('/api/setup/greeting', {}).then((r) => {
+      const p = $('#weHelloText');
+      if (!p) return;
+      if (r?.ok && r.text) p.textContent = r.text;
+      if (r?.warning) toast(r.warning, 'warn');
+    }).catch(() => {});
+  }
+
+  function focusGoal() {
+    const el = $('#nvGoal');
+    if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+
+  const TOUR = [
+    { target: '#nvPanel', title: '① 从这里说目标', text: '左侧最上方是新手许愿区。先写一句“想做什么”，不用懂电路；示例 chip 可以直接点。', place: 'right' },
+    { target: '.stage', title: '② 中间看 3D', text: '选件和外壳会落到这里。拖拽旋转、滚轮缩放；“剖视 / 爆炸 / BOM 勾选”用来检查装配关系。', place: 'bottom' },
+    { target: '#bomCard', title: '③ 下方看证据和交付', text: 'BOM、检查项、阻断项和交付包都在这一列。只有证据齐全的包才会显示“可人工打样”。', place: 'right' }
+  ];
+
+  function startTour() {
+    state.tourStep = 0;
+    let root = $('#weTour');
+    if (!root) {
+      document.body.insertAdjacentHTML('beforeend', `
+        <div class="we-tour" id="weTour">
+          <div class="we-spot" id="weSpot"></div>
+          <div class="we-tour-card" id="weTourCard">
+            <b id="weTourTitle"></b><p id="weTourText"></p>
+            <div class="we-actions">
+              <button class="we-btn primary small" id="weTourNext">下一步</button>
+              <button class="we-btn ghost small" id="weTourEnd">跳过导览</button>
+            </div>
+          </div>
+        </div>`);
+      $('#weTourNext').addEventListener('click', () => {
+        state.tourStep += 1;
+        if (state.tourStep >= TOUR.length) { endTour(); return; }
+        paintTour();
+      });
+      $('#weTourEnd').addEventListener('click', endTour);
+      window.addEventListener('resize', () => { if ($('#weTour')) paintTour(); });
+    }
+    root = $('#weTour');
+    root.classList.remove('we-hidden');
+    paintTour();
+  }
+
+  function paintTour() {
+    const step = TOUR[state.tourStep];
+    if (!step) return;
+    const target = $(step.target);
+    const card = $('#weTourCard');
+    const spot = $('#weSpot');
+    if (!target || !card || !spot) return;
+    target.scrollIntoView({ block: 'center', behavior: 'auto' });
+    requestAnimationFrame(() => {
+      const r = target.getBoundingClientRect();
+      const pad = 8;
+      spot.style.left = `${Math.max(4, r.left - pad)}px`;
+      spot.style.top = `${Math.max(4, r.top - pad)}px`;
+      spot.style.width = `${Math.min(window.innerWidth - 8, r.width + pad * 2)}px`;
+      spot.style.height = `${Math.min(window.innerHeight - 8, r.height + pad * 2)}px`;
+      $('#weTourTitle').textContent = step.title;
+      $('#weTourText').textContent = step.text;
+      const cw = Math.min(360, window.innerWidth - 28);
+      let left;
+      let top;
+      if (step.place === 'bottom') {
+        left = Math.max(14, Math.min(window.innerWidth - cw - 14, r.left + 24));
+        top = Math.max(14, window.innerHeight - card.offsetHeight - 24);
+      } else {
+        left = step.place === 'right' ? r.right + 18 : r.left - cw - 18;
+        left = Math.max(14, Math.min(window.innerWidth - cw - 14, left));
+        top = Math.max(14, Math.min(window.innerHeight - card.offsetHeight - 14, r.top + 16));
+      }
+      card.style.left = `${left}px`;
+      card.style.top = `${top}px`;
+      const btn = $('#weTourNext');
+      btn.textContent = state.tourStep === TOUR.length - 1 ? '开始许愿' : '下一步';
+      logEvent('tour_step', { step: state.tourStep + 1, target: step.target });
+    });
+  }
+
+  function endTour() {
+    const root = $('#weTour');
+    if (root) root.remove();
+    focusGoal();
+  }
+
+  function showNovicePanel() {
+    if ($('#nvPanel')) return;
+    const aside = $('aside');
+    if (!aside) return;
+    const card = document.createElement('section');
+    card.className = 'card nv-card';
+    card.id = 'nvPanel';
+    card.innerHTML = `
+      <div class="nv-head"><b>新手许愿</b><span class="we-small" id="nvStage">第 1/5 步 · 说目标</span></div>
+      <div class="nv-sub">不知道元件型号也没关系。先写目标，再按推荐值回答几个问题。</div>
+      <div class="nv-steps" id="nvSteps">
+        <span class="nv-step on">目标</span><span class="nv-step">选件</span><span class="nv-step">设计</span><span class="nv-step">交付包</span><span class="nv-step">人工确认</span>
+      </div>
+      <div id="nvBody"></div>`;
+    aside.insertBefore(card, aside.firstChild);
+    renderGoal();
+  }
+
+  function setNvStage(index, text) {
+    const s = $('#nvStage');
+    if (s) s.textContent = `第 ${index}/5 步 · ${text}`;
+    $$('#nvSteps .nv-step').forEach((el, i) => el.classList.toggle('on', i < index));
+  }
+
+  function renderGoal(goal = '') {
+    setNvStage(1, '说目标');
+    $('#nvBody').innerHTML = `
+      <textarea class="nv-goal" id="nvGoal" placeholder="例如：阳台温湿度计，USB-C 供电，WiFi 上报，3D 打印外壳">${esc(goal)}</textarea>
+      <div class="we-chips" style="margin-top:6px">
+        <button class="we-chip" data-nv-sample="阳台温湿度计，USB-C 供电，WiFi 上报，3D 打印外壳，预算 50 元以内">温湿度计</button>
+        <button class="we-chip" data-nv-sample="桌面空气质量小屏，检测温湿度和 PM2.5，USB-C 供电，带外壳">空气质量小屏</button>
+        <button class="we-chip" data-nv-sample="自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障">跟随行李架</button>
+      </div>
+      <div class="nv-actions">
+        <button class="nv-btn primary" id="nvStart">开始许愿</button>
+        <button class="nv-btn" id="nvShowcase">看完整样板</button>
+      </div>
+      <div class="nv-empty" style="margin-top:7px">样板 = 已验证的智能环境节点，能真实生成可人工打样的交付包；自定义目标用于练习问答和检查阻断项。</div>`;
+    $$('#nvBody [data-nv-sample]').forEach((b) => b.addEventListener('click', () => {
+      const input = $('#nvGoal');
+      if (input) { input.value = b.dataset.nvSample || ''; input.focus(); }
+    }));
+    $('#nvStart').addEventListener('click', () => {
+      const v = ($('#nvGoal').value || '').trim();
+      if (!v) { toast('先写一句你想做的物件。', 'bad'); $('#nvGoal').focus(); return; }
+      startWish(v);
+    });
+    $('#nvShowcase').addEventListener('click', () => runShowcase(false));
+  }
+
+  async function startWish(goal) {
+    if (state.busy) return;
+    state.busy = true;
+    setNvStage(1, '识别目标');
+    $('#nvBody').innerHTML = `<div class="nv-summary">正在识别目标类型和关键问题…</div>`;
+    try {
+      const r = await api('/api/wish/start', { goal });
+      if (!r.ok) throw new Error(r.error?.message || '启动许愿失败');
+      state.sessionId = r.sessionId;
+      state.session = r.session;
+      logEvent('wish_start', { goal, sessionId: r.sessionId, classification: r.session?.classification });
+      if (r.session?.questions?.length) {
+        renderQuestions(r.session);
+      } else {
+        await answerAndPlan({}, false);
+      }
+    } catch (e) {
+      renderError('许愿没有启动', e.message || String(e));
+      logEvent('wish_start_fail', { message: e.message || String(e) });
+    } finally { state.busy = false; }
+  }
+
+  function renderQuestions(session) {
+    setNvStage(2, '选件');
+    const qs = session.questions || [];
+    const body = $('#nvBody');
+    body.innerHTML = `
+      ${qs.map((q) => `
+        <div class="nv-q" data-qid="${esc(q.id)}">
+          <b>${esc(q.prompt || q.id)}</b>
+          <span class="why">${esc(q.why || '')}</span>
+          ${(q.options || []).map((o) => {
+            const checked = (session.answers?.[q.id]?.optionId && session.answers[q.id].optionId === o.id) || (!session.answers?.[q.id] && o.id === q.defaultId);
+            return `<label class="nv-opt${checked ? ' sel' : ''}"><input type="radio" name="q_${esc(q.id)}" value="${esc(o.id)}" ${checked ? 'checked' : ''}><span>${esc(o.label)}<small>${esc(o.detail || '')}${o.recommended ? ' · 推荐' : ''}</small></span></label>`;
+          }).join('')}
+        </div>`).join('')}
+      <div class="nv-actions">
+        <button class="nv-btn primary" id="nvAnswer">生成设计计划</button>
+        <button class="nv-btn" id="nvDefaults">全部用推荐值</button>
+      </div>
+      <div class="nv-empty" style="margin-top:6px">不确定就点“全部用推荐值”；之后仍可回看每个选择。</div>`;
+    $$('.nv-opt').forEach((el) => el.addEventListener('click', () => {
+      $$('.nv-opt', el.parentElement).forEach((x) => x.classList.remove('sel'));
+      el.classList.add('sel');
+    }));
+    $('#nvAnswer').addEventListener('click', () => {
+      const answers = {};
+      qs.forEach((q) => {
+        const checked = $(`input[name="q_${CSS.escape(q.id)}"]:checked`);
+        if (checked) answers[q.id] = checked.value;
+      });
+      answerAndPlan(answers, false);
+    });
+    $('#nvDefaults').addEventListener('click', () => answerAndPlan({}, true));
+  }
+
+  async function answerAndPlan(answers, acceptDefaults) {
+    if (state.busy) return;
+    state.busy = true;
+    setNvStage(3, '生成设计计划');
+    $('#nvBody').innerHTML = `<div class="nv-summary">正在把选择落到元件、BOM 和检查项…</div>`;
+    try {
+      const a = await api('/api/wish/answer', { sessionId: state.sessionId, answers, acceptDefaults });
+      if (!a.ok) throw new Error(a.error?.message || '答案没有通过校验');
+      state.session = a.session;
+      logEvent('wish_answer', { sessionId: state.sessionId, acceptDefaults, answers });
+      const p = await api('/api/wish/plan', { sessionId: state.sessionId });
+      state.session = p.session || state.session;
+      state.plan = p;
+      logEvent('wish_plan', { sessionId: state.sessionId, ok: p.ok, stage: p.stage, status: p.summary?.planningReady });
+      if (!p.ok) { renderPlanBlocked(p); return; }
+      renderPlan(p);
+    } catch (e) {
+      renderError('设计计划没有生成', e.message || String(e));
+      logEvent('wish_plan_fail', { message: e.message || String(e) });
+    } finally { state.busy = false; }
+  }
+
+  function summaryRows(summary, session) {
+    if (!summary) return '';
+    const checks = Array.isArray(summary.checks) ? summary.checks : [];
+    const count = (status) => checks.filter((c) => c.status === status).length;
+    const checkText = checks.length
+      ? `${count('pass')} 通过 / ${count('fail')} 失败 / ${checks.length - count('pass') - count('fail')} 待执行`
+      : '—';
+    const domain = session?.classification?.label || summary.domain || '待识别';
+    const rows = [
+      ['领域', domain],
+      ['BOM', `${summary.bom?.lines ?? summary.bomLines ?? '—'} 行 / ${summary.bom?.qty ?? summary.totalQty ?? '—'} 件`],
+      ['估算', summary.bom?.totalCny != null ? money(summary.bom.totalCny) : (summary.totalCny != null ? money(summary.totalCny) : '—')],
+      ['检查', checkText]
+    ];
+    return rows.map(([k, v]) => `<div><b>${esc(k)}：</b>${esc(v)}</div>`).join('');
+  }
+
+  function renderPlan(result) {
+    setNvStage(3, '设计计划已生成');
+    const s = result.summary || {};
+    const gates = s.gates || {};
+    const gateLabel = { planning: '计划自洽', schematic: '原理图', pcb: 'PCB', drc: 'DRC', manufacturing: '生产资料', production: '量产放行' };
+    const gateRows = Object.entries(gates)
+      .filter(([k]) => k !== 'reason')
+      .map(([k, v]) => `<li>${esc(gateLabel[k] || k)}：<span class="${v === 'pass' ? 'nv-ok' : (v === 'not-run' ? 'nv-warn' : 'nv-bad')}">${esc(v)}</span></li>`)
+      .join('');
+    $('#nvBody').innerHTML = `
+      <div class="nv-summary">${summaryRows(s, result.session)}</div>
+      <ul class="nv-list">${gateRows || '<li>制造门禁：未提供</li>'}</ul>
+      <div class="nv-empty" style="margin-top:7px">这是<b>设计计划</b>，不是可生产文件。下一步会按证据生成交付包；缺 Gerber/坐标/DRC 时会明确 blocked。</div>
+      <div class="nv-actions">
+        <button class="nv-btn primary" id="nvPackage">生成制造交付包</button>
+        <button class="nv-btn" id="nvShowcase2">看完整样板</button>
+        <button class="nv-btn" id="nvRestart">换一个目标</button>
+      </div>`;
+    $('#nvPackage').addEventListener('click', () => runPackage(false));
+    $('#nvShowcase2').addEventListener('click', () => runShowcase(false));
+    $('#nvRestart').addEventListener('click', () => { state.sessionId = null; state.plan = null; renderGoal(); });
+  }
+
+  function renderPlanBlocked(result) {
+    setNvStage(3, '目标需要评估');
+    const s = result.summary || result.session?.assessmentSummary || {};
+    $('#nvBody').innerHTML = `
+      <div class="nv-summary">
+        <div><b>状态：</b><span class="nv-warn">${esc(result.stage || 'blocked')}</span></div>
+        <div><b>原因：</b>${esc(result.error?.message || result.message || '当前目标超出已支持的领域')}</div>
+        ${s.verdict ? `<div><b>评估：</b>${esc(s.verdict)}</div>` : ''}
+        ${s.reasons ? `<div><b>关键缺口：</b>${esc(Array.isArray(s.reasons) ? s.reasons.join('；') : s.reasons)}</div>` : ''}
+      </div>
+      <div class="nv-empty" style="margin-top:7px">这种情况不会产出伪造的 PCB/Gerber。可以改用低电压、单板、USB 供电的目标，或先看已验证样板。</div>
+      <div class="nv-actions">
+        <button class="nv-btn primary" id="nvShowcase3">看完整样板</button>
+        <button class="nv-btn" id="nvRestart2">换一个目标</button>
+      </div>`;
+    $('#nvShowcase3').addEventListener('click', () => runShowcase(false));
+    $('#nvRestart2').addEventListener('click', () => { state.sessionId = null; state.plan = null; renderGoal(); });
+  }
+
+  function checkStats(verification) {
+    const list = Array.isArray(verification?.checks) ? verification.checks : [];
+    if (!list.length) return '见交付包内 verification.json';
+    const pass = list.filter((c) => c.status === 'pass').length;
+    const fail = list.filter((c) => c.status === 'fail').length;
+    const notRun = list.filter((c) => c.status === 'not-run').length;
+    const warn = list.filter((c) => c.status === 'warn').length;
+    return `${pass} 通过 / ${fail} 失败 / ${notRun} 未跑${warn ? ` / ${warn} 警告` : ''}`;
+  }
+
+  async function runPackage(confirmSubmit = false) {
+    if (!state.sessionId || state.busy) return;
+    state.busy = true;
+    setNvStage(4, confirmSubmit ? '记录人工确认' : '生成交付包');
+    $('#nvBody').innerHTML = `<div class="nv-summary">正在生成 BOM、外壳 STL、装配说明、检查清单…</div>`;
+    try {
+      const r = await api('/api/wish/package', { sessionId: state.sessionId, confirmSubmit });
+      state.pkg = r;
+      logEvent(confirmSubmit ? 'wish_confirm' : 'wish_package', { sessionId: state.sessionId, ok: r.ok, status: r.status });
+      renderPackage(r, confirmSubmit);
+    } catch (e) {
+      renderError('交付包生成失败', e.message || String(e));
+      logEvent('wish_package_fail', { message: e.message || String(e) });
+    } finally { state.busy = false; }
+  }
+
+  function renderPackage(r, confirmed) {
+    const status = r.status || (r.ok ? 'unknown' : 'blocked');
+    const ready = r.prototypeOrderReady === true || status === 'ready-for-prototype-order';
+    const blocked = status === 'blocked' || status === 'PACKAGE_DOMAIN_NOT_READY';
+    setNvStage(confirmed ? 5 : 4, confirmed ? '人工确认已记录' : (ready ? '可人工打样' : '交付包已生成'));
+    const blockers = Array.isArray(r.blockers) ? r.blockers : (Array.isArray(r.manifest?.blockers) ? r.manifest.blockers : []);
+    const checkText = checkStats(r.verification);
+    $('#nvBody').innerHTML = `
+      <div class="nv-summary">
+        <div><b>状态：</b><span class="${ready ? 'nv-ok' : 'nv-warn'}">${esc(status)}</span></div>
+        <div><b>检查：</b>${esc(checkText)}</div>
+        <div><b>自动提交：</b>${r.autoSubmitted ? '是' : '否'} · <b>需人工上传：</b>${r.manualUploadRequired === false ? '否' : '是'}</div>
+      </div>
+      ${blockers.length ? `<ul class="nv-list">${blockers.slice(0, 6).map((b) => `<li class="nv-bad">阻断：${esc(typeof b === 'string' ? b : (b.message || b.code || JSON.stringify(b)))}</li>`).join('')}</ul>` : ''}
+      ${blocked ? `<div class="nv-empty" style="margin-top:7px"><b>这是试装/评估包，不能直接当生产文件。</b> 缺 Gerber、坐标或 DRC 时 WishEDA 不会伪造。</div>` : ''}
+      <div class="nv-actions">
+        ${r.downloadUrl ? `<a class="nv-btn primary" href="${esc(r.downloadUrl)}" download>下载交付包 ZIP</a>` : ''}
+        ${r.previewUrl ? `<a class="nv-btn" href="${esc(r.previewUrl)}" target="_blank" rel="noreferrer">看装配说明书</a>` : ''}
+        ${ready && !confirmed ? `<button class="nv-btn" id="nvConfirm">我已人工确认，记录提交意向</button>` : ''}
+        <button class="nv-btn" id="nvBackPlan">回看计划</button>
+      </div>
+      <div class="nv-empty" style="margin-top:7px">下载后请自己打开 JLC-ORDER / 装配说明核对；提交嘉立创前必须人工确认，WishEDA 不代下单。</div>`;
+    if ($('#nvConfirm')) $('#nvConfirm').addEventListener('click', () => runPackage(true));
+    $('#nvBackPlan').addEventListener('click', () => { if (state.plan?.ok) renderPlan(state.plan); else renderGoal(); });
+  }
+
+  async function runShowcase(confirmSubmit = false) {
+    if (state.busy) return;
+    state.busy = true;
+    if (!state.sessionId) showNovicePanel();
+    setNvStage(confirmSubmit ? 5 : 4, confirmSubmit ? '记录人工确认' : '生成完整样板');
+    $('#nvBody').innerHTML = `<div class="nv-summary">正在对已验证参考产品生成完整交付包（BOM / Gerber / 坐标 / STL / 装配说明）…</div>`;
+    try {
+      const r = await api('/api/showcase/package', { confirmSubmit: Boolean(confirmSubmit) });
+      logEvent(confirmSubmit ? 'showcase_confirm' : 'showcase_package', { ok: r.ok, status: r.status, prototypeOrderReady: r.prototypeOrderReady });
+      state.pkg = r;
+      const ready = r.prototypeOrderReady === true || r.status === 'ready-for-prototype-order';
+      const confirmed = r.manifest?.submission?.confirmedByUser === true;
+      const blockers = Array.isArray(r.blockers) ? r.blockers : (Array.isArray(r.manifest?.blockers) ? r.manifest.blockers : []);
+      const checkText = checkStats(r.verification);
+      const warns = Array.isArray(r.verification?.checks) ? r.verification.checks.filter((c) => c.status === 'warn') : [];
+      setNvStage(confirmed ? 5 : 4, confirmed ? '人工确认已记录' : (ready ? '样板可人工打样' : '样板未通过'));
+      $('#nvBody').innerHTML = `
+        <div class="nv-summary">
+          <div><b>样板：</b>智能环境节点（仓库内已验证）</div>
+          <div><b>状态：</b><span class="${ready ? 'nv-ok' : 'nv-bad'}">${esc(r.status || 'unknown')}</span></div>
+          <div><b>检查：</b>${esc(checkText)}</div>
+          <div><b>人工确认：</b>${confirmed ? '已记录提交意向' : '未确认'} · <b>自动提交：</b>否</div>
+          <div><b>量产：</b>不自动放行；仅支持人工打样确认。</div>
+        </div>
+        ${warns.length ? `<div class="nv-empty" style="margin-top:7px"><b>警告：</b>${esc(warns.map((c) => `${c.id} ${c.title}：${c.detail || ''}`).join('；'))}<br>Gerber/BOM/坐标/STL 仍可人工打样；EDA 源工程快照不在便携包内，二次编辑请回仓库。</div>` : ''}
+        ${blockers.length ? `<ul class="nv-list">${blockers.slice(0, 6).map((b) => `<li class="nv-bad">${esc(typeof b === 'string' ? b : (b.message || b.code || JSON.stringify(b)))}</li>`).join('')}</ul>` : ''}
+        <div class="nv-actions">
+          ${r.downloadUrl ? `<a class="nv-btn primary" href="${esc(r.downloadUrl)}" download>下载完整样板包</a>` : ''}
+          ${r.previewUrl ? `<a class="nv-btn" href="${esc(r.previewUrl)}" target="_blank" rel="noreferrer">看装配说明书</a>` : ''}
+          ${ready && !confirmed ? `<button class="nv-btn" id="nvConfirmShowcase">我已人工确认，记录提交意向</button>` : ''}
+          <button class="nv-btn" id="nvAfterShowcase">做我自己的目标</button>
+        </div>
+        <div class="nv-empty" style="margin-top:7px">打开包里的 <b>README.md → CHECKLIST.md → JLC-ORDER.md → assembly-manual.html</b>，按顺序核对再人工提交。WishEDA 不代下单。</div>`;
+      if ($('#nvConfirmShowcase')) $('#nvConfirmShowcase').addEventListener('click', () => runShowcase(true));
+      $('#nvAfterShowcase').addEventListener('click', () => { state.sessionId = null; state.plan = null; renderGoal(); });
+    } catch (e) {
+      renderError('样板包生成失败', e.message || String(e));
+    } finally { state.busy = false; }
+  }
+
+  function renderError(title, message) {
+    setNvStage(1, '需要处理');
+    $('#nvBody').innerHTML = `
+      <div class="nv-summary"><div><b>${esc(title)}</b></div><div class="nv-bad">${esc(message)}</div></div>
+      <div class="nv-actions"><button class="nv-btn" id="nvRetryGoal">重新开始</button></div>`;
+    $('#nvRetryGoal').addEventListener('click', () => { state.sessionId = null; state.plan = null; renderGoal(); });
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => { init().catch((e) => toast(`新手引导启动失败：${e.message || e}`, 'bad')); }, 120);
+  });
+})();
+
+

@@ -1,6 +1,6 @@
 {
   "name": "wisheda",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "许愿EDA：从目标到选件、设计计划、系统评估与嘉立创EDA真实证据链的开放式硬件工程 Agent。",
   "type": "module",
   "private": false,
@@ -12,7 +12,7 @@
     "wisheda": "bin/wisheda.mjs"
   },
   "scripts": {
-    "test": "node --test test/agent-loop.test.mjs test/cli.test.mjs test/drc.test.mjs test/eco.test.mjs test/eprj3-reader.test.mjs test/handoff.test.mjs test/mcp-client.test.mjs test/report.test.mjs test/rules.test.mjs test/viewer.test.mjs test/cad.test.mjs test/product.test.mjs test/eda-placement.test.mjs test/open.test.mjs test/assess.test.mjs test/wish.test.mjs test/handoff-package.test.mjs",
+    "test": "node --test test/agent-loop.test.mjs test/cli.test.mjs test/drc.test.mjs test/eco.test.mjs test/eprj3-reader.test.mjs test/handoff.test.mjs test/mcp-client.test.mjs test/report.test.mjs test/rules.test.mjs test/viewer.test.mjs test/cad.test.mjs test/product.test.mjs test/eda-placement.test.mjs test/open.test.mjs test/assess.test.mjs test/wish.test.mjs test/handoff-package.test.mjs test/onboarding.test.mjs",
     "doctor": "node bin/wisheda.mjs doctor",
     "inspect": "node bin/wisheda.mjs inspect test/fixtures/demo-board",
     "audit": "node bin/wisheda.mjs audit test/fixtures/demo-board --out reports/demo-report.md",

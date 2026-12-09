@@ -278,3 +278,23 @@ node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/ma
 > 设计、边界与复现步骤：`docs/WishEDA_EDA封装落位_v0.1.md`。
 
 
+
+## 8. 新手安装与引导（v0.8.0）
+
+| 编号 | 验收项 | 当前状态 |
+|---|---|---|
+| A-16 | 下载 Portable 包后能安装到桌面 | 通过：`install.ps1` 复制到桌面、创建 `WishEDA.lnk`；实测 `/health` 200 |
+| A-17 | 首次打开有欢迎引导页 | 通过：`01-welcome.png`；说明“辅助设计不是自动量产” |
+| A-18 | API 选填 + 获取入口 + 测试/跳过 | 通过：6 家卡片；本地 11434 未启动时中文报错；跳过可进主界面 |
+| A-19 | 进入主界面打招呼 + 导览 | 通过：`04-hello.png`、`05–07-tour-*.png` |
+| A-20 | 问“想做什么物件”并走完问答 | 通过：5 个问题、全推荐值、设计计划 12 行/15 件/¥18.30 |
+| A-21 | 自定义目标交付包不伪造 | 通过：`blocked`，7 通过/2 失败/4 未跑；有下载/装配说明，无人工确认按钮 |
+| A-22 | 已验证样板可人工打样 | 通过：`ready-for-prototype-order`；仓库版 11 通过/0 失败/2 未跑；安装版 10 通过/0 失败/2 未跑/1 警告（EDA 源快照不随便携包） |
+| A-23 | 人工确认不自动下单 | 通过：`SUBMIT-INTENT.json` 的 `confirmedByUser=true`、`autoSubmitted=false` |
+| A-24 | API Key 不泄露 | 通过：SETUP-01/03；静态服务器 403；包内敏感扫描 PKG-09 |
+| A-25 | 真实浏览器全流程无脚本异常 | 通过：`hardErrors=[]`，3D canvas=true，13 张截图 |
+| A-26 | 全量测试 | 通过：84/84 |
+
+不能宣称：任意目标自动出 PCB/Gerber；已量产；安装包无需 Node 运行时。
+
+详细复现：`docs/onboarding-v0.8.0.md`、`docs/retrospective-v0.8.0.md`。
