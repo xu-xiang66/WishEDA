@@ -1,0 +1,30 @@
+WishEDA v0.8.0 发布记录
+========================
+
+时间：2026-12-09（UTC+8）
+版本：0.8.0
+Git commit：2607e6245674d18c9c1c8402b0e420b0dcad159c
+Tag：v0.8.0
+Release：https://github.com/xu-xiang66/WishEDA/releases/tag/v0.8.0
+CI：https://github.com/xu-xiang66/WishEDA/actions/runs/48216414715（success）
+
+资产（随标签提交到仓库 dist/，因当前网络对 Release 上传接口重置）：
+- WishEDA_v0.8.0_Source.zip
+  size 3,539,658 B
+  sha256 6C28C838958D0343AF71384F75944AB56542F902F021D5248CD76B4A8CD4E677
+- WishEDA_v0.8.0_Portable.zip
+  size 4,095,890 B
+  sha256 D7CB8ADEC4DF01BEA5B8FC4D4566B6B94AC8739FB752F8B8B504367A4700B325
+
+验证：
+- npm test 84/84 pass
+- 仓库版真实 Chrome：欢迎→API→打招呼→导览→目标→计划→blocked 包→ready 样板→人工确认
+- 安装版：Portable 解压→install.ps1→桌面 WishEDA→/health 200→完整流程
+- 安装版样板：ready-for-prototype-order；10 pass / 0 fail / 2 not-run / 1 warn（EDA 源快照不随便携包）
+- 人工确认：confirmedByUser=true，autoSubmitted=false
+- 敏感信息：仓库与便携包未命中临时 key/base/model 标识；安装版本地配置为 skip、空 key
+
+边界：
+- 任意目标仍不能自动出 PCB/Gerber；自定义目标只到设计计划 + 试装/阻断包
+- 未打样、未拼板、未嘉立创工艺复核、未实物上电/热/EMC/跌落
+- 安装包需要 Node.js 20+
