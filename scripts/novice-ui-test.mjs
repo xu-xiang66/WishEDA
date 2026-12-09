@@ -189,7 +189,19 @@ async function main() {
     log('blank_canvas', blank);
     if (!blank.empty || !blank.briefHidden || !blank.bomHidden) throw new Error('进入主界面时中央不是空白画布');
     await shot('08-goal-blank', true);
+    const chatMode = await evalJs(`({
+      hasChat: !!document.querySelector('#nvChatInput'),
+      hasSend: !!document.querySelector('#nvChatSend'),
+      hasStructured: !!document.querySelector('#nvStructured'),
+      hasGoal: !!document.querySelector('#nvGoal')
+    })`);
+    log('chat_mode_default', chatMode);
+    if (!chatMode.hasChat || !chatMode.hasSend || !chatMode.hasStructured) throw new Error('新手入口没有默认进入对话建模');
+    if (chatMode.hasGoal) throw new Error('对话建模默认不应直接显示问答表单');
+    await shot('08b-chat-default', true);
 
+    await click('#nvStructured');
+    await waitFor('document.querySelector("#nvGoal")', 3000, '问答模式目标框');
     const goal = '阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，预算50元以内';
     await fill('#nvGoal', goal);
     await click('#nvStart');
@@ -271,8 +283,12 @@ async function main() {
       text: await evalJs('document.querySelector("#nvBody")?.innerText.slice(0, 900)'),
       stage: await evalJs('document.querySelector("#nvStage")?.innerText'),
       hasDownload: await evalJs('!!document.querySelector("a[href*=\\"/api/wish/download\\"]")'),
-      hasConfirm: await evalJs('!!document.querySelector("#nvConfirm")')
+      hasConfirm: await evalJs('!!document.querySelector("#nvConfirm")'),
+      hasBlockedShowcase: await evalJs('!!document.querySelector("#nvShowcaseBlocked")')
     });
+    if (!(await evalJs('!!document.querySelector("#nvShowcaseBlocked")'))) {
+      throw new Error('阻断包缺少“看能打样的完整样板”入口');
+    }
     const pkgStage = await evalJs('document.querySelector("#nvStage")?.innerText || ""');
     if (pkgStage.includes('人工确认')) throw new Error('生成交付包时误触发了人工确认门');
     await shot('14-package-blocked', true);
@@ -303,15 +319,27 @@ async function main() {
       log('showcase_confirm', {
         stage: await evalJs('document.querySelector("#nvStage")?.innerText'),
         confirmedByUser: intent.confirmedByUser,
-        autoSubmitted: intent.autoSubmitted
+        autoSubmitted: intent.autoSubmitted,
+        restartVisible: await evalJs(`(() => {
+          const b = document.querySelector('#nvRestartTop');
+          if (!b) return false;
+          const r = b.getBoundingClientRect();
+          return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= innerHeight;
+        })()`)
       });
+      if (!(await evalJs(`(() => {
+        const b = document.querySelector('#nvRestartTop');
+        if (!b) return false;
+        const r = b.getBoundingClientRect();
+        return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= innerHeight;
+      })()`))) throw new Error('样板确认后缺少可见的“从头开始”入口');
       await shot('16-showcase-confirmed', true);
     } else {
       log('showcase_not_ready', { stage: showcaseStage });
     }
 
-    if (await evalJs('!!document.querySelector("#nvAfterShowcase")')) {
-      await click('#nvAfterShowcase');
+    if (await evalJs('!!document.querySelector("#nvRestartTop")')) {
+      await click('#nvRestartTop');
       await sleep(600);
       const backBlank = await evalJs(`({
         empty: !!document.querySelector('#wishEmpty') && !document.querySelector('#wishEmpty').hidden,
@@ -319,9 +347,11 @@ async function main() {
         bomHidden: !!document.querySelector('#bomCard')?.hidden
       })`);
       log('back_to_blank', backBlank);
-      if (!backBlank.empty || !backBlank.briefHidden) throw new Error('“做我自己的目标”没有回到空白画布');
+      if (!backBlank.empty || !backBlank.briefHidden) throw new Error('“从头开始”没有回到空白画布');
       await shot('17-back-to-blank', true);
 
+      await click('#nvStructured');
+      await waitFor('document.querySelector("#nvGoal")', 3000, '机器人问答目标框');
       await fill('#nvGoal', '自动跟随行李架，替换原轮子，加电池和控制模块，跟随遥控器，带避障');
       await click('#nvStart');
       await waitFor('document.querySelector("#nvConfirmQ")', 12000, '机器人第一题');

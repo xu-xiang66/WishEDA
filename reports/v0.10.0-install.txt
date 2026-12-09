@@ -1,0 +1,22 @@
+
+== WishEDA v0.10.0 安装 ==
+安装目录：C:\Users\Administrator\Desktop\WishEDA
+临时日志：C:\Users\Administrator\AppData\Local\Temp\WishEDA-install.log
+
+== 1/5 检查 Node.js ==
+Node：C:\Program Files\nodejs\node.exe v24.16.0
+
+== 2/5 复制程序到桌面 ==
+程序已复制。
+
+== 3/5 准备运行依赖 ==
+安装包已内置运行依赖，跳过 npm 下载。
+
+== 4/5 创建桌面快捷方式 ==
+快捷方式：C:\Users\Administrator\Desktop\WishEDA.lnk
+
+== 5/5 完成 ==
+安装完成。双击桌面 WishEDA 即可启动。
+第一次会看到欢迎页 → API 选填 → 打招呼 → 导览 → 说目标。
+
+

@@ -264,6 +264,46 @@
     return `${p.id}|${p.label}|${p.size?.join('x')}`;
   }
 
+  function fromAgent(spec, prev) {
+    const product = TYPE[spec?.product] ? spec.product : 'device';
+    const envelope = spec?.envelope || { w: 120, d: 90, h: 50 };
+    const parts = (spec?.components || []).map((c, i) => ({
+      id: c.id || `part-${i + 1}`,
+      label: c.label || c.kind || `元件 ${i + 1}`,
+      kind: c.kind || 'generic',
+      size: c.size || [10, 10, 5],
+      pos: c.pos || [0, 0, (c.size?.[2] || 5) / 2],
+      color: c.color || '#62c9ff',
+      role: c.role || 'part',
+      labelOn: Boolean(c.labelOn)
+    }));
+    const major = parts.filter((p) => p.labelOn).slice(0, 4).map((p) => p.label);
+    const concept = {
+      schema: 'wisheda.wish-concept.v2',
+      source: 'agent',
+      title: spec?.title || '对话中的产品',
+      kind: product,
+      type: TYPE[product] || TYPE.device,
+      envelope,
+      parts,
+      pcb: spec?.pcb || null,
+      brief: {
+        heard: spec?.heard || '（还没说目标）',
+        type: TYPE[product] || TYPE.device,
+        known: (major.length ? major : parts.slice(0, 4).map((p) => p.label)).slice(0, 5),
+        unknown: spec?.questions?.length ? spec.questions : ['下一步由你决定'],
+        progress: `Agent 场景 · ${parts.length} 个元件`
+      },
+      status: '视觉仿真 · 由对话生成；不是可制造结构',
+      stage: 'chat',
+      pendingLabel: ''
+    };
+    concept.changes = spec?.changes?.length
+      ? spec.changes.map((s) => String(s || '').replace(/^\s*([+\-~])\s*[+\-~]?\s*/, '$1 ').trim()).filter(Boolean).slice(0, 6)
+      : diff(prev, concept);
+    return concept;
+  }
+
   function diff(prev, next) {
     if (!prev) {
       const major = (next.parts || []).filter((p) => p.labelOn).slice(0, 4).map((p) => p.label);
@@ -281,9 +321,10 @@
     const a = prev.envelope || {};
     const b = next.envelope || {};
     if (a.w !== b.w || a.d !== b.d || a.h !== b.h) out.push(`~ 包络：${a.w}×${a.d}×${a.h} → ${b.w}×${b.d}×${b.h} mm`);
+    if (JSON.stringify(prev.pcb || null) !== JSON.stringify(next.pcb || null)) out.push('~ PCB 排版 / 走线已更新');
     if (!out.length) out.push(`= ${next.pendingLabel || '形状不变'}：只更新说明/状态`);
     return out.slice(0, 6);
   }
 
-  window.WishEDAConcept = { build, diff, kindOf, TYPE };
+  window.WishEDAConcept = { build, fromAgent, diff, kindOf, TYPE };
 })();

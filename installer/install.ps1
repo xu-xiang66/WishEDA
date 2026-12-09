@@ -1,4 +1,4 @@
-﻿param(
+param(
   [string]$InstallDir = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'WishEDA'),
   [switch]$NoShortcut,
   [switch]$NoLaunch,
@@ -21,7 +21,7 @@ function Write-Log([string]$Text) {
 }
 
 try {
-  Write-Step "WishEDA v0.9.0 安装"
+  Write-Step "WishEDA v0.10.0 安装"
   Write-Host "安装目录：$InstallDir"
   Write-Host "临时日志：$Log"
   Write-Log "install start source=$Source target=$InstallDir"
@@ -126,3 +126,4 @@ try {
   Write-Host "日志：$Log"
   exit 1
 }
+

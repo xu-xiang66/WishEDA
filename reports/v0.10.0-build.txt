@@ -1,0 +1,22 @@
+{
+  "schema": "wisheda.release.v1",
+  "version": "0.10.0",
+  "builtAt": "2026-12-09T06:10:04.201Z",
+  "source": {
+    "file": "D:\\XUYU-AGI\\WishEDA\\dist\\WishEDA_v0.10.0_Source.zip",
+    "size": 3597154,
+    "sha256": "A84C58EE786B8B4FFA0B5C86C51A734C63498516B1F103BCB14EB3FFA58F2564"
+  },
+  "portable": {
+    "file": "D:\\XUYU-AGI\\WishEDA\\dist\\WishEDA_v0.10.0_Portable.zip",
+    "size": 4153394,
+    "sha256": "15F691D924DF67B00C3D2709556AF9357D1EDFA4EC05770DE5C6AF7C7A62DA22"
+  },
+  "runtimeDeps": [
+    "fflate@0.8.4",
+    "manifold-3d@3.5.5"
+  ],
+  "note": "Portable 包内置运行依赖，但仍需要本机 Node.js 20+；不含 API Key、.wisheda、work、dist、reports。"
+}
+
+

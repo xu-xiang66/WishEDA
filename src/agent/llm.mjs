@@ -1,4 +1,4 @@
-export async function chat({ baseUrl, apiKey, model, messages, tools, timeoutMs = 120000 }) {
+export async function chat({ baseUrl, apiKey, model, messages, tools, timeoutMs = 120000, maxTokens, chatTemplateKwargs, responseFormat }) {
   const url = `${String(baseUrl).replace(/\/+$/, '')}/chat/completions`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -8,6 +8,9 @@ export async function chat({ baseUrl, apiKey, model, messages, tools, timeoutMs 
       messages,
       temperature: 0.2
     };
+    if (maxTokens) body.max_tokens = maxTokens;
+    if (chatTemplateKwargs) body.chat_template_kwargs = chatTemplateKwargs;
+    if (responseFormat) body.response_format = responseFormat;
     if (Array.isArray(tools) && tools.length) {
       body.tools = tools;
       body.tool_choice = 'auto';

@@ -24,7 +24,10 @@
     previewAnswers: {},
     qIndex: 0,
     pendingLabel: '',
-    concept: null
+    concept: null,
+    chatHistory: [],
+    chatBusy: false,
+    agentMode: true
   };
 
   async function api(path, body) {
@@ -101,7 +104,7 @@
         <section class="we-panel">
           <div class="we-pane" data-pane="welcome">
             <div class="we-kicker">WishEDA · 新手模式</div>
-            <h1 class="we-title">把一句愿望，<br>变成<em>能打样的硬件</em></h1>
+            <h1 class="we-title">把一句愿望，<br>变成<em>可检查的硬件方案</em></h1>
             <p class="we-sub">你不需要先会画原理图。先说你想要什么，WishEDA 会问几个关键问题，再把选件、BOM、3D 外壳、装配说明和制造检查整理成一条可核验的路径。</p>
             <div class="we-callout green"><b>中间一开始是空白的。</b> 只有你说了目标，第一版轮廓才会出现；之后每回答一个问题，中间会同步改变，并在左下角标出“加了什么 / 改了什么”。确认前都只是预览。</div>
             <div class="we-grid">
@@ -424,13 +427,24 @@
     card.id = 'nvPanel';
     card.innerHTML = `
       <div class="nv-head"><b>新手许愿</b><span class="we-small" id="nvStage">第 1/5 步 · 说目标</span></div>
-      <div class="nv-sub">不知道元件型号也没关系。先写目标，再按推荐值回答几个问题。</div>
+      <div class="nv-actions" style="margin:0 0 5px"><button class="nv-btn" id="nvRestartTop" title="清空当前会话，回到空白工作台">从头开始</button></div>
+      <div class="nv-sub" id="nvSub">不知道元件型号也没关系。先写目标，再按推荐值回答几个问题。</div>
       <div class="nv-steps" id="nvSteps">
         <span class="nv-step on">目标</span><span class="nv-step">选件</span><span class="nv-step">设计</span><span class="nv-step">交付包</span><span class="nv-step">人工确认</span>
       </div>
       <div id="nvBody"></div>`;
     aside.insertBefore(card, aside.firstChild);
+    $('#nvRestartTop').addEventListener('click', resetWish);
     renderGoal();
+  }
+
+  function resetWish() {
+    state.sessionId = null;
+    state.plan = null;
+    state.pkg = null;
+    state.pendingGoal = '';
+    renderGoal();
+    window.WishEDAView?.showBlank?.();
   }
 
   function setNvStage(index, text) {
@@ -446,9 +460,61 @@
     state.qIndex = 0;
     state.pendingLabel = '';
     state.concept = null;
+    state.chatHistory = [];
+    state.chatBusy = false;
+    state.agentMode = true;
+    window.WishEDAView?.showBlank?.();
+    setNvStage(1, '对话建模');
+    const configured = Boolean(state.setup?.configured);
+    const sub = $('#nvSub'); if (sub) sub.textContent = '直接说目标；每一句都会请求模型，元件/外壳/PCB 会热更新。';
+    const modelLabel = configured
+      ? (state.setup?.provider === 'local' ? '已接入本地模型' : `已接入 ${esc(state.setup?.model || '模型')}`)
+      : '未接入模型：可先走问答模式';
+    $('#nvBody').innerHTML = `
+      <div class="nv-agent"><b>WishEDA · 对话建模</b><p>中间现在是空白工作台。直接说你想做什么；我会每句调用一次模型，把元件、外壳和 PCB 排版加到中间。<br><span class="nv-model ${configured ? 'on' : ''}">${modelLabel}</span></p></div>
+      <div class="nv-chat-log" id="nvChatLog">
+        <div class="nv-msg agent"><b>WishEDA</b><p>先不用懂电路。比如：“做一个阳台温湿度计，ESP32-C3，SHT30，USB-C 供电，带小屏，透明磨砂外壳。”<br>然后再说：“屏幕放正面”“板子改成 60×40”“外壳开一个透气孔”。</p></div>
+      </div>
+      <textarea class="nv-goal nv-chat-input" id="nvChatInput" placeholder="一句一句说：先做什么？再加什么？哪里要改？"></textarea>
+      <div class="we-chips" style="margin-top:6px">
+        <button class="we-chip" data-nv-fill="做一个阳台温湿度计：ESP32-C3 主控，SHT30 传感器，USB-C 供电，带一块小屏，透明磨砂外壳。">温湿度计</button>
+        <button class="we-chip" data-nv-fill="做一个桌面小风扇：USB-C 供电，三档按键，白色外壳，电机和扇叶要能看清。">桌面小风扇</button>
+        <button class="we-chip" data-nv-fill="自动跟随行李架：替换原轮子，加电池和控制模块，遥控器跟随，带避障和急停。">跟随行李架</button>
+      </div>
+      <div class="nv-actions">
+        <button class="nv-btn primary" id="nvChatSend">发给 Agent</button>
+        <button class="nv-btn" id="nvStructured">改用问答选件</button>
+        <button class="nv-btn" id="nvShowcase">看完整样板</button>
+      </div>
+      <div class="nv-empty" style="margin-top:7px">每句话都会请求你接入的模型；返回的是视觉仿真场景，不会自动下单，也不能直接当 Gerber/STL。</div>`;
+    $$('#nvBody [data-nv-fill]').forEach((b) => b.addEventListener('click', () => {
+      const input = $('#nvChatInput');
+      if (input) { input.value = b.dataset.nvFill || ''; input.focus(); }
+    }));
+    $('#nvChatSend').addEventListener('click', () => {
+      const v = ($('#nvChatInput').value || '').trim();
+      if (!v) { toast('先说一句你想做什么。', 'bad'); $('#nvChatInput').focus(); return; }
+      sendAgentMessage(v);
+    });
+    $('#nvChatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#nvChatSend')?.click(); }
+    });
+    $('#nvStructured').addEventListener('click', () => renderGoalForm(goal));
+    $('#nvShowcase').addEventListener('click', () => runShowcase(false));
+  }
+
+  function renderGoalForm(goal = '') {
+    state.agentMode = false;
+    state.answers = {};
+    state.previewAnswers = {};
+    state.qIndex = 0;
+    state.pendingLabel = '';
+    state.concept = null;
     window.WishEDAView?.showBlank?.();
     setNvStage(1, '说目标');
+    const sub = $('#nvSub'); if (sub) sub.textContent = '不知道元件型号也没关系。先写目标，再按推荐值回答几个问题。';
     $('#nvBody').innerHTML = `
+      <div class="nv-agent"><b>WishEDA · 问答选件</b><p>先用一句话说目标，我再逐题问关键选择；这条路径可以生成设计计划和交付包检查。</p></div>
       <textarea class="nv-goal" id="nvGoal" placeholder="例如：阳台温湿度计，USB-C 供电，WiFi 上报，3D 打印外壳">${esc(goal)}</textarea>
       <div class="we-chips" style="margin-top:6px">
         <button class="we-chip" data-nv-sample="阳台温湿度计，USB-C 供电，WiFi 上报，3D 打印外壳，预算 50 元以内">温湿度计</button>
@@ -457,6 +523,7 @@
       </div>
       <div class="nv-actions">
         <button class="nv-btn primary" id="nvStart">开始许愿</button>
+        <button class="nv-btn" id="nvAgentMode">回到对话建模</button>
         <button class="nv-btn" id="nvShowcase">看完整样板</button>
       </div>
       <div class="nv-empty" style="margin-top:7px">中间现在是空白工作台。你写下目标后，才会出现第一版概念包络；样板是已验证参考产品，不会默认加载。</div>`;
@@ -469,7 +536,79 @@
       if (!v) { toast('先写一句你想做的物件。', 'bad'); $('#nvGoal').focus(); return; }
       startWish(v);
     });
+    $('#nvAgentMode').addEventListener('click', () => renderGoal(goal));
     $('#nvShowcase').addEventListener('click', () => runShowcase(false));
+  }
+
+  function appendChat(role, text, kind = '', changes = null) {
+    const log = $('#nvChatLog');
+    if (!log) return null;
+    const el = document.createElement('div');
+    el.className = `nv-msg ${role} ${kind}`.trim();
+    el.innerHTML = `<b>${role === 'user' ? '你' : 'WishEDA'}</b><p>${esc(text)}</p>${Array.isArray(changes) && changes.length ? `<ul>${changes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}`;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    return el;
+  }
+
+  async function sendAgentMessage(message) {
+    if (state.chatBusy) return;
+    state.chatBusy = true;
+    appendChat('user', message);
+    const input = $('#nvChatInput');
+    if (input) input.value = '';
+    const btn = $('#nvChatSend');
+    if (btn) { btn.disabled = true; btn.textContent = '模型正在画…'; }
+    const typing = appendChat('agent', '正在把这句话变成场景…', 'typing');
+    const typingStart = Date.now();
+    const typingTimer = setInterval(() => {
+      const p = typing?.querySelector?.('p');
+      if (p) p.textContent = `模型正在画… ${Math.round((Date.now() - typingStart) / 1000)}s（本机大模型越忙越慢）`;
+    }, 1000);
+    state.chatHistory.push({ role: 'user', content: message });
+    try {
+      const summary = state.concept ? {
+        title: state.concept.title,
+        product: state.concept.kind,
+        envelope: state.concept.envelope,
+        components: (state.concept.parts || []).map((p) => ({
+          id: p.id, label: p.label, kind: p.kind || p.id, size: p.size, pos: p.pos, color: p.color
+        })),
+        pcb: state.concept.pcb
+      } : null;
+      const r = await api('/api/wish/chat', {
+        message,
+        history: state.chatHistory.slice(-8),
+        state: summary
+      });
+      if (!r.ok) throw new Error(r.error?.message || '模型没有返回场景');
+      const engine = window.WishEDAConcept;
+      if (!engine?.fromAgent) throw new Error('页面缺少对话场景转换器');
+      const concept = engine.fromAgent(r.spec, state.concept);
+      state.goal = r.spec.goal || message;
+      state.concept = concept;
+      window.WishEDAView?.renderConcept?.(concept);
+      typing?.remove();
+      clearInterval(typingTimer);
+      appendChat('agent', r.reply || '已更新场景。', 'ok', concept.changes);
+      const badge = document.createElement('div');
+      badge.className = 'nv-agent-meta';
+      badge.textContent = `模型已调用${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''} · ${concept.parts.length} 个元件${concept.pcb ? ' · PCB 已排版' : ''}`;
+      $('#nvChatLog')?.appendChild(badge);
+      $('#nvChatLog') && ($('#nvChatLog').scrollTop = $('#nvChatLog').scrollHeight);
+      state.chatHistory.push({ role: 'assistant', content: r.reply || '已更新场景。' });
+      logEvent('agent_chat', { message, parts: concept.parts.length, pcb: Boolean(concept.pcb), ms: r.ms });
+    } catch (e) {
+      typing?.remove();
+      clearInterval(typingTimer);
+      appendChat('agent', `这次没画出来：${e.message || e}`, 'bad');
+      logEvent('agent_chat_fail', { message, error: e.message || String(e) });
+    } finally {
+      clearInterval(typingTimer);
+      state.chatBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '发给 Agent'; }
+      if ($('#nvChatSend')) $('#nvChatSend').disabled = false;
+    }
   }
 
   function applyConcept(stage = 'question', pendingLabel = '', keepChanges = false) {
@@ -732,11 +871,13 @@
       <div class="nv-actions">
         ${r.downloadUrl ? `<a class="nv-btn primary" href="${esc(r.downloadUrl)}" download>下载交付包 ZIP</a>` : ''}
         ${r.previewUrl ? `<a class="nv-btn" href="${esc(r.previewUrl)}" target="_blank" rel="noreferrer">看装配说明书</a>` : ''}
+        ${blocked ? `<button class="nv-btn" id="nvShowcaseBlocked">看能打样的完整样板</button>` : ''}
         ${ready && !confirmed ? `<button class="nv-btn" id="nvConfirm">我已人工确认，记录提交意向</button>` : ''}
         <button class="nv-btn" id="nvBackPlan">回看计划</button>
       </div>
       <div class="nv-empty" style="margin-top:7px">下载后请自己打开 JLC-ORDER / 装配说明核对；提交嘉立创前必须人工确认，WishEDA 不代下单。</div>`;
     if ($('#nvConfirm')) $('#nvConfirm').addEventListener('click', () => runPackage(true));
+    if ($('#nvShowcaseBlocked')) $('#nvShowcaseBlocked').addEventListener('click', () => runShowcase(false));
     $('#nvBackPlan').addEventListener('click', () => { if (state.plan?.ok) renderPlan(state.plan); else renderGoal(); });
   }
 

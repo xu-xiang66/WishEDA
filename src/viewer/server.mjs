@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { publicSetup, saveSetup, testModel, greetingModel } from './setup.mjs';
+import { chatWish } from './wish-agent.mjs';
 import {
   startGuideWish,
   answerGuideWish,
@@ -158,6 +159,20 @@ export function createViewerServer(rootDir, opts = {}) {
           sendJson(res, 200, appendGuideEvent(root, input));
         } catch (e) {
           sendJson(res, 422, { ok: false, error: { message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/wish/chat') {
+        try {
+          const input = await readJsonBody(req, 128 * 1024);
+          const result = await chatWish(root, input);
+          sendJson(res, 200, result);
+        } catch (e) {
+          const status = e?.code === 'MODEL_NOT_CONFIGURED' ? 409 : 422;
+          sendJson(res, status, {
+            ok: false,
+            error: { code: e?.code || 'AGENT_CHAT_FAILED', message: e?.message || String(e), raw: e?.raw }
+          });
         }
         return;
       }
