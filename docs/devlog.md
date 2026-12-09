@@ -213,7 +213,7 @@
 
 ### 2026-12-09 00:51–01:00 真实模型接入与验收修复
 
-- 用真实模型 `qwen4-35b-a3b-ud-iq3_xxs` 跑通只读 Agent：模型按指令调用一次 `lceda-pro.call`，对 `PCB4` 执行 `pcb_Drc.checkDetailed({})`，返回 `ok=true / steps=2 / passed / totalCount=0`。
+- 用真实模型 `本地临时 OpenAI 兼容模型` 跑通只读 Agent：模型按指令调用一次 `lceda-pro.call`，对 `PCB4` 执行 `pcb_Drc.checkDetailed({})`，返回 `ok=true / steps=2 / passed / totalCount=0`。
 - 脱敏轨迹保存到 `docs/evidence/model-run-20261209.jsonl`；说明见 `docs/model-verification.md`。
 - 修复 README 复现链：补 `npm ci`，补 3 个最小案例与预期结果；测试结果从旧的 42/42 改为 45/45。
 - 删除 README、`.env.example` 中的临时本地端点字样；仓库扫描无 API Key、无临时端点。
@@ -283,3 +283,24 @@
 - 复查修复：`wish.md` 的覆盖示例改为通用 `--answer <编号>=<候选 id>`，不再对移动会话误用 W-02；移动评估写入 `wish.confirmedChoices`，C-01/C-02 等选择可见但不改变 `no-go`。
 - 发布前复核旧 EDA 证据：`wisheda eda-verify` 15/15 PASS，`physicalTested=false`；记录在 `reports/v0.6.0-eda-verify.txt`，不写成 v0.6 新生成 PCB/DRC/Gerber。
 - 边界：v0.6.0 是“许愿会话/计划/评估/发现层”，不是“任意产品自动出板”；没有 v0.6 新 PCB/DRC/Gerber，没有真实移动平台/台架测试，没有接大模型 API。
+
+### 2026-12-09 10:40–12:20 v0.7.0 制造交付包
+
+- 先复盘 v0.6 边界：`wish --plan` 只到设计计划/系统评估，用户仍拿不到 STL、BOM-JLC/CPL-JLC、Gerber 齐套包、装配说明和人工确认门。v0.7 只补“设计后→打样前”这一段，不改 EDA 生成能力，也不接大模型 API。
+- 新增 `src/handoff/xlsx.mjs`：极简 XLSX 读取器，读共享字符串和第一个工作表，把嘉立创 BOM/坐标 xlsx 转成可校验对象；支持 `Designator`、`Mid X`、`Mid Y`、`Rotation`、`Layer`、`Supplier Part`。
+- 新增 `src/handoff/artifacts.mjs`：文件记录/SHA256、OBJ→ASCII STL（n-gon 扇形三角化/负索引/按三角形重算法线）、STL 三角面计数、试装外壳、敏感信息扫描。
+- 新增 `src/handoff/documents.mjs`：README/CHECKLIST/JLC-ORDER/assembly-manual.md|html/test-checklist/print-settings/SUBMIT-INTENT/JLC-UPLOAD。
+- 新增 `src/handoff/package.mjs`：`wisheda.handoff.v1`，支持 `source=product` 与 `source=wish-plan`；检查 PKG-01～PKG-13；校验 VERIFY-01～VERIFY-05；生成 manifest/verification。
+- `src/cad/kernel.mjs` 新增 `meshToStl`/`writeStl`，`writeEnclosure` 支持自定义 `baseName`，`meshToObj` 支持材质名；`src/handoff/check.mjs` 的 `POS_HINT` 增加 `cpl`，修复 CPL.xlsx 被误判“没有坐标”。
+- `src/open/wish.mjs` 升到 0.7.0，新增 `packageWish`：只有 `stage=design-plan` 才允许打包；移动平台/发现报告返回 `PACKAGE_DOMAIN_NOT_READY`。
+- `bin/wisheda.mjs` 新增 `package`、`wish --package`、`--confirm-submit`、`--verify`、`--no-eda-source`；帮助文本升到 0.7.0。
+- 新增 `test/handoff-package.test.mjs` 6 个用例：参考产品齐套包、校验器篡改检测、人工确认门、许愿低电压阻断、移动平台拒绝、敏感信息扫描。
+- 实跑参考产品：`status=ready-for-prototype-order`，15 位号，LCSC 15/15，BOM 12 行，CPL 15 行，STL 2180 面，44 个记录文件，11 pass / 0 fail / 2 not-run；`PKG-10` 实物测试、`PKG-11` 拼板/工艺复核 not-run，阻断量产不阻断样机。
+- 实跑人工确认：`--confirm-submit` 后 `status=confirmed-manual-submit`、`confirmedByUser=true`、`autoSubmitted=false`、`manualUploadRequired=true`；再次 `--verify` 仍 PASS。
+- 实跑许愿低电压：`status=blocked`，15 位号，LCSC 0/15，试装 STL 2180 面，7 pass / 2 fail / 4 not-run；缺 Gerber/钻孔、BOM/坐标、DRC、真实板框，`JLC-ORDER.md` 明确“不能提交打样”。
+- 实跑移动平台：`wish --plan` 只出 assessment；`packageWish` 返回 `PACKAGE_DOMAIN_NOT_READY`，不创建 handoff 目录。
+- 敏感信息：包内扫描 `临时本地密钥模式`、`本地临时端点模式`、Bearer、私钥等未命中；`design/eda-placement.json` 的 `sourceProject` 替换为 `[已隐去本机路径]`。
+- 文档：新增 `docs/WishEDA_制造交付包_v0.1.md`、`docs/retrospective-v0.7.0.md`；README/验收表/架构/台账同步到 0.7.0。
+- 测试：`npm test` **81/81 通过**（49 原有 + 9 open + 1 蜂鸣器 + 6 assess + 10 wish + 6 handoff-package）。
+- 边界：没有自动生成原理图/PCB；参考产品仍用 v0.3 的真实 Gerber/BOM/坐标/IPC；没有拼板/工艺复核/实物测试；许愿域只有试装包；移动平台仍不能做实物；只输出 ASCII STL，未做 3MF/STEP。
+

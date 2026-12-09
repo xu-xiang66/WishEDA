@@ -231,3 +231,13 @@ node bin/wisheda.mjs wish "阳台温湿度计，USB-C供电，WiFi上报，3D打
 - [SchGen](https://arxiv.org/pdf/2605.30345)
 - [Anthropic: Claude can design electronic prototypes](https://www.anthropic.com/research/claude-electronics-design)
 - [JLCPCB: EasyEDA Extension API Guide](https://jlcpcb.com/blog/easyeda-extension-api-guide)
+
+## v0.7.0 追加：制造交付包不是“自动出板”
+
+`package` 只消费已有真实证据：
+
+- 参考产品：`viewer/product-state.json` + `reports/eda-placement.json` + `viewer/manufacturing/` + `viewer/enclosure.obj`；
+- 许愿低电压：`plan/design.json` + `plan/bom.csv`，没有 EDA 时只出试装 STL + BOM，状态 `blocked`；
+- 移动平台：拒绝打包，返回 `PACKAGE_DOMAIN_NOT_READY`。
+
+`ready-for-prototype-order` 的门槛是：BOM/坐标 15/15、Gerber/钻孔齐套、DRC 0、STL 三角面 > 0、装配说明存在、无密钥、哈希一致。它不代表拼板/工艺复核/实物测试通过，`productionReady` 永远 false。详见 `docs/WishEDA_制造交付包_v0.1.md`。

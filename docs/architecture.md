@@ -5,7 +5,7 @@
 ```text
 ┌─────────────────────────────────────────────┐
 │ bin/wisheda.mjs                             │
-│ doctor / inspect / audit / drc / eco / handoff / mcp-tools / ask / open / wish │
+│ doctor / inspect / audit / drc / eco / handoff / mcp-tools / ask / open / wish / package │
 └───────────────┬─────────────────────────────┘
                 │
 ┌───────────────▼─────────────────────────────┐
@@ -184,6 +184,20 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 边界：这是“许愿交互/状态/门禁”层，不是“任意产品自动出板”。没有真实原理图/PCB/DRC/台架证据时，G3–G5 仍不通过。详见 `docs/WishEDA_许愿式智能体_v0.1.md`。
 
+### 2.12 制造交付包路径（v0.7）
+
+`src/handoff/package.mjs` 只消费已验证/已生成的文件，不调用 EDA 写接口，也不联网下单：
+
+1. `packageProduct({productDir,outDir,confirmSubmit})` 读 `viewer/product-state.json`、`reports/eda-placement.json`、`viewer/manufacturing/`、`viewer/enclosure.obj`、`viewer/model-plan.json`。
+2. `xlsx.mjs` 读嘉立创 BOM/坐标 xlsx，统一成 `{designator, midX, midY, rotation, layer, supplierPart}`。
+3. `artifacts.mjs` 做 OBJ→ASCII STL、STL 三角面计数、SHA256、试装外壳生成、敏感信息扫描。
+4. `documents.mjs` 生成 README/CHECKLIST/JLC-ORDER/装配说明书/测试记录/打印设置/提交说明。
+5. `packageWish({sessionDir,outDir,confirmSubmit})` 只允许 `stage=design-plan`；没有 EDA 时写 `provisional` STL + BOM，状态 `blocked`，不伪造 Gerber/坐标。
+6. `checkHandoff` 检查 `PKG-01`～`PKG-13`；`verifyHandoffPackage` 检查 `VERIFY-01`～`VERIFY-05`。
+7. `--confirm-submit` 只写 `submit/SUBMIT-INTENT.json`：`confirmedByUser=true`、`autoSubmitted=false`、`manualUploadRequired=true`，不调用嘉立创 API。
+
+边界：`ready-for-prototype-order` 只代表可人工提交样机打样；`productionReady` 永远 false，直到有拼板/工艺复核、SMT 首件、实物上电/热/EMC/跌落证据。移动平台返回 `PACKAGE_DOMAIN_NOT_READY`。详见 `docs/WishEDA_制造交付包_v0.1.md`。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：
@@ -228,7 +242,7 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 
 - **真实接入**：MCP stdio + CLI `invoke`，不是预设结果。
 - **实际可用**：离线体检可直接跑；在线改版必须真实读回；许愿会话可续跑且改答案会 stale。
-- **可复现**：合成 fixture + 75 个测试 + CI。
+- **可复现**：合成 fixture + 81 个测试 + CI。
 - **开源交付**：README、验收表、技能包、演示脚本。
 - **连续记录**：`docs/devlog.md` 按日期追加，不一次性补写。
 
@@ -252,5 +266,6 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 - `src/cad/apply.mjs`：读 `model-state.json` → 解析补丁 → 内核执行 → 写 OBJ/state/scene；失败不覆盖上一版。
 
 核心结论：对话式参数化建模 + 3D 剖视/透视；LLM 只出 FeaturePlan，几何内核执行并校验；先只读 3D 板视图，再盒子/外壳特征，最后板壳干涉。V1.1 有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标。
+
 
 

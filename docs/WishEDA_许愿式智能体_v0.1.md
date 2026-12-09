@@ -237,3 +237,14 @@ WishEDA v0.6 只取“会话状态 + 分阶段确认 + 确定性门禁”这一�
 - IoTGen: A Large Language Model Based IoT Device Code Generation Framework — https://dl.acm.org/doi/pdf/10.1145/3745756.3809239
 - 本项目 v0.5 评估：`docs/WishEDA_移动跟随平台评估_v0.1.md`
 - 本项目 v0.6 复盘：`docs/retrospective-v0.6.0.md`
+
+## v0.7.0 追加：从计划到制造交付包
+
+v0.6 的 `wish` 解决“目标→决策→计划/评估/发现”，但计划目录仍是 JSON/BOM/清单。v0.7 新增 `packageWish({sessionDir,outDir,confirmSubmit})`，只在 `stage=design-plan` 时允许打包：
+
+- 低电压域：读 `plan/design.json` 和 `plan/bom.csv`，输出 BOM、试装 STL、装配说明书、测试记录、`manifest.json`；
+- 没有 EDA 证据时：`jlc/` 不伪造 Gerber/坐标，`status=blocked`，`JLC-ORDER.md` 明确“不能提交打样”；
+- 移动平台/发现报告：直接返回 `PACKAGE_DOMAIN_NOT_READY`，不创建 handoff 目录；
+- `--confirm-submit` 只写人工确认，不联网下单；blocked 包即使确认也返回 `PACKAGE_NOT_READY`。
+
+边界不变：`wish` 仍是确定性会话层，不接大模型 API；`package` 是文件整理/校验层，不是 PCB 生成器。参考产品包可人工打样，不等于量产放行。详见 `docs/WishEDA_制造交付包_v0.1.md`。

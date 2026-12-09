@@ -10,7 +10,7 @@ import { planOpenDesign } from './planner.mjs';
 import { renderAssessmentMarkdown } from './assess.mjs';
 import { OPEN_DOMAIN, UNVERIFIED_CANDIDATES } from './library.mjs';
 
-export const WISH_VERSION = '0.6.0';
+export const WISH_VERSION = '0.7.0';
 const SCHEMA = 'wisheda.wish.v1';
 const DISCOVERY_SCHEMA = 'wisheda.wish-discovery.v1';
 
@@ -1008,6 +1008,55 @@ export function planWish({ sessionDir } = {}) {
     summary: session.discoverySummary,
     artifacts: session.artifacts
   };
+}
+
+/**
+ * 把 design-plan 会话交给制造交付包构建器。
+ * 移动平台/发现报告没有 EDA 生产资料，明确拒绝，不生成假 Gerber。
+ */
+export async function packageWish({ sessionDir, outDir, confirmSubmit = false } = {}) {
+  const loaded = loadWishSession({ sessionDir });
+  if (!loaded.ok) return loaded;
+  const session = loaded.session;
+  if (session.stage !== 'design-plan') {
+    return errorResult(
+      'PACKAGE_DOMAIN_NOT_READY',
+      `当前会话阶段是 ${session.stage}，不是 design-plan。`,
+      session.classification.id === 'mobile-follow-cart'
+        ? '移动平台先完成 P0 台架和已验证块，再进入 EDA；当前只能出系统评估，不能出可打样包。'
+        : '先让许愿会话生成 design-plan，再打包；发现报告没有 Gerber/BOM/坐标。',
+      { outDir: loaded.outDir, session }
+    );
+  }
+  const designPath = path.join(loaded.outDir, 'plan', 'design.json');
+  if (!fs.existsSync(designPath)) {
+    return errorResult('DESIGN_NOT_FOUND', `找不到 ${designPath}。`, '先运行 wisheda wish --session <目录> --plan。', { outDir: loaded.outDir, session });
+  }
+  let design;
+  try {
+    design = JSON.parse(fs.readFileSync(designPath, 'utf8'));
+  } catch (e) {
+    return errorResult('DESIGN_CORRUPT', `design.json 解析失败：${e?.message || e}`, '重新运行 --plan。', { outDir: loaded.outDir, session });
+  }
+  const target = outDir ? path.resolve(process.cwd(), outDir) : path.join(loaded.outDir, 'handoff');
+  const { buildHandoffPackage } = await import('../handoff/package.mjs');
+  const result = await buildHandoffPackage({
+    source: 'wish-plan',
+    productDir: process.cwd(),
+    sessionDir: loaded.outDir,
+    design,
+    outDir: target,
+    confirmSubmit
+  });
+  session.handoff = {
+    dir: target,
+    status: result.status,
+    packageId: result.manifest?.packageId || null,
+    generatedAt: result.manifest?.generatedAt || new Date().toISOString(),
+    blockers: result.manifest?.blockers || []
+  };
+  writeSession(loaded.outDir, session);
+  return result;
 }
 
 export { WISH_REFERENCES };

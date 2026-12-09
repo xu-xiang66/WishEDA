@@ -1,0 +1,7 @@
+交付包校验：PASS
+目录：dist/handoff-final
+- [pass] VERIFY-01 manifest schema：wisheda.handoff.v1
+- [pass] VERIFY-02 必需文件存在：44 个记录文件存在。
+- [pass] VERIFY-03 文件哈希一致：全部一致。
+- [pass] VERIFY-04 无临时 API/密钥：未发现。
+- [pass] VERIFY-05 人工提交门：autoSubmitted 必须为 false。

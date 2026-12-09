@@ -148,7 +148,7 @@ function faceNormal(a, b, c) {
   return [nx / len, ny / len, nz / len];
 }
 
-export function meshToObj(mesh, mtlName = 'enclosure.mtl') {
+export function meshToObj(mesh, mtlName = 'enclosure.mtl', materialName = 'enclosure') {
   const props = mesh.vertProperties;
   const numProp = mesh.numProp || 3;
   const vertCount = Math.floor(props.length / numProp);
@@ -166,22 +166,56 @@ export function meshToObj(mesh, mtlName = 'enclosure.mtl') {
     const n = faceNormal(a, b, c);
     lines.push(`vn ${fmt(n[0], 5)} ${fmt(n[1], 5)} ${fmt(n[2], 5)}`);
   }
-  lines.push('usemtl enclosure');
+  lines.push(`usemtl ${materialName}`);
   for (let i = 0, n = 1; i < tris.length; i += 3, n++) {
     lines.push(`f ${tris[i] + 1}//${n} ${tris[i + 1] + 1}//${n} ${tris[i + 2] + 1}//${n}`);
   }
   return lines.join('\n') + '\n';
 }
 
-export function writeEnclosure(plan, result, outDir) {
+/**
+ * ASCII STL：切片软件最通用的网格格式。
+ * Manifold 的 mesh 已经是封闭三角网格；这里只做格式转换，不改几何。
+ */
+export function meshToStl(mesh, solidName = 'wisheda-enclosure') {
+  const props = mesh.vertProperties;
+  const numProp = mesh.numProp || 3;
+  const tris = mesh.triVerts;
+  const vert = (index) => [props[index * numProp], props[index * numProp + 1], props[index * numProp + 2]];
+  const lines = [`solid ${solidName}`];
+  for (let i = 0; i < tris.length; i += 3) {
+    const a = vert(tris[i]);
+    const b = vert(tris[i + 1]);
+    const c = vert(tris[i + 2]);
+    const n = faceNormal(a, b, c);
+    lines.push(`  facet normal ${fmt(n[0], 6)} ${fmt(n[1], 6)} ${fmt(n[2], 6)}`);
+    lines.push('    outer loop');
+    for (const p of [a, b, c]) lines.push(`      vertex ${fmt(p[0], 6)} ${fmt(p[1], 6)} ${fmt(p[2], 6)}`);
+    lines.push('    endloop');
+    lines.push('  endfacet');
+  }
+  lines.push(`endsolid ${solidName}`);
+  return lines.join('\n') + '\n';
+}
+
+export function writeStl(mesh, filePath, solidName = 'wisheda-enclosure') {
+  const abs = path.resolve(filePath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const text = meshToStl(mesh, solidName);
+  fs.writeFileSync(abs, text, 'utf8');
+  return { stlPath: abs, bytes: fs.statSync(abs).size, triangles: Math.floor(mesh.triVerts.length / 3) };
+}
+
+export function writeEnclosure(plan, result, outDir, baseName = 'enclosure') {
   const dir = path.resolve(outDir);
   fs.mkdirSync(dir, { recursive: true });
-  const objPath = path.join(dir, 'enclosure.obj');
-  const mtlPath = path.join(dir, 'enclosure.mtl');
-  const obj = meshToObj(result.mesh, path.basename(mtlPath));
+  const safeBase = String(baseName || 'enclosure').replace(/[^\w.-]+/g, '-');
+  const objPath = path.join(dir, `${safeBase}.obj`);
+  const mtlPath = path.join(dir, `${safeBase}.mtl`);
+  const obj = meshToObj(result.mesh, path.basename(mtlPath), safeBase);
   fs.writeFileSync(objPath, obj, 'utf8');
   fs.writeFileSync(mtlPath, [
-    'newmtl enclosure',
+    `newmtl ${safeBase}`,
     'Ka 0.22 0.30 0.34',
     'Kd 0.22 0.30 0.34',
     'Ks 0.55 0.62 0.66',

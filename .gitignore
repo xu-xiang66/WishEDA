@@ -16,3 +16,8 @@ assessments/
 
 wish-sessions/
 WishEDA_v*.zip
+
+# 本地交付包/测试产物，不提交；发布时作为 Release 资产单独打包
+/dist/
+/handoff/
+

@@ -8,8 +8,7 @@
 
 | 项 | 值 |
 |---|---|
-| 模型 ID | `qwen4-35b-a3b-ud-iq3_xxs` |
-| 模型 | Qwen4-35B-A3B UD IQ3_XXS |
+| 模型 | 本地临时 OpenAI 兼容模型（具体部署名不写入仓库） |
 | 接口 | OpenAI 兼容 Chat Completions |
 | 测试时服务上下文 | 65536 tokens |
 | 并发槽 | 2 |
@@ -67,7 +66,7 @@ node bin/wisheda.mjs mcp-call lceda-pro.call --args '{"path":"session.list","inp
 ```powershell
 $env:OPENAI_BASE_URL="<OpenAI-compatible-endpoint>/v1"
 $env:OPENAI_API_KEY="<redacted>"
-$env:OPENAI_MODEL="qwen4-35b-a3b-ud-iq3_xxs"
+$env:OPENAI_MODEL="<your-model-name>"
 $env:AGENT_MAX_STEPS="10"
 
 node bin/wisheda.mjs ask "当前工程已打开，sessionId=<EDA_SESSION_ID>。不要调用 help 或 discover，不要修改文件；只直接调用一次 lceda-pro.call，path=invoke，input.session 使用该 sessionId，input.code 使用下面代码，然后返回结果：const pcbs=await eda.dmt_Pcb.getAllPcbsInfo(); const pcb=pcbs.find(p=>String(p.name)===\"PCB4\"); const tab=await eda.dmt_EditorControl.openDocument(pcb.uuid); await eda.dmt_EditorControl.waitForDocumentReady(tab,60000); const result=await eda.pcb_Drc.checkDetailed({}); return {pcb:pcb.name,state:result.state,totalCount:result.totalCount};" --project ".staging/WishEDA Product 20261208" --json
@@ -84,3 +83,4 @@ node bin/wisheda.mjs ask "当前工程已打开，sessionId=<EDA_SESSION_ID>。�
 - 这是只读 DRC 验证，不代表已经打样或量产。
 - `productionReady` 仍为 `false`。
 - 模型输出可能随版本/采样变化；验收以 `ok`、`steps`、真实工具返回和 DRC 结果为准。
+

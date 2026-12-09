@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 const GERBER_EXT = new Set(['.gbr', '.ger', '.gtl', '.gbl', '.gts', '.gbs', '.gto', '.gbo', '.drl', '.xln']);
 const GERBER_ZIP_HINT = /(gerber|pcb|制板|嘉立创)/i;
 const BOM_HINT = /(bom|物料|用料)/i;
-const POS_HINT = /(坐标|pick|place|pos|cpn|centroid)/i;
+const POS_HINT = /(坐标|pick|place|pos|cpn|centroid|cpl)/i;
 const DESIGNATOR_RE = /\b[A-Z]{1,4}\d{1,4}\b/g;
 
 function walk(dir, out = []) {

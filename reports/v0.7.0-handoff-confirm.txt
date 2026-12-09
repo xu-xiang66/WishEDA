@@ -1,0 +1,9 @@
+制造交付包：WishEDA 智能环境节点
+状态：ready-for-prototype-order / 生产放行=false / 人工打样=true
+目录：dist/handoff-final
+3D：mechanical/enclosure.stl（2180 三角面，真实 EDA 导出）
+生产文件：jlc/Gerber.zip / BOM.xlsx / CPL.xlsx
+BOM：15 个位号，LCSC 匹配 15/15
+检查：11 pass / 0 fail / 2 not-run
+已记录用户人工确认；未联网下单。请手动上传 jlc/ 到嘉立创。
+先读：README.md、CHECKLIST.md、jlc/JLC-ORDER.md、assembly/assembly-manual.md

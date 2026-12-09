@@ -8,18 +8,19 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验 + 许愿会话） | `npm test` 75/75；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify`；`node bin/wisheda.mjs wish ...` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验 + 许愿会话 + 制造交付包） | `npm test` 81/81；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify`；`node bin/wisheda.mjs wish ...`；`node bin/wisheda.mjs package ...` |
 | A-04 | GitHub 公开仓库 | 通过（公开仓库） | https://github.com/xu-xiang66/WishEDA |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 75 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 81 个测试，见第 3 节 |
 | A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒）；发布说明见 `viewer/WishEDA_Demo_发布说明.md` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
-| A-10 | AI Agent 赛道模型实测 | 通过 | `qwen4-35b-a3b-ud-iq3_xxs`；真实 `ask` 2 步；PCB4 DRC passed / 0；见 `docs/model-verification.md` |
+| A-10 | AI Agent 赛道模型实测 | 通过 | `本地临时 OpenAI 兼容模型`；真实 `ask` 2 步；PCB4 DRC passed / 0；见 `docs/model-verification.md` |
 | A-11 | 视频统一话题 | 通过（仓库发布说明） | README 与 `viewer/WishEDA_Demo_发布说明.md` 均保留 `#嘉立创EDA AI生态热身赛` |
 | A-12 | 开放式设计规划器 | 通过（plan-only） | `wisheda open` 输出 design.json / design.md / bom.csv / checklist.md；9 个 open 测试；不写 EDA |
 | A-13 | 移动类目标系统级评估 | 通过（assessment-only） | `wisheda open` 对自动跟随行李架输出 assessment.json / assessment.md；6 个 ASSESS 测试；不生成 BOM/PCB |
 | A-14 | 许愿式会话 | 通过（session + plan/assessment/discovery） | `wisheda wish` 分类/建议/决策/门禁；10 个 WISH 测试；改答案旧计划 stale；见 `docs/WishEDA_许愿式智能体_v0.1.md` |
+| A-15 | 制造交付包 | 通过（参考产品可人工打样；许愿域/移动域显式阻断） | `wisheda package` 输出 STL/BOM/Gerber/坐标/装配说明/manifest；6 个 PKG 测试；见 `docs/WishEDA_制造交付包_v0.1.md` |
 
 ## 2. 产品验收
 
@@ -45,6 +46,7 @@
 | P-18 | 计划/实物边界 | `schematic/pcb/drc/manufacturing=not-run`，`production=no-go` | 通过（design.json 放行门；不生成 `.eprj3`） |
 | P-19 | 移动类目标先评估 | 不能把移动平台误判成温湿度计；输出缺口/风险/测试矩阵，不生成 BOM/PCB | 通过（ASSESS-01–06；`assessment.json` / `assessment.md`） |
 | P-20 | 许愿会话可续跑 | 分类/建议/决策可见；改答案后旧计划 stale；移动/未知域不生成 BOM；EDA 三门始终 not-run | 通过（WISH-01–10；`wish.json` / `wish.md`；`plan/`） |
+| P-21 | 制造交付包 | 参考产品：STL/BOM/Gerber/坐标/装配说明齐套，15/15 位号，verify PASS；许愿域缺 EDA 时 blocked；移动域拒绝打包 | 通过（PKG-01–06；`handoff/product-v1`；`reports/v0.7.0-*`） |
 
 ## 3. 测试清单与最近结果
 
@@ -57,8 +59,8 @@ npm test
 最近一次：
 
 ```text
-tests 75
-pass 75
+tests 81
+pass 81
 fail 0
 ```
 
@@ -167,7 +169,7 @@ node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/ma
 | 是否生成 BOM/PCB | 否；不写 `design.json`、`bom.csv`、`.eprj3` | 输出目录只有 assessment 两个文件 |
 | 缺口 | 机械、驱动/制动、电池/BMS、跟随、避障/悬空、遥控/急停、功能安全 | assessment 的 `missingSubsystems` |
 | 悬空障碍 | 列为 RISK-01 blocker 与 T-04 P0 验收项 | assessment 的风险/测试矩阵 |
-| 测试 | `npm test` 75/75 | ASSESS-01–06 |
+| 测试 | `npm test` 81/81 | ASSESS-01–06 |
 | 运行记录 | 测试、CLI 与旧证据链原始输出已存档 | `reports/v0.5.0-test.txt`、`reports/v0.5.0-follow-cart-cli.txt`、`reports/v0.5.0-eda-verify.txt` |
 
 ### 3.3 2026-12-09 许愿式会话实测
@@ -180,7 +182,7 @@ node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/ma
 | 未知域 | `桌面机械臂` → `unknown`，只生成 `discovery.json` / `discovery.md` | 单次 CLI 实跑；测试 WISH-04 |
 | 电池门 | `W-01=battery` → `UNVERIFIED_POWER`，不写 design/BOM | 测试 WISH-05 |
 | 计划 stale | 改答案后 `planStale=true`；旧 BOM 进 `supersededArtifacts` | 测试 WISH-08 / WISH-10 |
-| 测试 | `npm test` 75/75 | WISH-01–10 |
+| 测试 | `npm test` 81/81 | WISH-01–10 |
 | 边界 | 未接大模型 API；未生成新 PCB/DRC/Gerber；G3–G5 仍 not-run；旧 EDA 证据复核 PASS，但不算 v0.6 新产物 | `reports/v0.6.0-eda-verify.txt`（15/15 PASS；`physicalTested=false`） |
 
 ### 3.3.1 真实命令行记录
@@ -189,6 +191,21 @@ node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/ma
 - `reports/v0.6.0-wish-low-voltage.txt`
 - `reports/v0.6.0-wish-mobile.txt`
 - `reports/v0.6.0-eda-verify.txt`（v0.3 旧证据复核，不是 v0.6 新生成）
+
+### 3.4 2026-12-09 制造交付包实测（v0.7.0）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 参考产品包 | `ready-for-prototype-order`；15 个位号；BOM 12 行；CPL 15 行；STL 2180 三角面 | `dist/handoff-final/manifest.json` |
+| 生产文件 | Gerber/BOM/CPL/IPC 齐套；LCSC 15/15 | `dist/handoff-final/jlc/` |
+| 哈希校验 | 44 个记录文件；VERIFY-01–05 PASS | `dist/handoff-final/verification.json` |
+| 人工确认 | `confirmed-manual-submit`；`autoSubmitted=false`；`manualUploadRequired=true` | `dist/handoff-final/submit/SUBMIT-INTENT.json` |
+| 许愿低电压包 | `blocked`；15 位号；LCSC 0/15；试装 STL 2180 面；缺 Gerber/坐标/DRC | `dist/wish-session/handoff/manifest.json` |
+| 移动平台 | `PACKAGE_DOMAIN_NOT_READY`；不创建 handoff | `reports/v0.7.0-handoff-mobile.txt` |
+| 检查项 | 参考产品 11 pass / 0 fail / 2 not-run；许愿包 7 pass / 2 fail / 4 not-run | `manifest.json` |
+| 测试 | `npm test` 81/81 | `dist/v0.7.0-test.txt` |
+| 运行记录 | 产品包、校验、确认门、许愿包原始输出 | `reports/v0.7.0-handoff-product.txt`、`v0.7.0-handoff-verify.txt`、`v0.7.0-handoff-confirm.txt`、`v0.7.0-handoff-wish.txt` |
+| 边界 | 未下单/未付款/未拼板/未实物测试；`productionReady=false` | `manifest.json`、`JLC-ORDER.md` |
 
 ## 4. 实机接入验收（已完成/待补）
 
@@ -259,3 +276,5 @@ node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/ma
 | EDA-10 | 量产门禁不越权 | 通过：`engineeringRelease=true`、`physicalTested=false`、`productionReady=false`，三条阻断项 |
 
 > 设计、边界与复现步骤：`docs/WishEDA_EDA封装落位_v0.1.md`。
+
+

@@ -18,7 +18,8 @@ import { applyWish } from '../src/cad/apply.mjs';
 import { buildProduct } from '../src/product/build.mjs';
 import { defaultSelection } from '../src/product/catalog.mjs';
 import { planOpenDesign } from '../src/open/planner.mjs';
-import { startWish, answerWish, planWish, loadWishSession } from '../src/open/wish.mjs';
+import { startWish, answerWish, planWish, loadWishSession, packageWish } from '../src/open/wish.mjs';
+import { buildHandoffPackage, verifyHandoffPackage } from '../src/handoff/package.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
@@ -75,6 +76,10 @@ function printHelp() {
   wisheda open "<目标>" [--out designs/xxx] [--select id1,id2] [--json]
   wisheda wish "<目标>" [--out wish-sessions/xxx] [--json]
   wisheda wish --session <会话目录> [--answer C-01=50kg]... [--defaults] [--plan] [--json]
+  wisheda wish --session <会话目录> --package [--out handoff] [--confirm-submit] [--json]
+  wisheda package --product viewer --out handoff [--confirm-submit] [--json]
+  wisheda package --session <会话目录> --out handoff [--confirm-submit] [--json]
+  wisheda package --verify <交付包> [--json]
   wisheda viewer [--dir viewer] [--port 4173]
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
@@ -84,6 +89,8 @@ function printHelp() {
   inspect / audit 默认只读，不会修改工程。
   open 默认只做设计计划；命中移动类目标（跟随行李架/小车）时只输出系统级缺口评估，不硬凑 BOM/PCB。
   wish 是可续跑的许愿会话：目标分类、建议默认值、决策记录、计划/评估/发现报告；不是自由聊天。
+  package 把 design-plan/已验证产品打成制造交付包：3D 打印 STL、BOM、Gerber/坐标、装配说明、人工提交门。
+  --confirm-submit 只记录“用户已人工确认”，不会联网下单/付款。
   ask 需要模型端点与嘉立创EDA CLI；默认只读，写操作加 --allow-write。
 `);
 }
@@ -476,9 +483,51 @@ function printWishPlan(result) {
   console.log(`许愿会话：${result.stage}`);
 }
 
+function printHandoffPackage(result) {
+  if (!result.ok) {
+    console.error(`打包失败：${result.error?.code || 'UNKNOWN'}`);
+    console.error(result.error?.message || '');
+    if (result.error?.nextStep) console.error(`下一步：${result.error.nextStep}`);
+    return;
+  }
+  const m = result.manifest;
+  console.log(`制造交付包：${m.product.name}`);
+  console.log(`状态：${m.status} / 生产放行=${m.productionReady} / 人工打样=${m.prototypeOrderReady}`);
+  console.log(`目录：${displayPath(result.packageDir)}`);
+  console.log(`3D：mechanical/${m.mechanical.stl}（${m.mechanical.triangles} 三角面，${m.mechanical.provisional ? '试装件' : '真实 EDA 导出'}）`);
+  console.log(`生产文件：jlc/${m.jlc.gerber || '未生成'} / ${m.jlc.bom || '未生成'} / ${m.jlc.cpl || '未生成'}`);
+  console.log(`BOM：${m.jlc.designatorCount} 个位号，LCSC 匹配 ${m.jlc.lcscMapped}/${m.jlc.designatorCount}`);
+  console.log(`检查：${m.checks.filter((c) => c.status === 'pass').length} pass / ${m.checks.filter((c) => c.status === 'fail').length} fail / ${m.checks.filter((c) => c.status === 'not-run').length} not-run`);
+  if (m.blockers.length) {
+    console.log('阻断项：');
+    for (const b of m.blockers) console.log(`- ${b}`);
+  }
+  if (result.error?.code === 'PACKAGE_NOT_READY') {
+    console.error('未记录人工确认：包未达到可提交状态。');
+  } else if (m.submission?.confirmedByUser) {
+    console.log('已记录用户人工确认；未联网下单。请手动上传 jlc/ 到嘉立创。');
+  }
+  console.log('先读：README.md、CHECKLIST.md、jlc/JLC-ORDER.md、assembly/assembly-manual.md');
+}
+
 function wish() {
+  return wishAsync();
+}
+
+async function wishAsync() {
   const sessionDir = valueOf('--session');
   const answers = parseAnswerFlags();
+  if (sessionDir && has('--package')) {
+    const result = await packageWish({
+      sessionDir,
+      outDir: valueOf('--out') || undefined,
+      confirmSubmit: has('--confirm-submit')
+    });
+    if (has('--json')) console.log(JSON.stringify(result, null, 2));
+    else printHandoffPackage(result);
+    process.exitCode = result.ok && result.status === 'ready-for-prototype-order' ? 0 : 2;
+    return;
+  }
 
   if (sessionDir) {
     let result;
@@ -559,6 +608,49 @@ function wish() {
     const ids = result.session.questions.map((q) => q.id).join('、');
     console.log(`已生成建议：${ids}；下一步可 --answer 覆盖，或直接 --defaults --plan。`);
   }
+}
+
+async function packageCommand() {
+  const verifyDir = valueOf('--verify');
+  if (verifyDir) {
+    const r = verifyHandoffPackage({ packageDir: verifyDir });
+    if (has('--json')) console.log(JSON.stringify(r, null, 2));
+    else {
+      console.log(`交付包校验：${r.ok ? 'PASS' : (r.integrityOk ? '完整性 PASS / 订单门 BLOCKED' : 'FAIL')}`);
+      console.log(`目录：${displayPath(r.packageDir)}`);
+      for (const c of r.checks) console.log(`- [${c.status}] ${c.id} ${c.title}：${c.detail}`);
+      for (const b of r.blockers || []) console.error(`- 阻断：${b}`);
+    }
+    process.exitCode = r.ok ? 0 : 2;
+    return;
+  }
+  const productDir = valueOf('--product');
+  const sessionDir = valueOf('--session');
+  if (!productDir && !sessionDir) {
+    console.error('用法：wisheda package --product viewer --out handoff | --session <目录> --out handoff | --verify <交付包>');
+    process.exitCode = 1;
+    return;
+  }
+  const outDir = valueOf('--out') || 'handoff';
+  let result;
+  if (sessionDir) {
+    result = await packageWish({
+      sessionDir,
+      outDir,
+      confirmSubmit: has('--confirm-submit')
+    });
+  } else {
+    result = await buildHandoffPackage({
+      source: 'product',
+      productDir,
+      outDir,
+      confirmSubmit: has('--confirm-submit'),
+      includeEdaSource: !has('--no-eda-source')
+    });
+  }
+  if (has('--json')) console.log(JSON.stringify(result, null, 2));
+  else printHandoffPackage(result);
+  process.exitCode = result.ok && result.status === 'ready-for-prototype-order' ? 0 : 2;
 }
 
 async function viewer() {
@@ -823,6 +915,7 @@ async function main() {
   if (cmd === 'product') return product();
   if (cmd === 'open') return openDesign();
   if (cmd === 'wish') return wish();
+  if (cmd === 'package') return packageCommand();
   if (cmd === 'viewer') return viewer();
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();

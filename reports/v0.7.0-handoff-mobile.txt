@@ -1,0 +1,3 @@
+打包失败：PACKAGE_DOMAIN_NOT_READY
+当前会话阶段是 system-gap-assessment，不是 design-plan。
+下一步：移动平台先完成 P0 台架和已验证块，再进入 EDA；当前只能出系统评估，不能出可打样包。

@@ -1,0 +1,13 @@
+制造交付包：阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，USB-C 5V 供电，AHT20 温湿度传感器，3D 打印外壳，预算 50 元
+状态：blocked / 生产放行=false / 人工打样=false
+目录：dist/wish-session/handoff
+3D：mechanical/enclosure-provisional.stl（2180 三角面，试装件）
+生产文件：jlc/未生成 / 未生成 / 未生成
+BOM：15 个位号，LCSC 匹配 0/15
+检查：7 pass / 2 fail / 4 not-run
+阻断项：
+- PKG-03 Gerber/钻孔齐套：缺少 Gerber 或钻孔层，不能打样。
+- PKG-04 BOM 与坐标位号一致：BOM/坐标未齐套。
+- 未生成原理图/PCB/Gerber/坐标/DRC；当前只能做试装外壳和装配草案，不能交嘉立创生产。
+- 机械模型是选件包络试装件，不是最终 PCB 板框。
+先读：README.md、CHECKLIST.md、jlc/JLC-ORDER.md、assembly/assembly-manual.md

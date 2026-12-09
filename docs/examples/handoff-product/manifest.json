@@ -1,0 +1,865 @@
+{
+  "schema": "wisheda.handoff.v1",
+  "version": "0.7.0",
+  "generatedAt": "2026-12-09T01:35:16.857Z",
+  "packageId": "pkg-683275983c693381",
+  "packageName": "WishEDA 智能环境节点 制造交付包",
+  "product": {
+    "name": "WishEDA 智能环境节点",
+    "goal": "WishEDA 智能环境节点",
+    "mode": "product",
+    "boardName": "WishEDA Product V1",
+    "schematic": "Schematic4",
+    "pcb": "PCB4",
+    "boardSizeMm": [
+      60.96,
+      40.64
+    ],
+    "copperLayers": 2
+  },
+  "status": "ready-for-prototype-order",
+  "productionReady": false,
+  "prototypeOrderReady": true,
+  "physicalNote": "未做实物上电、热、EMC、跌落测试；这是样机打样包，不是量产放行。",
+  "source": {
+    "kind": "product",
+    "productDir": "viewer",
+    "sessionDir": null,
+    "edaEvidence": "reports/eda-placement.json"
+  },
+  "design": {
+    "designOk": true,
+    "bomLines": 12,
+    "componentCount": 15,
+    "edaSourceCopied": true
+  },
+  "mechanical": {
+    "status": "validated-3d-export",
+    "provisional": false,
+    "stl": "enclosure.stl",
+    "obj": "enclosure.obj",
+    "mtl": "enclosure.mtl",
+    "plan": "model-plan.json",
+    "triangles": 2180,
+    "bounds": {
+      "min": [
+        -3.5873,
+        -44.2274,
+        -4.7
+      ],
+      "max": [
+        64.5474,
+        3.5873,
+        19.3
+      ],
+      "size": [
+        68.1347,
+        47.8147,
+        24
+      ]
+    },
+    "stats": {
+      "volumeMm3": 19086.1,
+      "surfaceAreaMm2": 16945.33,
+      "triangles": 2180,
+      "vertices": 1082,
+      "genus": 5,
+      "bounds": {
+        "min": [
+          -3.5873,
+          -44.2274,
+          -4.7
+        ],
+        "max": [
+          64.5474,
+          3.5873,
+          19.3
+        ],
+        "size": [
+          68.1347,
+          47.8147,
+          24
+        ]
+      }
+    },
+    "board": {
+      "min": [
+        0.0127,
+        -40.6274,
+        -1.7
+      ],
+      "max": [
+        60.9474,
+        -0.0127,
+        0.5
+      ],
+      "size": [
+        60.9347,
+        40.6147,
+        2.2
+      ]
+    },
+    "note": "真实 EDA 3D 导出的外壳，已转换为 STL；未做实物装配/公差验证。",
+    "warnings": [
+      "未做实物装配/公差验证。",
+      "正式打样前用最终 PCB 板框复核 USB-C/按键/传感器开窗。"
+    ]
+  },
+  "jlc": {
+    "gerber": "Gerber.zip",
+    "bom": "BOM.xlsx",
+    "cpl": "CPL.xlsx",
+    "ipc": "IPC-D-356A.ipc",
+    "bomRows": [
+      {
+        "Comment": "10uF",
+        "Designator": "C1,C2",
+        "Footprint": "C0805",
+        "Supplier Part": "C15850",
+        "Quantity": "2"
+      },
+      {
+        "Comment": "1uF",
+        "Designator": "C3",
+        "Footprint": "C0603",
+        "Supplier Part": "C15849",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "红色LED",
+        "Designator": "D1",
+        "Footprint": "LED0603-RD_RED",
+        "Supplier Part": "C9900005314",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "USB-3.1TYPE-C16沉板带螺丝孔双耳",
+        "Designator": "J1",
+        "Footprint": "USB-C-SMD_USB-3.1TYPE-C16",
+        "Supplier Part": "C9900026744",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "AO3400A",
+        "Designator": "Q1",
+        "Footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+        "Supplier Part": "C30094725",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "1kΩ",
+        "Designator": "R1",
+        "Footprint": "R0603",
+        "Supplier Part": "C21190",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "4.7kΩ",
+        "Designator": "R2,R3",
+        "Footprint": "R0603",
+        "Supplier Part": "C23162",
+        "Quantity": "2"
+      },
+      {
+        "Comment": "5.1kΩ",
+        "Designator": "R4,R5",
+        "Footprint": "R0603",
+        "Supplier Part": "C23186",
+        "Quantity": "2"
+      },
+      {
+        "Comment": "1TS009C-2500-5000-CT",
+        "Designator": "SW1",
+        "Footprint": "SW-SMD_L6.0-W6.0-LS8.0",
+        "Supplier Part": "C2691649",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "AMS1117-3.3",
+        "Designator": "U1",
+        "Footprint": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR",
+        "Supplier Part": "C2891839",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "ESP32-C3-MINI-1",
+        "Designator": "U2",
+        "Footprint": "WIFIM-SMD_ESP32-C3-MINI-1",
+        "Supplier Part": "C5290152",
+        "Quantity": "1"
+      },
+      {
+        "Comment": "SHT30-DIS-B2.5KS",
+        "Designator": "U3",
+        "Footprint": "DFN-8_L2.5-W2.5-P0.50-BL-EP",
+        "Supplier Part": "C77361",
+        "Quantity": "1"
+      }
+    ],
+    "cplRows": [
+      {
+        "Designator": "C1",
+        "Mid X": "17.78",
+        "Mid Y": "-27.94",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "C2",
+        "Mid X": "21.59",
+        "Mid Y": "-27.94",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "C3",
+        "Mid X": "25.4",
+        "Mid Y": "-27.94",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "D1",
+        "Mid X": "53.34",
+        "Mid Y": "-27.94",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "J1",
+        "Mid X": "10.16",
+        "Mid Y": "-20.32",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "Q1",
+        "Mid X": "49.53",
+        "Mid Y": "-27.94",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "R1",
+        "Mid X": "29.21",
+        "Mid Y": "-30.48",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "R2",
+        "Mid X": "33.02",
+        "Mid Y": "-30.48",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "R3",
+        "Mid X": "36.83",
+        "Mid Y": "-30.48",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "R4",
+        "Mid X": "40.64",
+        "Mid Y": "-30.48",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "R5",
+        "Mid X": "44.45",
+        "Mid Y": "-30.48",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "SW1",
+        "Mid X": "53.34",
+        "Mid Y": "-7.62",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "U1",
+        "Mid X": "16.51",
+        "Mid Y": "-12.7",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "U2",
+        "Mid X": "30.48",
+        "Mid Y": "-20.32",
+        "Rotation": "0",
+        "Layer": "T"
+      },
+      {
+        "Designator": "U3",
+        "Mid X": "43.18",
+        "Mid Y": "-12.7",
+        "Rotation": "0",
+        "Layer": "T"
+      }
+    ],
+    "designatorCount": 15,
+    "lcscMapped": 15,
+    "gerberReady": true,
+    "hasDrc": true,
+    "drcPassed": true,
+    "handoffOk": true,
+    "gerberEntries": [
+      "Gerber_TopLayer.GTL",
+      "Gerber_BottomLayer.GBL",
+      "Gerber_TopSilkscreenLayer.GTO",
+      "Gerber_BottomSilkscreenLayer.GBO",
+      "Gerber_TopSolderMaskLayer.GTS",
+      "Gerber_BottomSolderMaskLayer.GBS",
+      "Gerber_TopPasteMaskLayer.GTP",
+      "Gerber_BoardOutlineLayer.GKO",
+      "Gerber_DocumentLayer.GDL",
+      "Gerber_DrillDrawingLayer.GDD",
+      "Drill_PTH_Through.DRL",
+      "Drill_NPTH_Through.DRL",
+      "Drill_PTH_Through_Via.DRL",
+      "FlyingProbeTesting.json",
+      "PCB下单必读.txt"
+    ],
+    "handoffFindings": [],
+    "boardSizeMm": [
+      60.96,
+      40.64
+    ],
+    "layers": 2,
+    "thicknessMm": 1.6,
+    "sourceNote": "嘉立创 EDA 真实导出；Gerber/BOM/坐标/IPC 的 SHA256 与 reports/eda-placement.json 一致。",
+    "drcNote": "DRC passed，违规 0，检查时间 2026-12-08T19:17:32+08:00。"
+  },
+  "assembly": {
+    "scope": "WishEDA 智能环境节点 样机（ESP32-C3 + SHT30 + 3D 打印外壳）",
+    "manual": "assembly-manual.md",
+    "testChecklist": "test-checklist.md",
+    "firmwareIncluded": true,
+    "firmwareFiles": [
+      "config.py",
+      "main.py",
+      "README.md",
+      "sht30.py"
+    ],
+    "stepsCount": 9
+  },
+  "checks": [
+    {
+      "id": "PKG-01",
+      "title": "设计输入可读",
+      "status": "pass",
+      "detail": "设计/BOM 输入已加载。"
+    },
+    {
+      "id": "PKG-02",
+      "title": "电气 BOM 位号完整",
+      "status": "pass",
+      "detail": "识别到 15 个位号。"
+    },
+    {
+      "id": "PKG-03",
+      "title": "Gerber/钻孔齐套",
+      "status": "pass",
+      "detail": "Gerber 包含 15 个条目，含 GTL/GBL/GKO/DRL。"
+    },
+    {
+      "id": "PKG-04",
+      "title": "BOM 与坐标位号一致",
+      "status": "pass",
+      "detail": "15 个位号一致，LCSC 映射 15/15。"
+    },
+    {
+      "id": "PKG-05",
+      "title": "DRC 证据",
+      "status": "pass",
+      "detail": "DRC passed，违规 0，检查时间 2026-12-08T19:17:32+08:00。"
+    },
+    {
+      "id": "PKG-06",
+      "title": "3D 打印网格可切片",
+      "status": "pass",
+      "detail": "2180 个三角面，STL 已生成。"
+    },
+    {
+      "id": "PKG-07",
+      "title": "装配说明书",
+      "status": "pass",
+      "detail": "已生成装配说明书、测试记录和打印设置。"
+    },
+    {
+      "id": "PKG-08",
+      "title": "人工确认门",
+      "status": "pass",
+      "detail": "autoSubmitted=false；只能人工上传嘉立创。"
+    },
+    {
+      "id": "PKG-09",
+      "title": "包内无临时 API/密钥",
+      "status": "pass",
+      "detail": "未发现临时 API key/本地端点/私钥。"
+    },
+    {
+      "id": "PKG-10",
+      "title": "实物上电/热/EMC/跌落",
+      "status": "not-run",
+      "detail": "未做；不阻断样机打样，阻断量产放行。"
+    },
+    {
+      "id": "PKG-11",
+      "title": "拼板/工艺复核/SMT 首件",
+      "status": "not-run",
+      "detail": "未做；不阻断样机打样，阻断量产放行。"
+    },
+    {
+      "id": "PKG-12",
+      "title": "交付文件哈希",
+      "status": "pass",
+      "detail": "manifest 内必需文件哈希与磁盘一致。"
+    },
+    {
+      "id": "PKG-13",
+      "title": "EDA 源工程快照",
+      "status": "pass",
+      "detail": "已复制 staging 源工程快照。"
+    }
+  ],
+  "blockers": [],
+  "productionBlockers": [
+    "未下单打样/未做拼板与嘉立创工艺复核",
+    "未做实物上电、热、EMC、跌落测试",
+    "未做 SMT 首件/AOI/ICT/老化",
+    "3D 外壳未做实物装配/公差验证"
+  ],
+  "warnings": [
+    "未做实物上电、热、EMC、跌落测试；不得写成量产放行。"
+  ],
+  "files": [
+    {
+      "path": "design/product-state.json",
+      "role": "design",
+      "required": true,
+      "bytes": 17779,
+      "sha256": "f578e9c84b4d7a386d8eefb04ebc5e739bd5c527ff9b21f539b7c87bb5cb414e",
+      "source": "viewer/product-state.json",
+      "note": null
+    },
+    {
+      "path": "design/eda-placement.json",
+      "role": "design",
+      "required": true,
+      "bytes": 8493,
+      "sha256": "cc06daa94dfa8aace909379106eee989fec1c350f46e5644f7ba332edccfc14b",
+      "source": "reports/eda-placement.json（已隐去本机路径）",
+      "note": null
+    },
+    {
+      "path": "design/EDA生产资料.md",
+      "role": "design",
+      "required": true,
+      "bytes": 1140,
+      "sha256": "1294f2661994d9c8f40ec909b94c3b93768c52cdb949714da5c1ab2cff07733f",
+      "source": "viewer/manufacturing/05-EDA生产资料.md",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/eprj3-intro.md",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 5831,
+      "sha256": "562c143f175d6d8f86f9566f28444a5154caa9d4c01ee4d57eea092910486c5f",
+      "source": "dist/handoff-final/design/eda-project/eprj3-intro.md",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/panel/Panel1.epan2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 269,
+      "sha256": "0476bdc73685aa8e7c46ccaeac64c02bf2d22e821c941fea37db25ba62c80cd3",
+      "source": "dist/handoff-final/design/eda-project/panel/Panel1.epan2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/pcb/PCB1.epcb2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 313,
+      "sha256": "11cca2767c769f750c6fe07f96115f71790e481e65327efda8f2ee26191fd8be",
+      "source": "dist/handoff-final/design/eda-project/pcb/PCB1.epcb2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/pcb/PCB2.epcb2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 312,
+      "sha256": "92fc6bd734bf89be166aefc147dd24bbcfdea47fc528d071791eb93cd1a81d5d",
+      "source": "dist/handoff-final/design/eda-project/pcb/PCB2.epcb2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/pcb/PCB3.epcb2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 300,
+      "sha256": "a0b05f3a9b151d6260f7857fcb06ea0694f7c7794c5f39980c8e235dec41029b",
+      "source": "dist/handoff-final/design/eda-project/pcb/PCB3.epcb2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/pcb/PCB4.epcb2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 539127,
+      "sha256": "e00b503e25af6fee258bf4db9953a9e0afc737b43e877a7e01a90686e91a5129",
+      "source": "dist/handoff-final/design/eda-project/pcb/PCB4.epcb2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic1/P1.esch2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 124580,
+      "sha256": "d9825ef24fd1d38a2fe53c2e386ae0f04f300af9c534d13316fcf23dbbbe6123",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic1/P1.esch2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic1/Schematic1.ecfg",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 306,
+      "sha256": "70f2e0e475c8ed69d01e32b48ee7f8a6592b5dc8bda719176b306bdbd0c7c4c0",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic1/Schematic1.ecfg",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic2/P1.esch2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 78197,
+      "sha256": "04d37acee428e87bfb05b6040184e8e85c3248718588732c77d6f6330c9f3823",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic2/P1.esch2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic2/Schematic2.ecfg",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 306,
+      "sha256": "1a455e6ac5ba66467f724fe66ec06418915b6457e7a1fa1d3ff17a8825d153e1",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic2/Schematic2.ecfg",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic3/P1.esch2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 679253,
+      "sha256": "9d513e19959270d2bac245ff546da38c0d823a518bc9820bdd7019fb24fda84e",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic3/P1.esch2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic3/Schematic3.ecfg",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 294,
+      "sha256": "7ce7d41a99b7bda4a46e54f61c548a93cc0a54ea2428b071568e4fa9c355498c",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic3/Schematic3.ecfg",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic4/P1.esch2",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 661738,
+      "sha256": "080e5afb729c9fa2aee00744832c8419b6066e5cfa52c2aff9c78845c9eec8ec",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic4/P1.esch2",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/sch/Schematic4/Schematic4.ecfg",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 310,
+      "sha256": "7d4ccec5b3e8a2e5799f46fd3cbe89a7f6c4729f24d1d74035595895e723814a",
+      "source": "dist/handoff-final/design/eda-project/sch/Schematic4/Schematic4.ecfg",
+      "note": null
+    },
+    {
+      "path": "design/eda-project/WishEDA Smoke 20261208.eprj3",
+      "role": "eda-source",
+      "required": true,
+      "bytes": 4918,
+      "sha256": "f2f5ea5f715b99e28f4662ea251343b9960afe6524a3c8b243acfa4cf18d185e",
+      "source": "dist/handoff-final/design/eda-project/WishEDA Smoke 20261208.eprj3",
+      "note": null
+    },
+    {
+      "path": "design/README.md",
+      "role": "design",
+      "required": true,
+      "bytes": 496,
+      "sha256": "65e513c2d27b10773c9795cb3c2b0e95c7f108923f3479a504c40c80418106ba",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "jlc/Gerber.zip",
+      "role": "gerber",
+      "required": true,
+      "bytes": 29273,
+      "sha256": "7f1b1e00d8db5be5b2d1ec5d01bd45c0ef8959f4cc4b1e0dfea6fa0a23ebe17b",
+      "source": "viewer/manufacturing/WishEDA_Product_V1_Gerber.zip",
+      "note": null
+    },
+    {
+      "path": "jlc/BOM.xlsx",
+      "role": "bom",
+      "required": true,
+      "bytes": 7719,
+      "sha256": "b5753585d713f5b7485677f628a5d010eeaaa08439a8fd8fa6913b337f5e2f11",
+      "source": "viewer/manufacturing/WishEDA_Product_V1_BOM.xlsx",
+      "note": null
+    },
+    {
+      "path": "jlc/CPL.xlsx",
+      "role": "cpl",
+      "required": true,
+      "bytes": 8519,
+      "sha256": "e9886723d6815d87ef5a1a1cfaf165d1df462199b393d323fed3e29e9d746766",
+      "source": "viewer/manufacturing/WishEDA_Product_V1_坐标.xlsx",
+      "note": null
+    },
+    {
+      "path": "jlc/IPC-D-356A.ipc",
+      "role": "ipc",
+      "required": true,
+      "bytes": 13002,
+      "sha256": "9dab1ac31f90f5da97aa9aadb4d5e453cbed70fc7d115884a61de3cf1310df60",
+      "source": "viewer/manufacturing/WishEDA_Product_V1_IPC-D-356A.ipc",
+      "note": null
+    },
+    {
+      "path": "jlc/BOM-JLC.csv",
+      "role": "bom-csv",
+      "required": true,
+      "bytes": 613,
+      "sha256": "260f2c9781319b497882a8df6a87d2f96cfaa24e064ef33b60300eba9d599cf7",
+      "source": "由 BOM.xlsx 生成",
+      "note": null
+    },
+    {
+      "path": "jlc/CPL-JLC.csv",
+      "role": "cpl-csv",
+      "required": true,
+      "bytes": 351,
+      "sha256": "8226c2dac57533737368b63ad1a967be638bf41e3df90dc112656059c9bce7d1",
+      "source": "由 CPL.xlsx 生成",
+      "note": null
+    },
+    {
+      "path": "jlc/JLC-ORDER.md",
+      "role": "jlc",
+      "required": true,
+      "bytes": 2974,
+      "sha256": "e607e97bba20ed646ab846520f3b0decaef074ad04914bf692e0a876144fda4a",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "mechanical/enclosure.obj",
+      "role": "mechanical",
+      "required": true,
+      "bytes": 127004,
+      "sha256": "452c59e9c47706bca3b67fa83d858369bd0aa915cb37088d040a0fc7b7fd2b5e",
+      "source": "viewer/enclosure.obj",
+      "note": null
+    },
+    {
+      "path": "mechanical/enclosure.mtl",
+      "role": "mechanical",
+      "required": true,
+      "bytes": 84,
+      "sha256": "483d17bf3b0a2590027bc8b83af22e95b9a3a3c4265a3616877db27ad82ce547",
+      "source": "viewer/enclosure.mtl",
+      "note": null
+    },
+    {
+      "path": "mechanical/model-plan.json",
+      "role": "mechanical",
+      "required": true,
+      "bytes": 4500,
+      "sha256": "59d07c2a3272e036f454ac1fd722b9cdd1416adaf4aef3cdff58d32ac829c0c7",
+      "source": "viewer/model-plan.json",
+      "note": null
+    },
+    {
+      "path": "mechanical/enclosure.stl",
+      "role": "mechanical",
+      "required": true,
+      "bytes": 457006,
+      "sha256": "7e990c040f9591eae7845ac0641ba1072734f4b92890fd925e4336301ed3fc81",
+      "source": "viewer/enclosure.obj -> STL",
+      "note": null
+    },
+    {
+      "path": "assembly/firmware/config.py",
+      "role": "firmware",
+      "required": true,
+      "bytes": 238,
+      "sha256": "0bd3a54acc7690b687e5077cf869f50c3a93921b296977a21c6e40bc58b87ecb",
+      "source": "dist/handoff-final/assembly/firmware/config.py",
+      "note": null
+    },
+    {
+      "path": "assembly/firmware/main.py",
+      "role": "firmware",
+      "required": true,
+      "bytes": 1080,
+      "sha256": "d7b09d02d210051ca4baf8f80723c02721a35873c818e5a69fa63037889b0d7a",
+      "source": "dist/handoff-final/assembly/firmware/main.py",
+      "note": null
+    },
+    {
+      "path": "assembly/firmware/README.md",
+      "role": "firmware",
+      "required": true,
+      "bytes": 803,
+      "sha256": "458e9c050134ac60c4df960460c8994bb22a8a134f35f6163e9635ccb3580c0d",
+      "source": "dist/handoff-final/assembly/firmware/README.md",
+      "note": null
+    },
+    {
+      "path": "assembly/firmware/sht30.py",
+      "role": "firmware",
+      "required": true,
+      "bytes": 498,
+      "sha256": "a0dd12daf9361ee5cd3033a7e3fee430e5209af9e5e91afd15a93464642c7f07",
+      "source": "dist/handoff-final/assembly/firmware/sht30.py",
+      "note": null
+    },
+    {
+      "path": "assembly/firmware/sim/host_sim.py",
+      "role": "firmware",
+      "required": true,
+      "bytes": 2836,
+      "sha256": "e30e7c27c3c526ad4a2dcf60bbab0c7daf78dc23d683f31e8cea92cc2419991d",
+      "source": "dist/handoff-final/assembly/firmware/sim/host_sim.py",
+      "note": null
+    },
+    {
+      "path": "assembly/firmware/sim/scenario.json",
+      "role": "firmware",
+      "required": true,
+      "bytes": 359,
+      "sha256": "800f05305470b82411e882761444972dc2926ae755a1512ab78a3287074610ba",
+      "source": "dist/handoff-final/assembly/firmware/sim/scenario.json",
+      "note": null
+    },
+    {
+      "path": "mechanical/print-settings.md",
+      "role": "mechanical",
+      "required": true,
+      "bytes": 953,
+      "sha256": "12b13da2ab61120334ac6affbcbf2c75694e8a4bf7f679eb782514fcb9935914",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "assembly/assembly-manual.md",
+      "role": "assembly",
+      "required": true,
+      "bytes": 4393,
+      "sha256": "fc7262323649c4c092f5e3a626372f9e14cb54e3e5dcc9043848f44c4077bb28",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "assembly/assembly-manual.html",
+      "role": "assembly",
+      "required": true,
+      "bytes": 5035,
+      "sha256": "e123ca7656d86121f0ff6184fb7f928411255b692947115f254cb73d8379f43f",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "assembly/test-checklist.md",
+      "role": "assembly",
+      "required": true,
+      "bytes": 957,
+      "sha256": "1c9d321802df08d3fd7b0406645364a850cce2b2b87917854822691b16ee54f0",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "README.md",
+      "role": "readme",
+      "required": true,
+      "bytes": 3100,
+      "sha256": "4f42553adf1e6828a4a8325441eb0c9c4dab7c9a24628c22ec104676bc6d9f74",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "CHECKLIST.md",
+      "role": "checklist",
+      "required": true,
+      "bytes": 706,
+      "sha256": "a1856e3b49e96c881e2ab6cc9f5a0be302aba619f7a9682e847a4f5708c6f6fb",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "submit/JLC-UPLOAD.md",
+      "role": "submit-guide",
+      "required": true,
+      "bytes": 937,
+      "sha256": "9c660b3c935a45eb02338f7fb023a8d7a5ee2b148e5de09f564d40646f2e370e",
+      "source": null,
+      "note": null
+    },
+    {
+      "path": "submit/SUBMIT-INTENT.json",
+      "role": "submit-intent",
+      "required": true,
+      "bytes": 646,
+      "sha256": "127be272ddb304f5be29b56989a462b37b0a76ed092ff5732f05002c56406b31",
+      "source": null,
+      "note": null
+    }
+  ],
+  "submission": {
+    "autoSubmitted": false,
+    "manualUploadRequired": true,
+    "confirmedByUser": true,
+    "confirmedAt": "2026-12-09T01:35:17.218Z",
+    "error": null
+  },
+  "references": [
+    {
+      "title": "嘉立创：PCB 制造信息与 Gerber/钻孔/网表要求",
+      "url": "https://m.jlc.com/portal/server_guide_42918.html"
+    },
+    {
+      "title": "嘉立创：SMT 下单需要 BOM + 坐标文件",
+      "url": "https://m.jlc.com/portal/server_guide_19327.html"
+    },
+    {
+      "title": "嘉立创：BOM/坐标常见问题（位号一致、坐标超板、拼板）",
+      "url": "https://m.jlc.com/portal/q7i17103.html"
+    },
+    {
+      "title": "3MF Consortium：3D 打印格式规范",
+      "url": "https://3mf.io/spec/"
+    }
+  ]
+}

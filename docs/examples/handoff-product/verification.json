@@ -1,0 +1,88 @@
+{
+  "schema": "wisheda.handoff-verification.v1",
+  "verifiedAt": "2026-12-09T01:35:17.256Z",
+  "packageId": "pkg-683275983c693381",
+  "status": "ready-for-prototype-order",
+  "ok": true,
+  "checks": [
+    {
+      "id": "PKG-01",
+      "title": "设计输入可读",
+      "status": "pass",
+      "detail": "设计/BOM 输入已加载。"
+    },
+    {
+      "id": "PKG-02",
+      "title": "电气 BOM 位号完整",
+      "status": "pass",
+      "detail": "识别到 15 个位号。"
+    },
+    {
+      "id": "PKG-03",
+      "title": "Gerber/钻孔齐套",
+      "status": "pass",
+      "detail": "Gerber 包含 15 个条目，含 GTL/GBL/GKO/DRL。"
+    },
+    {
+      "id": "PKG-04",
+      "title": "BOM 与坐标位号一致",
+      "status": "pass",
+      "detail": "15 个位号一致，LCSC 映射 15/15。"
+    },
+    {
+      "id": "PKG-05",
+      "title": "DRC 证据",
+      "status": "pass",
+      "detail": "DRC passed，违规 0，检查时间 2026-12-08T19:17:32+08:00。"
+    },
+    {
+      "id": "PKG-06",
+      "title": "3D 打印网格可切片",
+      "status": "pass",
+      "detail": "2180 个三角面，STL 已生成。"
+    },
+    {
+      "id": "PKG-07",
+      "title": "装配说明书",
+      "status": "pass",
+      "detail": "已生成装配说明书、测试记录和打印设置。"
+    },
+    {
+      "id": "PKG-08",
+      "title": "人工确认门",
+      "status": "pass",
+      "detail": "autoSubmitted=false；只能人工上传嘉立创。"
+    },
+    {
+      "id": "PKG-09",
+      "title": "包内无临时 API/密钥",
+      "status": "pass",
+      "detail": "未发现临时 API key/本地端点/私钥。"
+    },
+    {
+      "id": "PKG-10",
+      "title": "实物上电/热/EMC/跌落",
+      "status": "not-run",
+      "detail": "未做；不阻断样机打样，阻断量产放行。"
+    },
+    {
+      "id": "PKG-11",
+      "title": "拼板/工艺复核/SMT 首件",
+      "status": "not-run",
+      "detail": "未做；不阻断样机打样，阻断量产放行。"
+    },
+    {
+      "id": "PKG-12",
+      "title": "交付文件哈希",
+      "status": "pass",
+      "detail": "manifest 内必需文件哈希与磁盘一致。"
+    },
+    {
+      "id": "PKG-13",
+      "title": "EDA 源工程快照",
+      "status": "pass",
+      "detail": "已复制 staging 源工程快照。"
+    }
+  ],
+  "blockers": []
+}

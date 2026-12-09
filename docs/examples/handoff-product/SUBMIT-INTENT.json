@@ -1,0 +1,20 @@
+{
+  "schema": "wisheda.submit-intent.v1",
+  "generatedAt": "2026-12-09T01:35:17.218Z",
+  "packageVersion": "0.7.0",
+  "product": "WishEDA 智能环境节点",
+  "status": "confirmed-manual-submit",
+  "confirmedByUser": true,
+  "confirmedAt": "2026-12-09T01:35:17.218Z",
+  "autoSubmitted": false,
+  "manualUploadRequired": true,
+  "channel": "manual-jlc-upload",
+  "orderFiles": {
+    "gerber": "jlc/Gerber.zip",
+    "bom": "jlc/BOM.xlsx",
+    "cpl": "jlc/CPL.xlsx",
+    "ipc": "jlc/IPC-D-356A.ipc"
+  },
+  "blockers": [],
+  "note": "已记录用户人工确认；WishEDA 未联网下单、未付款。请手动上传 jlc/ 文件到嘉立创。"
+}
