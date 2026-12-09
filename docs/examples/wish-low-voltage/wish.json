@@ -1,0 +1,428 @@
+{
+  "schema": "wisheda.wish.v1",
+  "version": "0.6.0",
+  "id": "wish-20261209003440-3e0865ef",
+  "createdAt": "2026-12-09T00:34:40.946Z",
+  "updatedAt": "2026-12-09T00:34:47.735Z",
+  "goal": "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳",
+  "stage": "design-plan",
+  "planStale": false,
+  "classification": {
+    "id": "low-voltage-mcu-sensor",
+    "label": "低压 MCU 传感器/控制板",
+    "confidence": 0.86,
+    "evidence": [
+      "环境传感",
+      "低压供电",
+      "联网"
+    ],
+    "unknowns": [],
+    "mixed": false,
+    "mobile": false
+  },
+  "questions": [
+    {
+      "id": "W-01",
+      "prompt": "这块板怎么供电？",
+      "options": [
+        {
+          "id": "usb-c",
+          "label": "USB-C 5V（推荐）",
+          "description": "已验证的 USB-C 受电、CC 下拉和 AMS1117-3.3 主轨。"
+        },
+        {
+          "id": "ext-5v",
+          "label": "外部 5V 电源",
+          "description": "仍走已验证的 5V 受电与 3.3V LDO；不接市电。"
+        },
+        {
+          "id": "battery",
+          "label": "锂电池/充电（未验证）",
+          "description": "当前没有充电 IC、保护、热测试块；会被门禁拒绝。"
+        }
+      ],
+      "defaultId": "usb-c",
+      "blocking": true,
+      "why": "电源决定板级拓扑和安全边界；电池不是“接两根线”就能给新手用。",
+      "recommendation": "USB-C 5V（推荐）"
+    },
+    {
+      "id": "W-02",
+      "prompt": "第一版用哪颗环境传感器？",
+      "options": [
+        {
+          "id": "sht30",
+          "label": "SHT30 温湿度（推荐）",
+          "description": "已验证的 I2C 温湿度块，默认选件。"
+        },
+        {
+          "id": "aht20",
+          "label": "AHT20 降本替代",
+          "description": "同组替代，BOM 更低；仍需自己复核精度和长期漂移。"
+        },
+        {
+          "id": "bmp280",
+          "label": "BMP280 气压/海拔",
+          "description": "适合气压/海拔场景；不是温湿度替代。"
+        }
+      ],
+      "defaultId": "sht30",
+      "blocking": false,
+      "why": "传感器决定 I2C 地址、开孔和量程；先选一颗，不要同组堆两颗。",
+      "recommendation": "SHT30 温湿度（推荐）"
+    },
+    {
+      "id": "W-03",
+      "prompt": "要不要 3D 打印外壳？",
+      "options": [
+        {
+          "id": "no",
+          "label": "先不做外壳",
+          "description": "先跑通板级功能；外壳后面再加。"
+        },
+        {
+          "id": "yes",
+          "label": "需要 3D 打印外壳",
+          "description": "会生成外壳/装配检查计划，但板壳干涉仍未执行。"
+        }
+      ],
+      "defaultId": "no",
+      "blocking": false,
+      "why": "外壳会影响 USB-C 开口、传感器透气孔、按键和板框；不是画完板再随便套一个盒子。",
+      "recommendation": "先不做外壳"
+    },
+    {
+      "id": "W-04",
+      "prompt": "BOM 预算上限大概多少？",
+      "options": [
+        {
+          "id": "none",
+          "label": "暂不设预算",
+          "description": "先看默认选件的估算，再决定是否降本。"
+        },
+        {
+          "id": "50",
+          "label": "¥50 以内",
+          "description": "适合单件打样；不含外壳和运费。"
+        },
+        {
+          "id": "100",
+          "label": "¥100 以内",
+          "description": "留出替代件和返工余量。"
+        },
+        {
+          "id": "200",
+          "label": "¥200 以内",
+          "description": "可覆盖更多替代件，但仍不是量产价。"
+        }
+      ],
+      "defaultId": "none",
+      "blocking": false,
+      "why": "预算是选件约束，不是“越便宜越好”；低于 BOM 成本时规划检查会直接 fail。",
+      "recommendation": "暂不设预算"
+    },
+    {
+      "id": "W-05",
+      "prompt": "这次做多少件？",
+      "options": [
+        {
+          "id": "1",
+          "label": "1 件（打样）",
+          "description": "手工焊接/验证优先。"
+        },
+        {
+          "id": "10",
+          "label": "10 件（小批）",
+          "description": "需要考虑位号、BOM 合并和测试夹具。"
+        },
+        {
+          "id": "100",
+          "label": "100 件（试产）",
+          "description": "需要拼板、钢网、测试和来料复核；当前计划不覆盖。"
+        }
+      ],
+      "defaultId": "1",
+      "blocking": false,
+      "why": "数量决定打样还是试产；当前版本只做到设计计划，不覆盖产线。",
+      "recommendation": "1 件（打样）"
+    }
+  ],
+  "answers": {
+    "W-01": {
+      "optionId": "usb-c",
+      "label": "USB-C 5V（推荐）",
+      "source": "goal",
+      "at": "2026-12-09T00:34:40.946Z"
+    },
+    "W-02": {
+      "optionId": "aht20",
+      "label": "AHT20 降本替代",
+      "source": "user",
+      "at": "2026-12-09T00:34:41.153Z"
+    },
+    "W-03": {
+      "optionId": "yes",
+      "label": "需要 3D 打印外壳",
+      "source": "goal",
+      "at": "2026-12-09T00:34:40.946Z"
+    },
+    "W-04": {
+      "optionId": "50",
+      "label": "¥50 以内",
+      "source": "user",
+      "at": "2026-12-09T00:34:41.153Z"
+    },
+    "W-05": {
+      "optionId": "1",
+      "label": "1 件（打样）",
+      "source": "default",
+      "at": "2026-12-09T00:34:40.946Z"
+    }
+  },
+  "decisions": [
+    {
+      "at": "2026-12-09T00:34:40.946Z",
+      "questionId": "W-01",
+      "value": "usb-c",
+      "label": "USB-C 5V（推荐）",
+      "source": "goal"
+    },
+    {
+      "at": "2026-12-09T00:34:40.946Z",
+      "questionId": "W-02",
+      "value": "sht30",
+      "label": "SHT30 温湿度（推荐）",
+      "source": "goal"
+    },
+    {
+      "at": "2026-12-09T00:34:40.946Z",
+      "questionId": "W-03",
+      "value": "yes",
+      "label": "需要 3D 打印外壳",
+      "source": "goal"
+    },
+    {
+      "at": "2026-12-09T00:34:40.946Z",
+      "questionId": "W-04",
+      "value": "none",
+      "label": "暂不设预算",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:40.946Z",
+      "questionId": "W-05",
+      "value": "1",
+      "label": "1 件（打样）",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.153Z",
+      "questionId": "W-02",
+      "value": "aht20",
+      "label": "AHT20 降本替代",
+      "source": "user"
+    },
+    {
+      "at": "2026-12-09T00:34:41.153Z",
+      "questionId": "W-04",
+      "value": "50",
+      "label": "¥50 以内",
+      "source": "user"
+    }
+  ],
+  "brief": {
+    "goal": "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳",
+    "classLabel": "低压 MCU 传感器/控制板",
+    "confidence": 0.86,
+    "evidence": [
+      "环境传感",
+      "低压供电",
+      "联网"
+    ],
+    "unknowns": [],
+    "assumptions": [
+      "W-04: 暂不设预算",
+      "W-05: 1 件（打样）"
+    ],
+    "userDecisions": [
+      "W-02: AHT20 降本替代",
+      "W-04: ¥50 以内"
+    ]
+  },
+  "gates": [
+    {
+      "id": "G0",
+      "name": "目标与场景",
+      "status": "pass",
+      "detail": "分类为「低压 MCU 传感器/控制板」，置信度 0.86。"
+    },
+    {
+      "id": "G1",
+      "name": "架构与选件",
+      "status": "pass",
+      "detail": "已有已验证块选件与 BOM 草案；不是实时库存价。"
+    },
+    {
+      "id": "G2",
+      "name": "设计计划",
+      "status": "pass",
+      "detail": "规划检查通过；原理图/PCB 仍未执行。"
+    },
+    {
+      "id": "G3",
+      "name": "原理图/PCB",
+      "status": "not-run",
+      "detail": "没有真实 EDA 会话，不得标记为已生成。"
+    },
+    {
+      "id": "G4",
+      "name": "DRC/生产资料",
+      "status": "not-run",
+      "detail": "没有本次 DRC、Gerber、BOM 交付包或坐标文件。"
+    },
+    {
+      "id": "G5",
+      "name": "台架/实物验证",
+      "status": "not-run",
+      "detail": "没有台架、负载、干扰或场景测试数据。"
+    }
+  ],
+  "checks": [
+    {
+      "id": "WISH-01",
+      "title": "目标分类可解释",
+      "status": "pass",
+      "detail": "置信度 0.86；依据：环境传感、低压供电、联网；不确定：无。"
+    },
+    {
+      "id": "WISH-02",
+      "title": "关键假设可见",
+      "status": "assumption",
+      "detail": "1 个问题仍采用建议默认值；已写入决策记录，可在 --answer 覆盖。"
+    },
+    {
+      "id": "WISH-03",
+      "title": "产物边界",
+      "status": "pass",
+      "detail": "设计计划有 design.json 与 bom.csv。"
+    },
+    {
+      "id": "WISH-04",
+      "title": "决策可追溯",
+      "status": "pass",
+      "detail": "7 条决策；每条记录来源（目标/默认/用户）和时间。"
+    },
+    {
+      "id": "WISH-05",
+      "title": "EDA 诚实门",
+      "status": "pass",
+      "detail": "G3/G4 均为 not-run；会话不会因为“聊完了”就宣称有原理图、PCB 或 Gerber。"
+    }
+  ],
+  "artifacts": {
+    "planDir": "plan",
+    "design": "plan/design.json",
+    "designMarkdown": "plan/design.md",
+    "bom": "plan/bom.csv",
+    "checklist": "plan/checklist.md"
+  },
+  "planSummary": {
+    "goal": "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，USB-C 5V 供电，AHT20 温湿度传感器，3D 打印外壳，预算 50 元",
+    "selectedIds": [
+      "usb-c-16p",
+      "ams1117-3.3",
+      "esp32-c3-mini",
+      "cap-10uf",
+      "cap-1uf",
+      "aht20",
+      "ao3400",
+      "led-0603",
+      "res-1k",
+      "res-4k7",
+      "res-5k1",
+      "tact-sw"
+    ],
+    "bom": {
+      "lines": 12,
+      "qty": 15,
+      "totalCny": 14,
+      "currency": "CNY"
+    },
+    "checks": [
+      {
+        "id": "OPEN-01",
+        "status": "pass",
+        "title": "关键块齐全"
+      },
+      {
+        "id": "OPEN-02",
+        "status": "pass",
+        "title": "BOM 结构可用"
+      },
+      {
+        "id": "OPEN-03",
+        "status": "pass",
+        "title": "3.3V 负载裕量"
+      },
+      {
+        "id": "OPEN-04",
+        "status": "pass",
+        "title": "I2C 地址不冲突"
+      },
+      {
+        "id": "OPEN-05",
+        "status": "pass",
+        "title": "网表草案自洽"
+      },
+      {
+        "id": "OPEN-06",
+        "status": "pass",
+        "title": "GPIO 映射存在"
+      },
+      {
+        "id": "OPEN-07",
+        "status": "pass",
+        "title": "预算"
+      },
+      {
+        "id": "OPEN-08",
+        "status": "planned",
+        "title": "外壳/装配"
+      }
+    ],
+    "planningReady": true,
+    "gates": {
+      "planning": "pass",
+      "schematic": "not-run",
+      "pcb": "not-run",
+      "drc": "not-run",
+      "manufacturing": "not-run",
+      "production": "no-go",
+      "reason": "设计计划自洽；原理图/PCB/DRC/生产资料尚未执行，不能宣称可打样或可量产。"
+    },
+    "warningCount": 0
+  },
+  "assessmentSummary": null,
+  "discoverySummary": null,
+  "error": null,
+  "nextAction": "人工审阅 plan/design.md 与 plan/checklist.md；需要真实 EDA 时再执行 plan 里的 9 步，当前仍未生成原理图/PCB。",
+  "hardBoundary": "会话可以继续，但没有验证证据就不生成 BOM/原理图/PCB/DRC/Gerber；移动平台和未知域只做评估/发现。",
+  "references": [
+    {
+      "title": "pcbGPT: Automatic PCB Schematic Synthesis from Natural Language Requirements",
+      "url": "https://arxiv.org/html/2606.01188"
+    },
+    {
+      "title": "PCBSchemaGen: Constraint-Guided Schematic Design via LLM for PCB",
+      "url": "https://arxiv.org/pdf/2602.00510v1"
+    },
+    {
+      "title": "IoTGen: Towards LLM-Driven IoT Hardware PCB Generation",
+      "url": "https://dl.acm.org/doi/pdf/10.1145/3745756.3809239"
+    },
+    {
+      "title": "ChatEDA: A Large Language Model Powered Autonomous Agent for EDA",
+      "url": "https://arxiv.org/abs/2308.10204"
+    }
+  ]
+}

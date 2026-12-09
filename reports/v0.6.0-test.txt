@@ -1,0 +1,464 @@
+
+> wisheda@0.6.0 test
+> node --test test/agent-loop.test.mjs test/cli.test.mjs test/drc.test.mjs test/eco.test.mjs test/eprj3-reader.test.mjs test/handoff.test.mjs test/mcp-client.test.mjs test/report.test.mjs test/rules.test.mjs test/viewer.test.mjs test/cad.test.mjs test/product.test.mjs test/eda-placement.test.mjs test/open.test.mjs test/assess.test.mjs test/wish.test.mjs
+
+TAP version 13
+# Subtest: TC-06 Agent 循环：调用只读工具后收敛
+ok 1 - TC-06 Agent 循环：调用只读工具后收敛
+  ---
+  duration_ms: 7.496
+  type: 'test'
+  ...
+# Subtest: TC-06b 写工具默认拒绝，不落到工具
+ok 2 - TC-06b 写工具默认拒绝，不落到工具
+  ---
+  duration_ms: 2.4782
+  type: 'test'
+  ...
+# Subtest: TC-06c 写工具显式放行后执行
+ok 3 - TC-06c 写工具显式放行后执行
+  ---
+  duration_ms: 2.2854
+  type: 'test'
+  ...
+# Subtest: ASSESS-01 自动跟随行李架：识别为移动平台，不再误判成温湿度计
+ok 4 - ASSESS-01 自动跟随行李架：识别为移动平台，不再误判成温湿度计
+  ---
+  duration_ms: 11.0051
+  type: 'test'
+  ...
+# Subtest: ASSESS-02 缺口必须覆盖驱动/电池/跟随/避障/遥控/安全，且悬空是 blocker
+ok 5 - ASSESS-02 缺口必须覆盖驱动/电池/跟随/避障/遥控/安全，且悬空是 blocker
+  ---
+  duration_ms: 4.3951
+  type: 'test'
+  ...
+# Subtest: ASSESS-03 空目录直接评估：不依赖 scene.json 或旧工程
+ok 6 - ASSESS-03 空目录直接评估：不依赖 scene.json 或旧工程
+  ---
+  duration_ms: 5.6281
+  type: 'test'
+  ...
+# Subtest: ASSESS-04 普通温湿度目标仍走原规划器，不被移动平台评估吞掉
+ok 7 - ASSESS-04 普通温湿度目标仍走原规划器，不被移动平台评估吞掉
+  ---
+  duration_ms: 31.8549
+  type: 'test'
+  ...
+# Subtest: ASSESS-05 只提电池但没有移动语境：仍走原 UNVERIFIED_BLOCK，不误判为移动平台
+ok 8 - ASSESS-05 只提电池但没有移动语境：仍走原 UNVERIFIED_BLOCK，不误判为移动平台
+  ---
+  duration_ms: 1.55
+  type: 'test'
+  ...
+# Subtest: ASSESS-06 旧 BOM 目录：拒绝把移动评估混进旧设计，不删除旧文件
+ok 9 - ASSESS-06 旧 BOM 目录：拒绝把移动评估混进旧设计，不删除旧文件
+  ---
+  duration_ms: 3.5117
+  type: 'test'
+  ...
+# Subtest: CAD-01 许愿解析：壁厚/间隙/高度/支撑柱/散热孔/接口
+ok 10 - CAD-01 许愿解析：壁厚/间隙/高度/支撑柱/散热孔/接口
+  ---
+  duration_ms: 17.9636
+  type: 'test'
+  ...
+# Subtest: CAD-02 许愿解析：缺板级包围盒直接拒绝，不猜尺寸
+ok 11 - CAD-02 许愿解析：缺板级包围盒直接拒绝，不猜尺寸
+  ---
+  duration_ms: 0.2656
+  type: 'test'
+  ...
+# Subtest: CAD-03 Manifold 抽壳：体积/包围盒/三角形可读回
+ok 12 - CAD-03 Manifold 抽壳：体积/包围盒/三角形可读回
+  ---
+  duration_ms: 235.7653
+  type: 'test'
+  ...
+# Subtest: CAD-04 OBJ 输出：可解析的 v/f、面数与内核统计一致
+ok 13 - CAD-04 OBJ 输出：可解析的 v/f、面数与内核统计一致
+  ---
+  duration_ms: 89.0336
+  type: 'test'
+  ...
+# Subtest: CAD-05 写盘：OBJ/MTL 落盘且体积可复核
+ok 14 - CAD-05 写盘：OBJ/MTL 落盘且体积可复核
+  ---
+  duration_ms: 19.6098
+  type: 'test'
+  ...
+# Subtest: CAD-06 applyWish：写完 OBJ 后更新 scene.models 与 model-plan
+ok 15 - CAD-06 applyWish：写完 OBJ 后更新 scene.models 与 model-plan
+  ---
+  duration_ms: 131.1792
+  type: 'test'
+  ...
+# Subtest: CAD-07 增量许愿：第二句只改壁厚，上一句参数全部保留
+ok 16 - CAD-07 增量许愿：第二句只改壁厚，上一句参数全部保留
+  ---
+  duration_ms: 362.0254
+  type: 'test'
+  ...
+# Subtest: CAD-08 增量许愿：多加散热孔后撤销，回到上一版而不是默认值
+ok 17 - CAD-08 增量许愿：多加散热孔后撤销，回到上一版而不是默认值
+  ---
+  duration_ms: 490.06
+  type: 'test'
+  ...
+# Subtest: CAD-09 增量许愿：去掉 USB 口；重新开始回到默认参数
+ok 18 - CAD-09 增量许愿：去掉 USB 口；重新开始回到默认参数
+  ---
+  duration_ms: 439.7851
+  type: 'test'
+  ...
+# Subtest: CAD-10 增量许愿：没有上一步时撤销必须明确失败
+ok 19 - CAD-10 增量许愿：没有上一步时撤销必须明确失败
+  ---
+  duration_ms: 10.4739
+  type: 'test'
+  ...
+# Subtest: CAD-11 不支持的许愿：noop 必须带 warning，不能静默成功
+ok 20 - CAD-11 不支持的许愿：noop 必须带 warning，不能静默成功
+  ---
+  duration_ms: 151.0001
+  type: 'test'
+  ...
+# Subtest: CAD-12 移动口位不能被误解成“新建 USB 口”
+ok 21 - CAD-12 移动口位不能被误解成“新建 USB 口”
+  ---
+  duration_ms: 0.5279
+  type: 'test'
+  ...
+# Subtest: TC-05 CLI 适配：doctor/open/invoke 返回契约
+ok 22 - TC-05 CLI 适配：doctor/open/invoke 返回契约
+  ---
+  duration_ms: 1513.1932
+  type: 'test'
+  ...
+# Subtest: TC-05b CLI --help 版本必须与 package.json 一致
+ok 23 - TC-05b CLI --help 版本必须与 package.json 一致
+  ---
+  duration_ms: 491.2528
+  type: 'test'
+  ...
+# Subtest: TC-05c doctor 在 CLI 不存在时不得误报 connected
+ok 24 - TC-05c doctor 在 CLI 不存在时不得误报 connected
+  ---
+  duration_ms: 5.3738
+  type: 'test'
+  ...
+# Subtest: TC-07 DRC 适配：使用假 CLI 返回结构化检查结果
+ok 25 - TC-07 DRC 适配：使用假 CLI 返回结构化检查结果
+  ---
+  duration_ms: 1375.9907
+  type: 'test'
+  ...
+# Subtest: TC-07b 工程目录会解析到 .eprj3 索引文件
+ok 26 - TC-07b 工程目录会解析到 .eprj3 索引文件
+  ---
+  duration_ms: 1.8798
+  type: 'test'
+  ...
+# Subtest: TC-07c 多 PCB 工程必须能指定目标板，未知板明确失败
+ok 27 - TC-07c 多 PCB 工程必须能指定目标板，未知板明确失败
+  ---
+  duration_ms: 1157.8983
+  type: 'test'
+  ...
+# Subtest: TC-08 ECO 适配：改值、读回、返回元数据告警
+ok 28 - TC-08 ECO 适配：改值、读回、返回元数据告警
+  ---
+  duration_ms: 1492.8481
+  type: 'test'
+  ...
+# Subtest: EDA-V10 证据链一致：落位+连网+铜箔+Gerber/BOM/坐标/IPC 哈希全对
+ok 29 - EDA-V10 证据链一致：落位+连网+铜箔+Gerber/BOM/坐标/IPC 哈希全对
+  ---
+  duration_ms: 39.1704
+  type: 'test'
+  ...
+# Subtest: EDA-T02 文件被改动：哈希不符必须失败，不沿用旧 DRC pass
+ok 30 - EDA-T02 文件被改动：哈希不符必须失败，不沿用旧 DRC pass
+  ---
+  duration_ms: 24.8577
+  type: 'test'
+  ...
+# Subtest: EDA-T03 证据缺失：明确失败，不返回假通过
+ok 31 - EDA-T03 证据缺失：明确失败，不返回假通过
+  ---
+  duration_ms: 0.547
+  type: 'test'
+  ...
+# Subtest: EDA-T04 Gerber 缺失：制造证据链必须失败
+ok 32 - EDA-T04 Gerber 缺失：制造证据链必须失败
+  ---
+  duration_ms: 18.3255
+  type: 'test'
+  ...
+# Subtest: TC-01 .eprj3 工程读取：文档、元件去重、统计
+ok 33 - TC-01 .eprj3 工程读取：文档、元件去重、统计
+  ---
+  duration_ms: 9.6401
+  type: 'test'
+  ...
+# Subtest: TC-01b 记录解析兼容裸 JSON、|| 分隔、坏行
+ok 34 - TC-01b 记录解析兼容裸 JSON、|| 分隔、坏行
+  ---
+  duration_ms: 0.4733
+  type: 'test'
+  ...
+# Subtest: TC-09 交付核对：缺 Gerber/BOM/坐标时给出阻断项
+ok 35 - TC-09 交付核对：缺 Gerber/BOM/坐标时给出阻断项
+  ---
+  duration_ms: 14.8467
+  type: 'test'
+  ...
+# Subtest: TC-09b 真实导出包：Gerber ZIP + BOM/坐标 xlsx 能核对位号
+ok 36 - TC-09b 真实导出包：Gerber ZIP + BOM/坐标 xlsx 能核对位号
+  ---
+  duration_ms: 56.6082
+  type: 'test'
+  ...
+# Subtest: TC-04 MCP 客户端：initialize / tools/list / tools/call
+ok 37 - TC-04 MCP 客户端：initialize / tools/list / tools/call
+  ---
+  duration_ms: 447.1041
+  type: 'test'
+  ...
+# Subtest: TC-04b MCP 客户端：命令不存在时明确失败，不产生未捕获 ENOENT
+ok 38 - TC-04b MCP 客户端：命令不存在时明确失败，不产生未捕获 ENOENT
+  ---
+  duration_ms: 10.5001
+  type: 'test'
+  ...
+# Subtest: OPEN-01 目标→计划：默认 ESP32-C3 + SHT30，BOM 15 器件，规划通过但 EDA 未执行
+ok 39 - OPEN-01 目标→计划：默认 ESP32-C3 + SHT30，BOM 15 器件，规划通过但 EDA 未执行
+  ---
+  duration_ms: 36.8899
+  type: 'test'
+  ...
+# Subtest: OPEN-02 用户选件：AHT20 替换 SHT30，BOM 降到 ¥14，I2C 检查仍通过
+ok 40 - OPEN-02 用户选件：AHT20 替换 SHT30，BOM 降到 ¥14，I2C 检查仍通过
+  ---
+  duration_ms: 18.5859
+  type: 'test'
+  ...
+# Subtest: OPEN-03 未验证主控：ESP32-S3 明确拒绝，不静默改回 C3
+ok 41 - OPEN-03 未验证主控：ESP32-S3 明确拒绝，不静默改回 C3
+  ---
+  duration_ms: 0.6385
+  type: 'test'
+  ...
+# Subtest: OPEN-04 未验证块：两路继电器明确拒绝，不返回空 warnings 的 noop
+ok 42 - OPEN-04 未验证块：两路继电器明确拒绝，不返回空 warnings 的 noop
+  ---
+  duration_ms: 0.3588
+  type: 'test'
+  ...
+# Subtest: OPEN-05 高压域：220V 市电拒绝，不生成高压板
+ok 43 - OPEN-05 高压域：220V 市电拒绝，不生成高压板
+  ---
+  duration_ms: 0.4701
+  type: 'test'
+  ...
+# Subtest: OPEN-06 未知元件：--select 拼错时列出可用 id，不写设计目录
+ok 44 - OPEN-06 未知元件：--select 拼错时列出可用 id，不写设计目录
+  ---
+  duration_ms: 1.301
+  type: 'test'
+  ...
+# Subtest: OPEN-07 替代组冲突：同时选 SHT30 与 AHT20 报错
+ok 45 - OPEN-07 替代组冲突：同时选 SHT30 与 AHT20 报错
+  ---
+  duration_ms: 0.5679
+  type: 'test'
+  ...
+# Subtest: OPEN-08 预算门：BOM 超预算时规划失败，不进入 EDA
+ok 46 - OPEN-08 预算门：BOM 超预算时规划失败，不进入 EDA
+  ---
+  duration_ms: 12.7532
+  type: 'test'
+  ...
+# Subtest: OPEN-09 未验证蜂鸣器：明确拒绝，不把常响的 BZ1 接进网表
+ok 47 - OPEN-09 未验证蜂鸣器：明确拒绝，不把常响的 BZ1 接进网表
+  ---
+  duration_ms: 0.8612
+  type: 'test'
+  ...
+# Subtest: BOM-01 推荐选型：14 项自洽检查、固件仿真、试制包全部落地
+ok 48 - BOM-01 推荐选型：14 项自洽检查、固件仿真、试制包全部落地
+  ---
+  duration_ms: 252.0863
+  type: 'test'
+  ...
+# Subtest: BOM-02 取消关键件：检查失败、产线包阻断、旧加工清单被清掉
+ok 49 - BOM-02 取消关键件：检查失败、产线包阻断、旧加工清单被清掉
+  ---
+  duration_ms: 362.4152
+  type: 'test'
+  ...
+# Subtest: BOM-03 替代传感器：AHT20 替换 SHT30 仍通过，网表和 BOM 同步
+ok 50 - BOM-03 替代传感器：AHT20 替换 SHT30 仍通过，网表和 BOM 同步
+  ---
+  duration_ms: 173.8334
+  type: 'test'
+  ...
+# Subtest: BOM-04 缺主控：固件引脚检查保持可解释，产线包仍阻断
+ok 51 - BOM-04 缺主控：固件引脚检查保持可解释，产线包仍阻断
+  ---
+  duration_ms: 224.3538
+  type: 'test'
+  ...
+# Subtest: BOM-05 EDA 落位证据：DRC pass 被接入产品态，但网络未连不放开量产
+ok 52 - BOM-05 EDA 落位证据：DRC pass 被接入产品态，但网络未连不放开量产
+  ---
+  duration_ms: 153.9914
+  type: 'test'
+  ...
+# Subtest: BOM-06 无 EDA 证据：门禁写“未完成”，不冒充落位
+ok 53 - BOM-06 无 EDA 证据：门禁写“未完成”，不冒充落位
+  ---
+  duration_ms: 136.9669
+  type: 'test'
+  ...
+# Subtest: BOM-07 网表端点唯一：R1.2 只在 LED_A，不能同时出现在 GND
+ok 54 - BOM-07 网表端点唯一：R1.2 只在 LED_A，不能同时出现在 GND
+  ---
+  duration_ms: 129.5171
+  type: 'test'
+  ...
+# Subtest: BOM-08 蜂鸣器驱动缺失：拒绝生成含常响 BZ1 的产线包
+ok 55 - BOM-08 蜂鸣器驱动缺失：拒绝生成含常响 BZ1 的产线包
+  ---
+  duration_ms: 6.9529
+  type: 'test'
+  ...
+# Subtest: TC-03 报告：固定章节、证据、验收表、确定性
+ok 56 - TC-03 报告：固定章节、证据、验收表、确定性
+  ---
+  duration_ms: 53.0773
+  type: 'test'
+  ...
+# Subtest: TC-03b 可按 PCB 过滤工程，报告不混入其他板
+ok 57 - TC-03b 可按 PCB 过滤工程，报告不混入其他板
+  ---
+  duration_ms: 14.3863
+  type: 'test'
+  ...
+# Subtest: TC-02 DFM 规则：缺封装、缺 BOM 字段、测试点不误报
+ok 58 - TC-02 DFM 规则：缺封装、缺 BOM 字段、测试点不误报
+  ---
+  duration_ms: 42.5687
+  type: 'test'
+  ...
+# Subtest: 3D-01 ZIP 解包：OBJ/MTL 文件与相对目录安全
+ok 59 - 3D-01 ZIP 解包：OBJ/MTL 文件与相对目录安全
+  ---
+  duration_ms: 36.5119
+  type: 'test'
+  ...
+# Subtest: 3D-02 OBJ 统计：顶点、面、材质面数与包围盒
+ok 60 - 3D-02 OBJ 统计：顶点、面、材质面数与包围盒
+  ---
+  duration_ms: 2.173
+  type: 'test'
+  ...
+# Subtest: 3D-03 scene.json：真实来源、文件、证据哈希
+ok 61 - 3D-03 scene.json：真实来源、文件、证据哈希
+  ---
+  duration_ms: 3.6265
+  type: 'test'
+  ...
+# Subtest: 3D-04 本地查看器：health、MIME、404、越界拒绝
+ok 62 - 3D-04 本地查看器：health、MIME、404、越界拒绝
+  ---
+  duration_ms: 159.2549
+  type: 'test'
+  ...
+# Subtest: 3D-06 查看器建模接口：POST /api/model 走注入的 FeaturePlan 执行器
+ok 63 - 3D-06 查看器建模接口：POST /api/model 走注入的 FeaturePlan 执行器
+  ---
+  duration_ms: 23.3661
+  type: 'test'
+  ...
+# Subtest: 3D-07 查看器选型接口：POST /api/product 把勾选数组交给构建器
+ok 64 - 3D-07 查看器选型接口：POST /api/product 把勾选数组交给构建器
+  ---
+  duration_ms: 12.7213
+  type: 'test'
+  ...
+# Subtest: 3D-05 Three.js 分体模块齐全：three.module.js 依赖 three.core.js
+ok 65 - 3D-05 Three.js 分体模块齐全：three.module.js 依赖 three.core.js
+  ---
+  duration_ms: 2.9541
+  type: 'test'
+  ...
+# Subtest: WISH-01 低电压目标：建立会话、给出建议默认值，但不先生成 BOM
+ok 66 - WISH-01 低电压目标：建立会话、给出建议默认值，但不先生成 BOM
+  ---
+  duration_ms: 13.7778
+  type: 'test'
+  ...
+# Subtest: WISH-02 多轮回答后生成设计计划：AHT20 + 预算 50，BOM 仍是 plan 阶段
+ok 67 - WISH-02 多轮回答后生成设计计划：AHT20 + 预算 50，BOM 仍是 plan 阶段
+  ---
+  duration_ms: 28.388
+  type: 'test'
+  ...
+# Subtest: WISH-03 移动平台：会话可以续跑，但只生成系统评估，不生成 BOM/PCB
+ok 68 - WISH-03 移动平台：会话可以续跑，但只生成系统评估，不生成 BOM/PCB
+  ---
+  duration_ms: 12.3833
+  type: 'test'
+  ...
+# Subtest: WISH-04 未知域：只出发现报告，不把机械臂硬塞进温湿度 BOM
+ok 69 - WISH-04 未知域：只出发现报告，不把机械臂硬塞进温湿度 BOM
+  ---
+  duration_ms: 10.3468
+  type: 'test'
+  ...
+# Subtest: WISH-05 电池门：低电压目标选锂电池，明确拒绝且不写设计产物
+ok 70 - WISH-05 电池门：低电压目标选锂电池，明确拒绝且不写设计产物
+  ---
+  duration_ms: 7.4015
+  type: 'test'
+  ...
+# Subtest: WISH-06 会话不覆盖：同一目录重复 start 返回 SESSION_EXISTS
+ok 71 - WISH-06 会话不覆盖：同一目录重复 start 返回 SESSION_EXISTS
+  ---
+  duration_ms: 4.8973
+  type: 'test'
+  ...
+# Subtest: WISH-07 非法答案：不静默吞掉，列出可选 id
+ok 72 - WISH-07 非法答案：不静默吞掉，列出可选 id
+  ---
+  duration_ms: 4.4317
+  type: 'test'
+  ...
+# Subtest: WISH-08 计划过期：改了答案后旧计划标记 stale，不继续冒充当前结果
+ok 73 - WISH-08 计划过期：改了答案后旧计划标记 stale，不继续冒充当前结果
+  ---
+  duration_ms: 18.0273
+  type: 'test'
+  ...
+# Subtest: WISH-09 移动安全答案：载重/场景/遥控/台架门被记录，评估仍 no-go
+ok 74 - WISH-09 移动安全答案：载重/场景/遥控/台架门被记录，评估仍 no-go
+  ---
+  duration_ms: 16.4207
+  type: 'test'
+  ...
+# Subtest: WISH-10 旧计划改电池：旧 BOM 被标记过期，不冒充当前设计
+ok 75 - WISH-10 旧计划改电池：旧 BOM 被标记过期，不冒充当前设计
+  ---
+  duration_ms: 19.0477
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3017.1315

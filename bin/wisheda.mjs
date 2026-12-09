@@ -18,6 +18,7 @@ import { applyWish } from '../src/cad/apply.mjs';
 import { buildProduct } from '../src/product/build.mjs';
 import { defaultSelection } from '../src/product/catalog.mjs';
 import { planOpenDesign } from '../src/open/planner.mjs';
+import { startWish, answerWish, planWish, loadWishSession } from '../src/open/wish.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
@@ -72,6 +73,8 @@ function printHelp() {
   wisheda model "<许愿>" [--scene viewer/scene.json] [--out viewer] [--json]
   wisheda product [--scene viewer/scene.json] [--out viewer] [--select id1,id2|--reset] [--json]
   wisheda open "<目标>" [--out designs/xxx] [--select id1,id2] [--json]
+  wisheda wish "<目标>" [--out wish-sessions/xxx] [--json]
+  wisheda wish --session <会话目录> [--answer C-01=50kg]... [--defaults] [--plan] [--json]
   wisheda viewer [--dir viewer] [--port 4173]
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
@@ -80,6 +83,7 @@ function printHelp() {
 说明：
   inspect / audit 默认只读，不会修改工程。
   open 默认只做设计计划；命中移动类目标（跟随行李架/小车）时只输出系统级缺口评估，不硬凑 BOM/PCB。
+  wish 是可续跑的许愿会话：目标分类、建议默认值、决策记录、计划/评估/发现报告；不是自由聊天。
   ask 需要模型端点与嘉立创EDA CLI；默认只读，写操作加 --allow-write。
 `);
 }
@@ -410,6 +414,153 @@ async function openDesign() {
   process.exitCode = result.ok ? (result.summary.planningReady ? 0 : 5) : 2;
 }
 
+function parseAnswerFlags() {
+  const answers = {};
+  for (let i = 0; i < rest.length; i += 1) {
+    if (rest[i] !== '--answer') continue;
+    const raw = rest[i + 1];
+    if (!raw || raw.startsWith('--')) continue;
+    const eq = raw.indexOf('=');
+    if (eq > 0) answers[raw.slice(0, eq).trim()] = raw.slice(eq + 1).trim();
+  }
+  const multi = valueOf('--answers');
+  if (multi) {
+    for (const part of String(multi).split(';')) {
+      const eq = part.indexOf('=');
+      if (eq > 0) answers[part.slice(0, eq).trim()] = part.slice(eq + 1).trim();
+    }
+  }
+  return answers;
+}
+
+function printWishStatus(result) {
+  const s = result.session;
+  console.log(`许愿会话：${s.id}`);
+  console.log(`阶段：${s.stage} / ${s.classification.label}（置信度 ${s.classification.confidence}）`);
+  const defaults = s.questions.filter((q) => s.answers[q.id]?.source === 'default').map((q) => q.id);
+  if (defaults.length) console.log(`仍是建议默认值：${defaults.join('、')}（用 --answer 覆盖）`);
+  console.log(`目录：${displayPath(result.outDir)}`);
+  console.log(`下一步：${s.nextAction}`);
+}
+
+function printWishPlan(result) {
+  if (result.stage === 'design-plan') {
+    const s = result.summary;
+    console.log(`许愿会话已生成设计计划：${s.goal}`);
+    console.log(`目录：${displayPath(result.outDir)}`);
+    console.log(`选件：${s.selectedIds.length} 类 / BOM ${s.bom.lines} 行 / ${s.bom.qty} 个器件 / ¥${s.bom.totalCny}`);
+    console.log(`规划检查：planningReady=${s.planningReady}；G3 原理图/G4 DRC 仍为 not-run`);
+    console.log(`文件：plan/design.json、plan/design.md、plan/bom.csv、plan/checklist.md`);
+    return;
+  }
+  if (result.stage === 'system-gap-assessment') {
+    const a = result.summary;
+    console.log(`许愿会话已生成系统评估：${a.verdict.code} / ${a.verdict.production}`);
+    console.log(`必须补齐：${a.missingSubsystems.map((item) => item.name).join(' / ')}`);
+    console.log(`文件：plan/assessment.json、plan/assessment.md`);
+    console.log(`下一步：${result.session.nextAction}`);
+    return;
+  }
+  if (result.stage === 'discovery') {
+    console.log(`许愿会话已生成发现报告：当前不在已验证块库内，不能选件/BOM/画板。`);
+    console.log(`文件：plan/discovery.json、plan/discovery.md`);
+    console.log(`下一步：${result.session.nextAction}`);
+    return;
+  }
+  if (result.stage === 'blocked') {
+    console.error(`会话被门禁拒绝：${result.error.code}`);
+    console.error(result.error.message);
+    console.error(`下一步：${result.error.nextStep}`);
+    return;
+  }
+  console.log(`许愿会话：${result.stage}`);
+}
+
+function wish() {
+  const sessionDir = valueOf('--session');
+  const answers = parseAnswerFlags();
+
+  if (sessionDir) {
+    let result;
+    if (Object.keys(answers).length || has('--defaults')) {
+      result = answerWish({ sessionDir, answers, acceptDefaults: has('--defaults') });
+      if (!result.ok) {
+        if (has('--json')) console.log(JSON.stringify(result, null, 2));
+        else {
+          console.error(`会话更新失败：${result.error.code}`);
+          console.error(result.error.message);
+          console.error(`下一步：${result.error.nextStep}`);
+        }
+        process.exitCode = 2;
+        return;
+      }
+      if (!has('--plan')) {
+        if (has('--json')) {
+          console.log(JSON.stringify(result, null, 2));
+        } else {
+          console.log(`已记录 ${result.changes?.length || 0} 项；采用默认 ${result.acceptedDefaults || 0} 项。`);
+          printWishStatus(result);
+        }
+        return;
+      }
+    }
+
+    if (has('--plan')) {
+      result = planWish({ sessionDir });
+    } else {
+      result = loadWishSession({ sessionDir });
+    }
+    if (!result.ok && result.stage === 'error') {
+      if (has('--json')) console.log(JSON.stringify(result, null, 2));
+      else {
+        console.error(`许愿会话失败：${result.error.code}`);
+        console.error(result.error.message);
+        console.error(`下一步：${result.error.nextStep}`);
+      }
+      process.exitCode = 2;
+      return;
+    }
+    if (has('--json')) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (has('--plan')) {
+      printWishPlan(result);
+    } else {
+      printWishStatus(result);
+    }
+    if (result.stage === 'design-plan') {
+      process.exitCode = result.summary?.planningReady ? 0 : 5;
+    } else if (['system-gap-assessment', 'discovery', 'blocked'].includes(result.stage)) {
+      process.exitCode = 2;
+    }
+    return;
+  }
+
+  const goal = positional()[0] || valueOf('--goal');
+  if (!goal) {
+    console.error('用法：wisheda wish "<目标>" [--out wish-sessions/xxx] [--json]');
+    process.exitCode = 1;
+    return;
+  }
+  const result = startWish({ goal, outDir: valueOf('--out') || undefined });
+  if (!result.ok) {
+    if (has('--json')) console.log(JSON.stringify(result, null, 2));
+    else {
+      console.error(`许愿会话创建失败：${result.error.code}`);
+      console.error(result.error.message);
+      console.error(`下一步：${result.error.nextStep}`);
+    }
+    process.exitCode = 2;
+    return;
+  }
+  if (has('--json')) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    printWishStatus(result);
+    const ids = result.session.questions.map((q) => q.id).join('、');
+    console.log(`已生成建议：${ids}；下一步可 --answer 覆盖，或直接 --defaults --plan。`);
+  }
+}
+
 async function viewer() {
   const root = path.resolve(valueOf('--dir') || 'viewer');
   const port = Number(valueOf('--port') || 4173);
@@ -671,6 +822,7 @@ async function main() {
   if (cmd === 'model') return model();
   if (cmd === 'product') return product();
   if (cmd === 'open') return openDesign();
+  if (cmd === 'wish') return wish();
   if (cmd === 'viewer') return viewer();
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();

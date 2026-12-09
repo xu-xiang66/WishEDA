@@ -1,0 +1,10 @@
+# v0.6.0 移动平台许愿示例（2026-12-09）
+$ node bin/wisheda.mjs wish "<自动跟随行李架目标>" --out docs/examples/wish-mobile
+$ node bin/wisheda.mjs wish --session docs/examples/wish-mobile --answer C-01=50kg --answer C-02=airport --answer C-03=deadman --answer C-06=yes --plan
+EXIT_CODE=2
+
+
+许愿会话已生成系统评估：OUT_OF_VERIFIED_DOMAIN / no-go
+必须补齐：机械承载与轮组改装 / 驱动与制动 / 电池、配电与 BMS / 跟随定位 / 避障与悬空障碍检测 / 遥控、急停与遥测 / 功能安全、冗余与验证
+文件：plan/assessment.json、plan/assessment.md
+下一步：先回答 C-01～C-06，再做 P0 安全门和 P1 台架；不要先买电池或画板。

@@ -1,0 +1,452 @@
+{
+  "schema": "wisheda.wish.v1",
+  "version": "0.6.0",
+  "id": "wish-20261209003441-6b7ba93c",
+  "createdAt": "2026-12-09T00:34:41.603Z",
+  "updatedAt": "2026-12-09T00:34:47.963Z",
+  "goal": "自动跟随行李架，不需要设计行李箱，只需要替换轮子，往里面添加控制模块电池，再加一个自动避障跟踪功能（注意检查悬空障碍规避风险能力），能做到自动跟随行人手里这个遥控器钥匙（能控制前后左右远近）的能力，注意冗余设计验证各种干扰能否实现，走哪里就跟到哪里",
+  "stage": "system-gap-assessment",
+  "planStale": false,
+  "classification": {
+    "id": "mobile-follow-cart",
+    "label": "自动跟随载物平台（行李架/行李箱改装）",
+    "confidence": 0.95,
+    "evidence": [
+      "轮组/驱动/跟随/避障/遥控等移动平台语义同时出现",
+      "不是单块低压传感器板"
+    ],
+    "unknowns": [
+      "载重/速度/场景/电池/遥控安全策略"
+    ],
+    "mixed": false,
+    "mobile": true
+  },
+  "questions": [
+    {
+      "id": "C-01",
+      "prompt": "载重和速度要到多少？",
+      "options": [
+        {
+          "id": "20kg",
+          "label": "20 kg 以内 / 步行速度",
+          "description": "轻载、室内优先；轮组和制动裕量更保守。"
+        },
+        {
+          "id": "50kg",
+          "label": "50 kg 左右 / 步行速度",
+          "description": "需要更强驱动、制动和车架转接。"
+        },
+        {
+          "id": "100kg",
+          "label": "100 kg 以上 / 需要更强驱动与制动",
+          "description": "已接近载人/重载边界，必须做完整台架。"
+        }
+      ],
+      "defaultId": "20kg",
+      "blocking": true,
+      "why": "载重和速度决定电机、轮径、制动和电池，不是先选板子。",
+      "recommendation": "20 kg 以内 / 步行速度"
+    },
+    {
+      "id": "C-02",
+      "prompt": "主要场景是室内、园区还是机场/车站？",
+      "options": [
+        {
+          "id": "indoor",
+          "label": "室内平整地面",
+          "description": "先排除台阶、坡道和雨水；悬空障碍仍需测。"
+        },
+        {
+          "id": "campus",
+          "label": "园区/人行道",
+          "description": "有坡道、门槛、碎石和日晒雨淋。"
+        },
+        {
+          "id": "airport",
+          "label": "机场/车站/电梯/人群",
+          "description": "人机共融、无线干扰和认证边界最复杂。"
+        }
+      ],
+      "defaultId": "indoor",
+      "blocking": true,
+      "why": "场景决定悬空障碍、台阶、地面材质、无线干扰和认证边界。",
+      "recommendation": "室内平整地面"
+    },
+    {
+      "id": "C-03",
+      "prompt": "遥控钥匙要“松手即停”还是“档位保持”？",
+      "options": [
+        {
+          "id": "deadman",
+          "label": "失能开关（松手即停）",
+          "description": "新手默认；松手/断联必须进入制动。"
+        },
+        {
+          "id": "hold",
+          "label": "档位保持 + 物理急停",
+          "description": "必须保留独立物理急停和失联停车。"
+        },
+        {
+          "id": "both",
+          "label": "两者都要，可切换",
+          "description": "需要明确切换条件和默认安全态。"
+        }
+      ],
+      "defaultId": "deadman",
+      "blocking": true,
+      "why": "这是安全策略，不是交互偏好；新手默认应选松手即停。",
+      "recommendation": "失能开关（松手即停）"
+    },
+    {
+      "id": "C-04",
+      "prompt": "电池选 24V 还是 36V？",
+      "options": [
+        {
+          "id": "24v",
+          "label": "24V LiFePO4（更保守）",
+          "description": "同功率电流更大，线束和接触器要复核。"
+        },
+        {
+          "id": "36v",
+          "label": "36V LiFePO4（同功率电流更小）",
+          "description": "电压更高，BMS/驱动器/安规要匹配。"
+        },
+        {
+          "id": "defer",
+          "label": "先不选，等驱动/电机定型",
+          "description": "推荐；不要在电机未定时先买电池。"
+        }
+      ],
+      "defaultId": "defer",
+      "blocking": false,
+      "why": "电压影响电机、驱动器、BMS 和线束；不要在电机未定时先买电池。",
+      "recommendation": "先不选，等驱动/电机定型"
+    },
+    {
+      "id": "C-05",
+      "prompt": "预算上限是多少？",
+      "options": [
+        {
+          "id": "defer",
+          "label": "先做台架，预算后定",
+          "description": "台架阶段先验证驱动/制动，不先买整机件。"
+        },
+        {
+          "id": "5000",
+          "label": "5000 元以内",
+          "description": "3D 深度/多高度避障和双通道安全件会显著影响成本。"
+        },
+        {
+          "id": "10000",
+          "label": "10000 元以上",
+          "description": "可覆盖更完整的冗余和场景测试。"
+        }
+      ],
+      "defaultId": "defer",
+      "blocking": false,
+      "why": "预算决定传感器和安全件的取舍，但不能先于安全门。",
+      "recommendation": "先做台架，预算后定"
+    },
+    {
+      "id": "C-06",
+      "prompt": "是否接受“先台架、后画板”？",
+      "options": [
+        {
+          "id": "yes",
+          "label": "接受：先做 P1 台架，暂不画板",
+          "description": "没有驱动/制动/急停数据，画板只是把风险固化。"
+        },
+        {
+          "id": "no",
+          "label": "不接受：我现在就要 PCB",
+          "description": "本工具会拒绝；这会把未验证的移动平台伪装成可制造包。"
+        }
+      ],
+      "defaultId": "yes",
+      "blocking": true,
+      "why": "这是本版本的核心安全门：移动平台的 PCB 必须晚于台架和场景验证。",
+      "recommendation": "接受：先做 P1 台架，暂不画板"
+    }
+  ],
+  "answers": {
+    "C-01": {
+      "optionId": "50kg",
+      "label": "50 kg 左右 / 步行速度",
+      "source": "user",
+      "at": "2026-12-09T00:34:41.837Z"
+    },
+    "C-02": {
+      "optionId": "airport",
+      "label": "机场/车站/电梯/人群",
+      "source": "user",
+      "at": "2026-12-09T00:34:41.837Z"
+    },
+    "C-03": {
+      "optionId": "deadman",
+      "label": "失能开关（松手即停）",
+      "source": "user",
+      "at": "2026-12-09T00:34:41.837Z"
+    },
+    "C-04": {
+      "optionId": "defer",
+      "label": "先不选，等驱动/电机定型",
+      "source": "default",
+      "at": "2026-12-09T00:34:41.603Z"
+    },
+    "C-05": {
+      "optionId": "defer",
+      "label": "先做台架，预算后定",
+      "source": "default",
+      "at": "2026-12-09T00:34:41.603Z"
+    },
+    "C-06": {
+      "optionId": "yes",
+      "label": "接受：先做 P1 台架，暂不画板",
+      "source": "user",
+      "at": "2026-12-09T00:34:41.837Z"
+    }
+  },
+  "decisions": [
+    {
+      "at": "2026-12-09T00:34:41.603Z",
+      "questionId": "C-01",
+      "value": "20kg",
+      "label": "20 kg 以内 / 步行速度",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.603Z",
+      "questionId": "C-02",
+      "value": "indoor",
+      "label": "室内平整地面",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.603Z",
+      "questionId": "C-03",
+      "value": "deadman",
+      "label": "失能开关（松手即停）",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.603Z",
+      "questionId": "C-04",
+      "value": "defer",
+      "label": "先不选，等驱动/电机定型",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.603Z",
+      "questionId": "C-05",
+      "value": "defer",
+      "label": "先做台架，预算后定",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.603Z",
+      "questionId": "C-06",
+      "value": "yes",
+      "label": "接受：先做 P1 台架，暂不画板",
+      "source": "default"
+    },
+    {
+      "at": "2026-12-09T00:34:41.837Z",
+      "questionId": "C-01",
+      "value": "50kg",
+      "label": "50 kg 左右 / 步行速度",
+      "source": "user"
+    },
+    {
+      "at": "2026-12-09T00:34:41.837Z",
+      "questionId": "C-02",
+      "value": "airport",
+      "label": "机场/车站/电梯/人群",
+      "source": "user"
+    },
+    {
+      "at": "2026-12-09T00:34:41.837Z",
+      "questionId": "C-03",
+      "value": "deadman",
+      "label": "失能开关（松手即停）",
+      "source": "user"
+    },
+    {
+      "at": "2026-12-09T00:34:41.837Z",
+      "questionId": "C-06",
+      "value": "yes",
+      "label": "接受：先做 P1 台架，暂不画板",
+      "source": "user"
+    }
+  ],
+  "brief": {
+    "goal": "自动跟随行李架，不需要设计行李箱，只需要替换轮子，往里面添加控制模块电池，再加一个自动避障跟踪功能（注意检查悬空障碍规避风险能力），能做到自动跟随行人手里这个遥控器钥匙（能控制前后左右远近）的能力，注意冗余设计验证各种干扰能否实现，走哪里就跟到哪里",
+    "classLabel": "自动跟随载物平台（行李架/行李箱改装）",
+    "confidence": 0.95,
+    "evidence": [
+      "轮组/驱动/跟随/避障/遥控等移动平台语义同时出现",
+      "不是单块低压传感器板"
+    ],
+    "unknowns": [
+      "载重/速度/场景/电池/遥控安全策略"
+    ],
+    "assumptions": [
+      "C-01: 20 kg 以内 / 步行速度",
+      "C-02: 室内平整地面",
+      "C-03: 失能开关（松手即停）",
+      "C-04: 先不选，等驱动/电机定型",
+      "C-05: 先做台架，预算后定",
+      "C-06: 接受：先做 P1 台架，暂不画板"
+    ],
+    "userDecisions": [
+      "C-01: 50 kg 左右 / 步行速度",
+      "C-02: 机场/车站/电梯/人群",
+      "C-03: 失能开关（松手即停）",
+      "C-06: 接受：先做 P1 台架，暂不画板"
+    ]
+  },
+  "gates": [
+    {
+      "id": "G0",
+      "name": "目标与场景",
+      "status": "pass",
+      "detail": "分类为「自动跟随载物平台（行李架/行李箱改装）」，置信度 0.95。"
+    },
+    {
+      "id": "G1",
+      "name": "架构与选件",
+      "status": "assessment-only",
+      "detail": "已有系统级参考架构，但不是 BOM。"
+    },
+    {
+      "id": "G2",
+      "name": "设计计划",
+      "status": "not-run",
+      "detail": "没有设计计划。"
+    },
+    {
+      "id": "G3",
+      "name": "原理图/PCB",
+      "status": "not-run",
+      "detail": "没有真实 EDA 会话，不得标记为已生成。"
+    },
+    {
+      "id": "G4",
+      "name": "DRC/生产资料",
+      "status": "not-run",
+      "detail": "没有本次 DRC、Gerber、BOM 交付包或坐标文件。"
+    },
+    {
+      "id": "G5",
+      "name": "台架/实物验证",
+      "status": "not-run",
+      "detail": "没有台架、负载、干扰或场景测试数据。"
+    }
+  ],
+  "checks": [
+    {
+      "id": "WISH-01",
+      "title": "目标分类可解释",
+      "status": "pass",
+      "detail": "置信度 0.95；依据：轮组/驱动/跟随/避障/遥控等移动平台语义同时出现、不是单块低压传感器板；不确定：载重/速度/场景/电池/遥控安全策略。"
+    },
+    {
+      "id": "WISH-02",
+      "title": "关键假设可见",
+      "status": "assumption",
+      "detail": "2 个问题仍采用建议默认值；已写入决策记录，可在 --answer 覆盖。"
+    },
+    {
+      "id": "WISH-03",
+      "title": "产物边界",
+      "status": "pass",
+      "detail": "系统评估有 assessment 两文件，没有 BOM。"
+    },
+    {
+      "id": "WISH-04",
+      "title": "决策可追溯",
+      "status": "pass",
+      "detail": "10 条决策；每条记录来源（目标/默认/用户）和时间。"
+    },
+    {
+      "id": "WISH-05",
+      "title": "EDA 诚实门",
+      "status": "pass",
+      "detail": "G3/G4 均为 not-run；会话不会因为“聊完了”就宣称有原理图、PCB 或 Gerber。"
+    }
+  ],
+  "artifacts": {
+    "planDir": "plan",
+    "assessment": "plan/assessment.json",
+    "assessmentMarkdown": "plan/assessment.md"
+  },
+  "planSummary": null,
+  "assessmentSummary": {
+    "verdict": {
+      "code": "OUT_OF_VERIFIED_DOMAIN",
+      "canProduceNow": false,
+      "canProduceAssessment": true,
+      "canRunEda": false,
+      "production": "no-go",
+      "maturity": "concept/architecture",
+      "summary": "这句话可以被拆成工程路线，但当前不能直接产出可制造包。它是移动机器人系统，不是一块已验证的低压传感器板。",
+      "reason": "缺少驱动/制动、电池/BMS、跟随定位、悬空障碍感知、遥控/急停和功能安全的已验证块；任何直接生成的 BOM/网表/PCB 都会是假的。"
+    },
+    "missingSubsystems": [
+      {
+        "id": "mechanical",
+        "name": "机械承载与轮组改装"
+      },
+      {
+        "id": "drive",
+        "name": "驱动与制动"
+      },
+      {
+        "id": "battery",
+        "name": "电池、配电与 BMS"
+      },
+      {
+        "id": "follow",
+        "name": "跟随定位"
+      },
+      {
+        "id": "obstacle",
+        "name": "避障与悬空障碍检测"
+      },
+      {
+        "id": "remote",
+        "name": "遥控、急停与遥测"
+      },
+      {
+        "id": "safety",
+        "name": "功能安全、冗余与验证"
+      }
+    ],
+    "blockerCount": 6
+  },
+  "discoverySummary": null,
+  "error": {
+    "code": "OUT_OF_VERIFIED_DOMAIN",
+    "message": "这句话可以被拆成工程路线，但当前不能直接产出可制造包。它是移动机器人系统，不是一块已验证的低压传感器板。",
+    "nextStep": "先回答载重/速度/场景/遥控安全策略/预算这 5 个问题；先做 P0 安全门和 P1 台架，不要先买电池或画板。"
+  },
+  "nextAction": "先回答 C-01～C-06，再做 P0 安全门和 P1 台架；不要先买电池或画板。",
+  "hardBoundary": "会话可以继续，但没有验证证据就不生成 BOM/原理图/PCB/DRC/Gerber；移动平台和未知域只做评估/发现。",
+  "references": [
+    {
+      "title": "pcbGPT: Automatic PCB Schematic Synthesis from Natural Language Requirements",
+      "url": "https://arxiv.org/html/2606.01188"
+    },
+    {
+      "title": "PCBSchemaGen: Constraint-Guided Schematic Design via LLM for PCB",
+      "url": "https://arxiv.org/pdf/2602.00510v1"
+    },
+    {
+      "title": "IoTGen: Towards LLM-Driven IoT Hardware PCB Generation",
+      "url": "https://dl.acm.org/doi/pdf/10.1145/3745756.3809239"
+    },
+    {
+      "title": "ChatEDA: A Large Language Model Powered Autonomous Agent for EDA",
+      "url": "https://arxiv.org/abs/2308.10204"
+    }
+  ]
+}

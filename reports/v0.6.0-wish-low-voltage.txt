@@ -1,0 +1,11 @@
+# v0.6.0 低电压许愿示例（2026-12-09）
+$ node bin/wisheda.mjs wish "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳" --out docs/examples/wish-low-voltage
+$ node bin/wisheda.mjs wish --session docs/examples/wish-low-voltage --answer W-02=aht20 --answer W-04=50
+$ node bin/wisheda.mjs wish --session docs/examples/wish-low-voltage --plan
+
+
+许愿会话已生成设计计划：阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，USB-C 5V 供电，AHT20 温湿度传感器，3D 打印外壳，预算 50 元
+目录：docs/examples/wish-low-voltage
+选件：12 类 / BOM 12 行 / 15 个器件 / ¥14
+规划检查：planningReady=true；G3 原理图/G4 DRC 仍为 not-run
+文件：plan/design.json、plan/design.md、plan/bom.csv、plan/checklist.md

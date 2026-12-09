@@ -7,11 +7,11 @@
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.5.0`（2026-12-09 开放式设计 + 移动类目标系统级评估）。
+> 当前版本：`0.6.0`（2026-12-09 许愿式会话 + 开放式设计 + 移动类目标系统级评估）。
 
 ## 先看演示
 
-- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4/v0.5 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
+- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4–v0.6 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
 ![WishEDA BOM + 3D 包络](viewer/screenshot-bom.png)
@@ -53,12 +53,14 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - EDA 证据核验：`wisheda eda-verify` 只读复核 EDA-V01–V15：15 个器件、DRC `passed`、11 条网络、140 段铜箔、Gerber/BOM/坐标/IPC 与 PCB/原理图/3D 的字节数和 SHA256；文件被改动或证据缺失都会失败。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
 - **开放式设计规划器（v0.4.0）**：`wisheda open "<目标>"` 把目标变成规格、候选、用户选件、BOM、网表草案、规划检查和 EDA 执行计划；默认 ESP32-C3 + SHT30，12 行 BOM / 15 个器件 / ¥18.30；支持 `--select aht20` 等已验证替代件。ESP32-S3、继电器、蜂鸣器、220V、电池充电、显示屏等未验证块会明确拒绝，不再静默 `noop`。它只产出计划，不写 `.eprj3`、不生成原理图/PCB、不跑 DRC；见 `docs/WishEDA_开放式设计_v0.1.md`。
 - **移动类目标系统级评估（v0.5.0）**：`open` 现在会先识别“自动跟随行李架/小车/载物平台”这类移动机器人目标，不再把“电池+轮子+避障”误判成温湿度计。它不会硬凑 BOM，而是输出 `assessment.json` / `assessment.md`：缺口子系统、悬空障碍风险、冗余策略、干扰测试矩阵和 P0–P5 路线；见 `docs/WishEDA_移动跟随平台评估_v0.1.md`。
-- 测试：`npm test`，**65/65 通过**（49 个原有测试 + 9 个 open 规划器测试 + 1 个蜂鸣器安全门测试 + 6 个移动目标评估测试）。
+- **许愿式会话（v0.6.0）**：`wisheda wish` 把一次性 `open` 升级为可续跑会话：先分类目标/置信度，给出建议默认值和决策记录，再按域进入设计计划、系统评估或发现报告。改答案会把旧计划标记 `stale`；移动平台和未知域只出评估/发现，不生成 BOM/PCB；见 `docs/WishEDA_许愿式智能体_v0.1.md`。
+- 测试：`npm test`，**75/75 通过**（49 个原有测试 + 9 个 open 规划器测试 + 1 个蜂鸣器安全门测试 + 6 个移动目标评估测试 + 10 个许愿会话测试）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
 - v0.3.1 发布前复盘与门禁：`docs/retrospective-v0.3.1.md`（定位为鲁棒性修复补丁，不宣称任意产品/量产就绪）。
 - v0.4.0 发布前复盘与门禁：`docs/retrospective-v0.4.0.md`（定位为开放式设计规划器 MVP，不宣称自动出板/任意产品/量产就绪）。
 - v0.5.0 发布前复盘与门禁：`docs/retrospective-v0.5.0.md`（定位为移动类目标系统级评估，不宣称产品生产验证通过/可制造）。
+- v0.6.0 发布前复盘与门禁：`docs/retrospective-v0.6.0.md`（定位为许愿式会话 MVP，不宣称自由对话直出任意产品）。
 
 真实接入记录（可复现）：
 
@@ -83,9 +85,9 @@ node bin/wisheda.mjs eda-verify
   结论：证据链一致；量产门禁仍为 false，不能据此投板。
 ```
 
-注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；复现命令为 `node bin/wisheda.mjs drc ".staging/WishEDA Product 20261208" --pcb PCB4`。但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。
+注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；复现命令为 `node bin/wisheda.mjs drc ".staging/WishEDA Product 20261208" --pcb PCB4`。但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。v0.6 发布前只对旧证据做了 `eda-verify` 复核（15/15 PASS，`physicalTested=false`），没有新 PCB/DRC/Gerber。`reports/v0.6.0-eda-verify.txt`。
 
-## 开放式设计（v0.5.0）
+## 开放式设计与许愿会话（v0.4–v0.6）
 
 `open` 是“目标 → 计划”的前半段，不是“目标 → 已生成 PCB”。它把用户的话拆成可检查的规格，给出已验证候选，让用户选件，并输出 BOM、网表草案、规则检查和 EDA 执行计划。
 
@@ -126,6 +128,34 @@ node bin/wisheda.mjs open "自动跟随行李架，不需要设计行李箱，�
 - P0–P5 路线：先做安全门和台架，再谈 EDA。
 
 退出码 `2` 是预期：这是 `OUT_OF_VERIFIED_DOMAIN` 评估，不是可制造包。详见 `docs/WishEDA_移动跟随平台评估_v0.1.md` 和 `docs/examples/follow-cart-assessment/`。
+
+### 许愿式会话：目标 → 决策 → 计划/评估/发现（v0.6.0）
+
+`wish` 不是“自由聊天”，而是把许愿拆成可续跑的状态机：分类、建议默认值、决策记录、门禁和产物。它解决的是“用户说一句话，Agent 到底听懂了什么、还缺什么、下一步该做什么”。
+
+```powershell
+# 新建会话：只给建议，不先生成 BOM
+node bin/wisheda.mjs wish "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳" --out wish-sessions/balcony
+
+# 改选件/预算：记录为用户决策；旧计划会被标记 stale
+node bin/wisheda.mjs wish --session wish-sessions/balcony --answer W-02=aht20 --answer W-04=50
+
+# 生成设计计划（低电压已验证域）
+node bin/wisheda.mjs wish --session wish-sessions/balcony --plan
+
+# 移动平台：只生成系统评估，不生成 BOM/PCB
+node bin/wisheda.mjs wish "<自动跟随行李架目标>" --out wish-sessions/follow-cart
+node bin/wisheda.mjs wish --session wish-sessions/follow-cart --answer C-01=50kg --answer C-02=airport --plan
+```
+
+输出：
+
+- 会话目录：`wish.json`（机器可读）、`wish.md`（给人看，含分类依据/问题/决策/门禁）；
+- 低电压域：`plan/design.json`、`plan/design.md`、`plan/bom.csv`、`plan/checklist.md`；
+- 移动平台：`plan/assessment.json`、`plan/assessment.md`；
+- 未知域：`plan/discovery.json`、`plan/discovery.md`，明确“不选件、不画板”。
+
+关键边界：会话可以继续，但 G3 原理图/PCB、G4 DRC/生产资料、G5 台架/实物永远是 `not-run`，除非有真实证据。改答案后旧计划会变成 `stale`，不会继续冒充当前结果。详见 `docs/WishEDA_许愿式智能体_v0.1.md`。
 
 ## 模型接入实测（2026-12-09）
 
@@ -229,7 +259,7 @@ npm ci
 npm test
 ```
 
-预期：`tests 65 / pass 65 / fail 0`。
+预期：`tests 75 / pass 75 / fail 0`。
 
 **案例 2：离线工程体检**
 
@@ -361,8 +391,9 @@ npm test
 | 3D-01–07 | ZIP/OBJ/scene 证据、静态服务器、建模接口、选型接口 |
 | OPEN-01–09 | 目标→计划、AHT20 替换、S3/继电器/蜂鸣器/220V 拒绝、未知件、替代组冲突、预算门 |
 | ASSESS-01–06 | 移动跟随目标识别、缺口/风险/测试矩阵、空目录评估、普通目标不误吞、纯电池仍走原拒绝、旧 BOM 目录拒绝混用 |
+| WISH-01–10 | 许愿会话创建、AHT20 多轮回答、移动平台评估、未知域发现、电池门、会话不覆盖、非法答案、计划 stale、移动安全答案、旧计划过期 |
 
-最近一次结果：`tests 65 / pass 65 / fail 0`。
+最近一次结果：`tests 75 / pass 75 / fail 0`。
 
 ## 目标验收表
 
@@ -370,9 +401,10 @@ npm test
 |---|---|---|
 | 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
 | 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
-| 实际可用 | 目标→计划、体检 / 改版 / 交付四个场景（open 仅计划，不写 EDA） | `src/open/`、`src/skills/*.md`、`bin/wisheda.mjs` |
+| 实际可用 | 目标→计划、体检 / 改版 / 交付、许愿会话五个场景（open/wish 仅计划/评估，不写 EDA） | `src/open/`、`src/skills/*.md`、`bin/wisheda.mjs` |
 | 开放式设计 | 目标解析、已验证块候选、用户选件、BOM/网表/检查/EDA 计划；未验证块显式拒绝；移动类目标先做系统级缺口评估 | `src/open/`、`docs/WishEDA_开放式设计_v0.1.md`、`docs/WishEDA_移动跟随平台评估_v0.1.md`、OPEN-01–09、ASSESS-01–06 |
-| 可复现 | 合成 fixture + 65 个自动化测试 | `test/`、`npm test` |
+| 许愿式会话 | 目标分类/置信度、建议默认值、决策记录、stale 门禁、计划/评估/发现三路产物 | `src/open/wish.mjs`、`docs/WishEDA_许愿式智能体_v0.1.md`、WISH-01–10 |
+| 可复现 | 合成 fixture + 75 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
 | 完整演示 | 2 分 45 秒中文演示视频，含真实终端输出与 Gerber/3D 画面 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |

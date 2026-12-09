@@ -429,6 +429,12 @@ export function renderAssessmentMarkdown(assessment) {
   const choiceRows = a.userChoices.map((item) => (
     `- **${item.id} ${item.question}**\n  - ${item.options.join(' / ')}\n  - 为什么：${item.why}`
   )).join('\n');
+  const wishRows = (a.wish?.confirmedChoices || []).map((item) => (
+    `| ${item.id} | ${item.prompt} | ${item.label} | ${item.source} |`
+  )).join('\n');
+  const wishSection = wishRows
+    ? `\n## 9.1 本次会话已记录的选择\n\n| 编号 | 问题 | 选择 | 来源 |\n|---|---|---|---|\n${wishRows}\n\n> 来源 \`default\` 是 Agent 建议，不是用户确认；\`user\` 才是用户改选。评估结论不会因为“回答完了”就变成可生产。\n`
+    : '';
   const refs = a.references.map((ref) => `- [${ref.title}](${ref.url})`).join('\n');
 
   return `# WishEDA 目标评估：${a.goal}
@@ -499,7 +505,7 @@ ${phaseRows}
 ## 9. 你现在只需要先定 5 件事
 
 ${choiceRows}
-
+${wishSection}
 ## 10. 明确不做
 
 - 不生成可采购 BOM；

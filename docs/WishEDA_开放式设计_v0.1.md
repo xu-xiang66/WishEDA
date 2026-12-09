@@ -138,6 +138,7 @@ node bin/wisheda.mjs open "阳台温湿度计，USB-C供电，WiFi上报，3D打
 node bin/wisheda.mjs open "温湿度计" --select aht20 --out designs/aht20
 node bin/wisheda.mjs open "把主控换成 ESP32-S3，加两路继电器" --json
 node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
+node bin/wisheda.mjs wish "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳" --out wish-sessions/balcony
 ```
 
 预期：
@@ -146,7 +147,7 @@ node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
 - AHT20：BOM ¥14.00，替代组检查通过；
 - ESP32-S3/继电器：`UNVERIFIED_MCU` / `UNVERIFIED_BLOCK`，退出码 2；
 - 220V：`UNSAFE_DOMAIN`，退出码 2；
-- `npm test`：49 个旧测试 + 9 个 open 测试 + 1 个蜂鸣器安全门测试 + 6 个移动目标评估测试，共 65/65 通过。
+- `npm test`：49 个旧测试 + 9 个 open 测试 + 1 个蜂鸣器安全门测试 + 6 个移动目标评估测试 + 10 个许愿会话测试，共 75/75 通过。
 
 ## 4. 还没做到什么
 
@@ -200,7 +201,22 @@ node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
 
 详见 `docs/WishEDA_移动跟随平台评估_v0.1.md`、`docs/examples/follow-cart-assessment/` 与 `docs/retrospective-v0.5.0.md`。
 
-## 8. 参考
+## 8. v0.6.0 补充：开放式目标先变成可续跑会话
+
+`wish` 不是替代 `open`，而是在 `open` 前面加一层“许愿会话”：
+
+- 先分类：移动平台 / 低压已验证域 / 未知域，带置信度和依据；
+- 再问关键问题：每题给建议默认值、为什么问、推荐项；
+- 记录决策：目标里已体现的约束 vs 默认值 vs 用户改选，全部可追溯；
+- 分路执行：低压域出设计计划，移动平台出系统评估，未知域出发现报告；
+- 门禁：G3 原理图/PCB、G4 DRC/生产资料、G5 台架/实物永远是 `not-run`，除非有真实证据；
+- 改答案：旧计划 `stale`，旧产物进 `supersededArtifacts`，不冒充当前设计。
+
+这条补充解决的是“开放式目标怎么被接住”，不是“任意产品自动出板”。真正的块库、原理图编译、布局布线和实物验证仍按第 5 节的 P0–P5 推进。
+
+详见 `docs/WishEDA_许愿式智能体_v0.1.md` 与 `docs/retrospective-v0.6.0.md`。
+
+## 9. 参考
 
 - [嘉立创EDA专业版：简介](https://prodocs.lceda.cn/cn/introduction/introduction/)
 - [嘉立创EDA专业版：扩展 API 参考](https://prodocs.lceda.cn/cn/api/reference/pro-api.html)
@@ -209,6 +225,8 @@ node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
 - [PCB_Document.startAutoRouting()](https://prodocs.lceda.cn/cn/api/reference/pro-api.pcb_document.startautorouting.html)
 - [SKiDL](https://devbisme.github.io/skidl/)
 - [PCBSchemaGen](https://arxiv.org/pdf/2602.00510v1)
+- [pcbGPT](https://arxiv.org/html/2606.01188)
+- [ChatEDA](https://arxiv.org/abs/2308.10204)
 - [IoTGen](https://dl.acm.org/doi/pdf/10.1145/3745756.3809239)
 - [SchGen](https://arxiv.org/pdf/2605.30345)
 - [Anthropic: Claude can design electronic prototypes](https://www.anthropic.com/research/claude-electronics-design)

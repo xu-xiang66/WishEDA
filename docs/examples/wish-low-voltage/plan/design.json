@@ -1,0 +1,996 @@
+{
+  "schema": "wisheda.open-design.v1",
+  "generatedAt": "2026-12-09T00:34:47.728Z",
+  "stage": "design-plan",
+  "goal": "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，USB-C 5V 供电，AHT20 温湿度传感器，3D 打印外壳，预算 50 元",
+  "domain": {
+    "id": "low-voltage-mcu-sensor",
+    "label": "低压 MCU 传感器/控制板",
+    "power": "USB-C 5V 输入 → AMS1117-3.3 → 3.3V 主轨",
+    "verifiedBlocks": [
+      "USB-C 受电与 CC 下拉",
+      "AMS1117-3.3 LDO",
+      "ESP32-C3-MINI-1 主控",
+      "SHT30 / AHT20 / BMP280 传感器",
+      "LED + AO3400 低边驱动",
+      "6×6 轻触按键",
+      "0603 阻容"
+    ],
+    "unverifiedBlocks": [
+      "ESP32-S3（缺已验证符号/封装/参考板/DRC）",
+      "继电器/电机/市电/高压（缺隔离、安规与验证块）",
+      "锂电池与充电管理（缺充电、保护与热验证）",
+      "显示屏/射频前端/多板背板（缺布局与接口验证）",
+      "5V 有源蜂鸣器（缺 GPIO 驱动/三极管/续流，当前网表会常响）"
+    ]
+  },
+  "spec": {
+    "goal": "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳，USB-C 5V 供电，AHT20 温湿度传感器，3D 打印外壳，预算 50 元",
+    "domain": "low-voltage-mcu-sensor",
+    "domainLabel": "低压 MCU 传感器/控制板",
+    "mcu": "esp32-c3-mini",
+    "sensor": "aht20",
+    "power": "usb-c-5v",
+    "input": "tact-sw",
+    "outputs": [
+      "ao3400",
+      "led-0603"
+    ],
+    "enclosure": true,
+    "wireless": true,
+    "budgetCny": 50,
+    "targetQty": 1,
+    "requested": [
+      "降本温湿度",
+      "3D 打印外壳",
+      "WiFi 联网"
+    ],
+    "outputNames": [
+      "AO3400 N-MOSFET",
+      "红色 LED 0603"
+    ],
+    "mcuName": "ESP32-C3-MINI-1",
+    "sensorName": "AHT20 温湿度传感器"
+  },
+  "selectedIds": [
+    "usb-c-16p",
+    "ams1117-3.3",
+    "esp32-c3-mini",
+    "cap-10uf",
+    "cap-1uf",
+    "aht20",
+    "ao3400",
+    "led-0603",
+    "res-1k",
+    "res-4k7",
+    "res-5k1",
+    "tact-sw"
+  ],
+  "candidates": [
+    {
+      "id": "usb-c-16p",
+      "refs": [
+        "J1"
+      ],
+      "name": "USB-C 16Pin 母座",
+      "block": "power",
+      "blockLabel": "电源",
+      "category": "连接器",
+      "package": "SMD-16P",
+      "specs": "5V/3A · USB2.0 · 正反插",
+      "price": 1.2,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "5V 输入，放在板边并把开口对到外壳前面；16Pin 比 6Pin 更适合后续加 CC 识别。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "ams1117-3.3",
+      "refs": [
+        "U1"
+      ],
+      "name": "AMS1117-3.3 LDO",
+      "block": "power",
+      "blockLabel": "电源",
+      "category": "稳压器",
+      "package": "SOT-223",
+      "specs": "3.3V/800mA · dropout 1.1V",
+      "price": 0.35,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "5V 降到 3.3V，800mA 对 ESP32-C3 + 传感器 + LED 有足够裕量；比 AMS1117-5.0 更适合本板。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "esp32-c3-mini",
+      "refs": [
+        "U2"
+      ],
+      "name": "ESP32-C3-MINI-1",
+      "block": "mcu",
+      "blockLabel": "主控",
+      "category": "无线主控",
+      "package": "SMD-53",
+      "specs": "RISC-V 160MHz · Wi-Fi/BLE5 · 3.3V",
+      "price": 9.5,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "单核 RISC-V、Wi-Fi/BLE、MicroPython 支持好；比 ESP32-S3 便宜，当前传感器节点够用。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "cap-10uf",
+      "refs": [
+        "C1",
+        "C2"
+      ],
+      "name": "10uF/10V X5R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "category": "去耦",
+      "package": "0603",
+      "specs": "10uF ±10% · 10V · X5R",
+      "price": 0.02,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "LDO 输入/输出各一颗，压住上电和 Wi-Fi 发射时的电流瞬变。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "cap-1uf",
+      "refs": [
+        "C3"
+      ],
+      "name": "1uF/16V X7R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "category": "去耦",
+      "package": "0603",
+      "specs": "1uF ±10% · 16V · X7R",
+      "price": 0.01,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "ESP32-C3 的 3V3 近端去耦，和 10uF 形成高低频搭配。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "sht30",
+      "refs": [
+        "U3"
+      ],
+      "name": "SHT30-DIS 温湿度传感器",
+      "block": "sensor",
+      "blockLabel": "传感",
+      "category": "温湿度",
+      "package": "DFN-8 2.5×2.5",
+      "specs": "-40~125°C ±0.3°C · 0~100%RH ±3% · I2C 0x44",
+      "price": 6.8,
+      "required": true,
+      "recommended": true,
+      "selected": false,
+      "alternativeGroup": "env-sensor",
+      "reason": "默认推荐：精度比 AHT20 高，I2C 地址 0x44 不与其它候选冲突；适合做环境节点。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "aht20",
+      "refs": [
+        "U3"
+      ],
+      "name": "AHT20 温湿度传感器",
+      "block": "sensor",
+      "blockLabel": "传感",
+      "category": "温湿度",
+      "package": "DFN-8 3×3",
+      "specs": "-40~85°C ±0.3°C · 0~100%RH ±2% · I2C 0x38",
+      "price": 2.5,
+      "required": false,
+      "recommended": false,
+      "selected": true,
+      "alternativeGroup": "env-sensor",
+      "reason": "降本替代：比 SHT30 便宜约 4 元，湿度和长期稳定性略低；与 SHT30 二选一。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "bmp280",
+      "refs": [
+        "U3"
+      ],
+      "name": "BMP280 气压/温度传感器",
+      "block": "sensor",
+      "blockLabel": "传感",
+      "category": "气压",
+      "package": "LGA-8 2×2",
+      "specs": "300~1100hPa · I2C 0x76",
+      "price": 3.2,
+      "required": false,
+      "recommended": false,
+      "selected": false,
+      "alternativeGroup": "env-sensor",
+      "reason": "需要气压/海拔时选它；只有温度没有湿度，和 SHT30/AHT20 三选一。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "ao3400",
+      "refs": [
+        "Q1"
+      ],
+      "name": "AO3400 N-MOSFET",
+      "block": "output",
+      "blockLabel": "输出",
+      "category": "驱动",
+      "package": "SOT-23",
+      "specs": "30V/5.7A · Rds(on) 28mΩ",
+      "price": 0.18,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "ESP32 GPIO 不能直接灌 LED 电流，用低边 MOSFET 驱动，PWM 调光也留好了。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "led-0603",
+      "refs": [
+        "D1"
+      ],
+      "name": "红色 LED 0603",
+      "block": "output",
+      "blockLabel": "输出",
+      "category": "指示",
+      "package": "0603",
+      "specs": "2.0V · 20mA · 红光",
+      "price": 0.05,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "状态指示；串 1k 限流，20mA 时亮度足够，也不把 LDO 裕量吃满。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "res-1k",
+      "refs": [
+        "R1"
+      ],
+      "name": "1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "category": "限流",
+      "package": "0603",
+      "specs": "1kΩ · 1% · 1/10W",
+      "price": 0.01,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "LED 限流：3.3V - 2.0V ≈ 1.3V / 1k ≈ 1.3mA 到 20mA 档，具体亮度可按实测换 220Ω。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "res-4k7",
+      "refs": [
+        "R2",
+        "R3"
+      ],
+      "name": "4.7kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "category": "上拉",
+      "package": "0603",
+      "specs": "4.7kΩ · 1% · I2C 上拉",
+      "price": 0.01,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "I2C SDA/SCL 各一颗上拉到 3.3V；4.7k 对 100kHz~400kHz 都稳妥。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "res-5k1",
+      "refs": [
+        "R4",
+        "R5"
+      ],
+      "name": "5.1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "category": "USB-C CC",
+      "package": "0603",
+      "specs": "5.1kΩ · 1% · CC 下拉",
+      "price": 0.01,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "USB-C 作为受电端，CC1/CC2 各一颗 5.1k 下拉，才能让 PD/充电器正常输出 5V。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "tact-sw",
+      "refs": [
+        "SW1"
+      ],
+      "name": "6×6×5 轻触开关",
+      "block": "input",
+      "blockLabel": "输入",
+      "category": "按键",
+      "package": "THT 6×6",
+      "specs": "12V/50mA · 行程 0.25mm",
+      "price": 0.12,
+      "required": true,
+      "recommended": true,
+      "selected": true,
+      "alternativeGroup": null,
+      "reason": "本地消警/配网复用键；内部上拉，按下接地，固件里做 20ms 消抖。",
+      "status": "verified",
+      "selectable": true
+    },
+    {
+      "id": "buzzer-5v",
+      "refs": [
+        "BZ1"
+      ],
+      "name": "5V 有源蜂鸣器",
+      "block": "output",
+      "blockLabel": "输出",
+      "category": "声音",
+      "package": "DIP 9×5.5",
+      "specs": "5V · 85dB · 30mA",
+      "price": 0.8,
+      "required": false,
+      "recommended": false,
+      "selected": false,
+      "alternativeGroup": null,
+      "reason": "当前 BOM 有蜂鸣器，但网表把 BZ1 直接接 VBUS/GND，没有 GPIO 驱动/三极管/续流；选它会导致常响或灌流不足。先补驱动块再开放。",
+      "status": "unverified",
+      "selectable": false
+    }
+  ],
+  "unverifiedCandidates": [
+    {
+      "id": "esp32-s3",
+      "name": "ESP32-S3",
+      "status": "unverified",
+      "reason": "当前仓库没有 ESP32-S3 的已验证符号、封装、参考原理图、真实落位与 DRC 证据；不能拿“看起来能选”冒充可用。"
+    },
+    {
+      "id": "relay-2ch",
+      "name": "两路继电器",
+      "status": "unverified",
+      "reason": "继电器涉及线圈驱动、隔离、安规与市电爬电距离；当前没有验证块，也没有高压测试台。"
+    },
+    {
+      "id": "buzzer-5v",
+      "name": "5V 有源蜂鸣器",
+      "status": "unverified",
+      "reason": "当前 BOM 有蜂鸣器，但网表把 BZ1 直接接 VBUS/GND，没有 GPIO 驱动/三极管/续流；选它会导致常响或灌流不足。先补驱动块再开放。"
+    },
+    {
+      "id": "battery-charger",
+      "name": "锂电池与充电管理",
+      "status": "unverified",
+      "reason": "缺少充电 IC、保护、热设计与电池测试证据；不能作为新手默认电源。"
+    },
+    {
+      "id": "display",
+      "name": "显示屏/OLED",
+      "status": "unverified",
+      "reason": "缺少屏幕排线、背光、EMI 与结构开窗的验证块。"
+    }
+  ],
+  "groups": {
+    "domain": {
+      "id": "low-voltage-mcu-sensor",
+      "label": "低压 MCU 传感器/控制板",
+      "power": "USB-C 5V 输入 → AMS1117-3.3 → 3.3V 主轨",
+      "verifiedBlocks": [
+        "USB-C 受电与 CC 下拉",
+        "AMS1117-3.3 LDO",
+        "ESP32-C3-MINI-1 主控",
+        "SHT30 / AHT20 / BMP280 传感器",
+        "LED + AO3400 低边驱动",
+        "6×6 轻触按键",
+        "0603 阻容"
+      ],
+      "unverifiedBlocks": [
+        "ESP32-S3（缺已验证符号/封装/参考板/DRC）",
+        "继电器/电机/市电/高压（缺隔离、安规与验证块）",
+        "锂电池与充电管理（缺充电、保护与热验证）",
+        "显示屏/射频前端/多板背板（缺布局与接口验证）",
+        "5V 有源蜂鸣器（缺 GPIO 驱动/三极管/续流，当前网表会常响）"
+      ]
+    },
+    "unverified": [
+      {
+        "id": "esp32-s3",
+        "name": "ESP32-S3",
+        "status": "unverified",
+        "reason": "当前仓库没有 ESP32-S3 的已验证符号、封装、参考原理图、真实落位与 DRC 证据；不能拿“看起来能选”冒充可用。"
+      },
+      {
+        "id": "relay-2ch",
+        "name": "两路继电器",
+        "status": "unverified",
+        "reason": "继电器涉及线圈驱动、隔离、安规与市电爬电距离；当前没有验证块，也没有高压测试台。"
+      },
+      {
+        "id": "buzzer-5v",
+        "name": "5V 有源蜂鸣器",
+        "status": "unverified",
+        "reason": "当前 BOM 有蜂鸣器，但网表把 BZ1 直接接 VBUS/GND，没有 GPIO 驱动/三极管/续流；选它会导致常响或灌流不足。先补驱动块再开放。"
+      },
+      {
+        "id": "battery-charger",
+        "name": "锂电池与充电管理",
+        "status": "unverified",
+        "reason": "缺少充电 IC、保护、热设计与电池测试证据；不能作为新手默认电源。"
+      },
+      {
+        "id": "display",
+        "name": "显示屏/OLED",
+        "status": "unverified",
+        "reason": "缺少屏幕排线、背光、EMI 与结构开窗的验证块。"
+      }
+    ],
+    "groups": {
+      "env-sensor": [
+        {
+          "id": "sht30",
+          "name": "SHT30-DIS 温湿度传感器",
+          "selectedByDefault": true
+        },
+        {
+          "id": "aht20",
+          "name": "AHT20 温湿度传感器",
+          "selectedByDefault": false
+        },
+        {
+          "id": "bmp280",
+          "name": "BMP280 气压/温度传感器",
+          "selectedByDefault": false
+        }
+      ]
+    }
+  },
+  "bom": [
+    {
+      "id": "usb-c-16p",
+      "refs": [
+        "J1"
+      ],
+      "qty": 1,
+      "name": "USB-C 16Pin 母座",
+      "block": "power",
+      "blockLabel": "电源",
+      "package": "SMD-16P",
+      "specs": "5V/3A · USB2.0 · 正反插",
+      "unitPrice": 1.2,
+      "extended": 1.2,
+      "required": true,
+      "reason": "5V 输入，放在板边并把开口对到外壳前面；16Pin 比 6Pin 更适合后续加 CC 识别。"
+    },
+    {
+      "id": "ams1117-3.3",
+      "refs": [
+        "U1"
+      ],
+      "qty": 1,
+      "name": "AMS1117-3.3 LDO",
+      "block": "power",
+      "blockLabel": "电源",
+      "package": "SOT-223",
+      "specs": "3.3V/800mA · dropout 1.1V",
+      "unitPrice": 0.35,
+      "extended": 0.35,
+      "required": true,
+      "reason": "5V 降到 3.3V，800mA 对 ESP32-C3 + 传感器 + LED 有足够裕量；比 AMS1117-5.0 更适合本板。"
+    },
+    {
+      "id": "esp32-c3-mini",
+      "refs": [
+        "U2"
+      ],
+      "qty": 1,
+      "name": "ESP32-C3-MINI-1",
+      "block": "mcu",
+      "blockLabel": "主控",
+      "package": "SMD-53",
+      "specs": "RISC-V 160MHz · Wi-Fi/BLE5 · 3.3V",
+      "unitPrice": 9.5,
+      "extended": 9.5,
+      "required": true,
+      "reason": "单核 RISC-V、Wi-Fi/BLE、MicroPython 支持好；比 ESP32-S3 便宜，当前传感器节点够用。"
+    },
+    {
+      "id": "cap-10uf",
+      "refs": [
+        "C1",
+        "C2"
+      ],
+      "qty": 2,
+      "name": "10uF/10V X5R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "10uF ±10% · 10V · X5R",
+      "unitPrice": 0.02,
+      "extended": 0.04,
+      "required": true,
+      "reason": "LDO 输入/输出各一颗，压住上电和 Wi-Fi 发射时的电流瞬变。"
+    },
+    {
+      "id": "cap-1uf",
+      "refs": [
+        "C3"
+      ],
+      "qty": 1,
+      "name": "1uF/16V X7R 电容",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "1uF ±10% · 16V · X7R",
+      "unitPrice": 0.01,
+      "extended": 0.01,
+      "required": true,
+      "reason": "ESP32-C3 的 3V3 近端去耦，和 10uF 形成高低频搭配。"
+    },
+    {
+      "id": "aht20",
+      "refs": [
+        "U3"
+      ],
+      "qty": 1,
+      "name": "AHT20 温湿度传感器",
+      "block": "sensor",
+      "blockLabel": "传感",
+      "package": "DFN-8 3×3",
+      "specs": "-40~85°C ±0.3°C · 0~100%RH ±2% · I2C 0x38",
+      "unitPrice": 2.5,
+      "extended": 2.5,
+      "required": false,
+      "reason": "降本替代：比 SHT30 便宜约 4 元，湿度和长期稳定性略低；与 SHT30 二选一。"
+    },
+    {
+      "id": "ao3400",
+      "refs": [
+        "Q1"
+      ],
+      "qty": 1,
+      "name": "AO3400 N-MOSFET",
+      "block": "output",
+      "blockLabel": "输出",
+      "package": "SOT-23",
+      "specs": "30V/5.7A · Rds(on) 28mΩ",
+      "unitPrice": 0.18,
+      "extended": 0.18,
+      "required": true,
+      "reason": "ESP32 GPIO 不能直接灌 LED 电流，用低边 MOSFET 驱动，PWM 调光也留好了。"
+    },
+    {
+      "id": "led-0603",
+      "refs": [
+        "D1"
+      ],
+      "qty": 1,
+      "name": "红色 LED 0603",
+      "block": "output",
+      "blockLabel": "输出",
+      "package": "0603",
+      "specs": "2.0V · 20mA · 红光",
+      "unitPrice": 0.05,
+      "extended": 0.05,
+      "required": true,
+      "reason": "状态指示；串 1k 限流，20mA 时亮度足够，也不把 LDO 裕量吃满。"
+    },
+    {
+      "id": "res-1k",
+      "refs": [
+        "R1"
+      ],
+      "qty": 1,
+      "name": "1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "1kΩ · 1% · 1/10W",
+      "unitPrice": 0.01,
+      "extended": 0.01,
+      "required": true,
+      "reason": "LED 限流：3.3V - 2.0V ≈ 1.3V / 1k ≈ 1.3mA 到 20mA 档，具体亮度可按实测换 220Ω。"
+    },
+    {
+      "id": "res-4k7",
+      "refs": [
+        "R2",
+        "R3"
+      ],
+      "qty": 2,
+      "name": "4.7kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "4.7kΩ · 1% · I2C 上拉",
+      "unitPrice": 0.01,
+      "extended": 0.02,
+      "required": true,
+      "reason": "I2C SDA/SCL 各一颗上拉到 3.3V；4.7k 对 100kHz~400kHz 都稳妥。"
+    },
+    {
+      "id": "res-5k1",
+      "refs": [
+        "R4",
+        "R5"
+      ],
+      "qty": 2,
+      "name": "5.1kΩ 1% 电阻",
+      "block": "passive",
+      "blockLabel": "阻容",
+      "package": "0603",
+      "specs": "5.1kΩ · 1% · CC 下拉",
+      "unitPrice": 0.01,
+      "extended": 0.02,
+      "required": true,
+      "reason": "USB-C 作为受电端，CC1/CC2 各一颗 5.1k 下拉，才能让 PD/充电器正常输出 5V。"
+    },
+    {
+      "id": "tact-sw",
+      "refs": [
+        "SW1"
+      ],
+      "qty": 1,
+      "name": "6×6×5 轻触开关",
+      "block": "input",
+      "blockLabel": "输入",
+      "package": "THT 6×6",
+      "specs": "12V/50mA · 行程 0.25mm",
+      "unitPrice": 0.12,
+      "extended": 0.12,
+      "required": true,
+      "reason": "本地消警/配网复用键；内部上拉，按下接地，固件里做 20ms 消抖。"
+    }
+  ],
+  "bomSummary": {
+    "lines": 12,
+    "qty": 15,
+    "totalCny": 14,
+    "currency": "CNY"
+  },
+  "netplan": [
+    {
+      "net": "VBUS",
+      "note": "USB-C 5V 输入",
+      "endpoints": [
+        "J1.VBUS",
+        "U1.VI",
+        "C1.1"
+      ]
+    },
+    {
+      "net": "GND",
+      "note": "公共地",
+      "endpoints": [
+        "J1.GND",
+        "U1.GND",
+        "C1.2",
+        "C2.2",
+        "C3.2",
+        "U2.GND",
+        "U3.GND",
+        "Q1.S",
+        "SW1.2",
+        "R4.2",
+        "R5.2"
+      ]
+    },
+    {
+      "net": "3V3",
+      "note": "LDO 输出，主电源轨",
+      "endpoints": [
+        "U1.VO",
+        "C2.1",
+        "C3.1",
+        "U2.3V3",
+        "U3.VDD",
+        "R2.1",
+        "R3.1",
+        "R1.1"
+      ]
+    },
+    {
+      "net": "I2C_SDA",
+      "note": "I2C 数据",
+      "endpoints": [
+        "U2.GPIO4",
+        "U3.SDA",
+        "R2.2"
+      ]
+    },
+    {
+      "net": "I2C_SCL",
+      "note": "I2C 时钟",
+      "endpoints": [
+        "U2.GPIO5",
+        "U3.SCL",
+        "R3.2"
+      ]
+    },
+    {
+      "net": "LED_CTRL",
+      "note": "GPIO 驱动 MOSFET 栅极",
+      "endpoints": [
+        "U2.GPIO3",
+        "Q1.G"
+      ]
+    },
+    {
+      "net": "LED_A",
+      "note": "限流后到 LED 阳极",
+      "endpoints": [
+        "R1.2",
+        "D1.A"
+      ]
+    },
+    {
+      "net": "LED_K",
+      "note": "LED 阴极到 MOSFET 漏极",
+      "endpoints": [
+        "D1.K",
+        "Q1.D"
+      ]
+    },
+    {
+      "net": "BUTTON",
+      "note": "按键输入，内部上拉",
+      "endpoints": [
+        "U2.GPIO9",
+        "SW1.1"
+      ]
+    },
+    {
+      "net": "USB_CC1",
+      "note": "USB-C CC1 5.1k 下拉",
+      "endpoints": [
+        "J1.CC1",
+        "R4.1"
+      ]
+    },
+    {
+      "net": "USB_CC2",
+      "note": "USB-C CC2 5.1k 下拉",
+      "endpoints": [
+        "J1.CC2",
+        "R5.1"
+      ]
+    }
+  ],
+  "pins": {
+    "I2C_SDA": 4,
+    "I2C_SCL": 5,
+    "LED": 3,
+    "BUTTON": 9
+  },
+  "checks": [
+    {
+      "id": "OPEN-01",
+      "title": "关键块齐全",
+      "status": "pass",
+      "detail": "电源、主控、传感、输出、输入与阻容均有已验证块。"
+    },
+    {
+      "id": "OPEN-02",
+      "title": "BOM 结构可用",
+      "status": "pass",
+      "detail": "12 行 / 15 个器件，均有位号、封装和单价。",
+      "value": {
+        "lines": 12,
+        "qty": 15,
+        "totalCny": 14,
+        "currency": "CNY"
+      }
+    },
+    {
+      "id": "OPEN-03",
+      "title": "3.3V 负载裕量",
+      "status": "pass",
+      "detail": "估算负载 371 mA / LDO 800 mA，占 46.4%；门限 80%。",
+      "value": {
+        "loadMa": 371,
+        "ratedMa": 800
+      }
+    },
+    {
+      "id": "OPEN-04",
+      "title": "I2C 地址不冲突",
+      "status": "pass",
+      "detail": "AHT20 温湿度传感器 使用 0x38；同组只选一颗。"
+    },
+    {
+      "id": "OPEN-05",
+      "title": "网表草案自洽",
+      "status": "pass",
+      "detail": "11 条网络 / 40 个端点；重复端点 0 个。",
+      "value": {
+        "nets": 11,
+        "endpoints": 40,
+        "duplicateEndpoints": []
+      }
+    },
+    {
+      "id": "OPEN-06",
+      "title": "GPIO 映射存在",
+      "status": "pass",
+      "detail": "已生成 4 组 GPIO 映射；仍需在真实固件与 EDA 引脚坐标中复核。"
+    },
+    {
+      "id": "OPEN-07",
+      "title": "预算",
+      "status": "pass",
+      "detail": "BOM 估算 ¥14 / 目标 ¥50。",
+      "value": {
+        "totalCny": 14,
+        "budgetCny": 50
+      }
+    },
+    {
+      "id": "OPEN-08",
+      "title": "外壳/装配",
+      "status": "planned",
+      "detail": "目标包含外壳；需要 scene.json、板级 bounds 和真实 3D 导出后才能做板壳干涉检查。",
+      "gate": "3d"
+    }
+  ],
+  "gates": {
+    "planning": "pass",
+    "schematic": "not-run",
+    "pcb": "not-run",
+    "drc": "not-run",
+    "manufacturing": "not-run",
+    "production": "no-go",
+    "reason": "设计计划自洽；原理图/PCB/DRC/生产资料尚未执行，不能宣称可打样或可量产。"
+  },
+  "edaPlan": [
+    {
+      "id": "EDA-01",
+      "action": "打开/新建工程并锁定副本",
+      "api": "lceda-pro open / DMT_Project",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "不直接改源工程；先复制 staging。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-02",
+      "action": "放器件、写位号与属性",
+      "api": "SCH_PrimitiveComponent.create / modify",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "符号、封装、LCSC 料号必须来自已验证库。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-03",
+      "action": "按网表连导线",
+      "api": "SCH_PrimitiveWire.create",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "导线端点必须与引脚坐标完全一致；网络名要读回复核。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-04",
+      "action": "读回网表",
+      "api": "SCH_Netlist.getNetlist(\"Protel2\")",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "网络数、端点数、重复端点必须与设计计划一致。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-05",
+      "action": "导入 PCB 变更",
+      "api": "PCB_Document.importChanges",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "导入后先确认器件仍在板内。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-06",
+      "action": "自动布局/布线",
+      "api": "PCB_Document.startAutoRouting",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "BETA；autoRouting 有 900 秒硬上限，优先用作业模型。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-07",
+      "action": "带网络 DRC",
+      "api": "PCB_Drc.checkDetailed",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "以本次真实返回为准，不能沿用旧结论。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-08",
+      "action": "导出生产资料",
+      "api": "PCB_ManufactureData.getGerberFile / getBomFile / getPickAndPlaceFile",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "Gerber、BOM、坐标、IPC 必须同板同版本。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    },
+    {
+      "id": "EDA-09",
+      "action": "证据核验",
+      "api": "wisheda eda-verify",
+      "status": "planned",
+      "execution": "not-run",
+      "note": "核对哈希、网络、铜箔、过孔、DRC 与交付包。",
+      "gate": "真实 EDA 会话 + 已验证符号/封装 + 本次证据"
+    }
+  ],
+  "unsupported": [],
+  "warnings": [],
+  "references": [
+    {
+      "title": "嘉立创EDA专业版用户指南：扩展 API 参考",
+      "url": "https://prodocs.lceda.cn/cn/api/reference/pro-api.html"
+    },
+    {
+      "title": "嘉立创EDA专业版用户指南：命令行客户端（原理图放件、连网、PCB 自动布线）",
+      "url": "https://prodocs.lceda.cn/cn/api/guide/cli.html"
+    },
+    {
+      "title": "PCB_Document.autoRouting()（BETA，900 秒硬上限）",
+      "url": "https://prodocs.easyeda.com/cn/api/reference/pro-api.pcb_document.autorouting.html"
+    },
+    {
+      "title": "PCB_Document.startAutoRouting()（作业模型）",
+      "url": "https://prodocs.lceda.cn/cn/api/reference/pro-api.pcb_document.startautorouting.html"
+    },
+    {
+      "title": "SKiDL：用 Python 描述电路、ERC、生成可编辑原理图",
+      "url": "https://devbisme.github.io/skidl/"
+    },
+    {
+      "title": "PCBSchemaGen：LLM + 数据手册知识图谱 + 子图同构校验",
+      "url": "https://arxiv.org/pdf/2602.00510v1"
+    },
+    {
+      "title": "IoTGen：LLM 驱动的 IoT PCB 生成（分阶段人工确认）",
+      "url": "https://dl.acm.org/doi/pdf/10.1145/3745756.3809239"
+    },
+    {
+      "title": "SchGen：面向 PCB 原理图的语义化代码表示",
+      "url": "https://arxiv.org/pdf/2605.30345"
+    }
+  ],
+  "hardBoundary": "本命令只产出设计计划，不写 .eprj3，不生成原理图/PCB，不跑 DRC，不导出生产资料。"
+}

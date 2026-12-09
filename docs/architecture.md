@@ -5,7 +5,7 @@
 ```text
 ┌─────────────────────────────────────────────┐
 │ bin/wisheda.mjs                             │
-│ doctor / inspect / audit / drc / eco / handoff / mcp-tools / ask │
+│ doctor / inspect / audit / drc / eco / handoff / mcp-tools / ask / open / wish │
 └───────────────┬─────────────────────────────┘
                 │
 ┌───────────────▼─────────────────────────────┐
@@ -167,6 +167,23 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 这条路径解决的是“静默误分类”和“只会说未验证”两个新手问题，不是把移动平台伪装成已能生产。详见 `docs/WishEDA_移动跟随平台评估_v0.1.md`。
 
+### 2.11 许愿式会话路径（v0.6）
+
+`wisheda wish` 把 `open` 的一次性评估升级为可续跑的状态机。它仍是确定性规则/模板，不接大模型 API：
+
+1. `src/open/classify.mjs` 先分类目标：`mobile-follow-cart`（0.95）、`low-voltage-mcu-sensor`（0.86）、`unknown`（0.24–0.42）。分类依据和不确定项写进会话，避免黑箱。
+2. `src/open/wish.mjs` 建 `wisheda.wish.v1` 会话：按域生成 `W-01`～`W-05`、`C-01`～`C-06` 或 `G-01`～`G-05`，每题给 `defaultId`、`why`、`recommendation`。
+3. 目标中已体现的约束标 `source=goal`，其余标 `source=default`；`--answer` 改答案时记录 `source=user`。非法答案返回 `INVALID_ANSWER`，不静默吞。
+4. `planWish` 分三路：
+   - 低压域：先拦 `W-01=battery`（`UNVERIFIED_POWER`），再用 enriched goal 调 `planOpenDesign`，写 `plan/design.json|md`、`bom.csv`、`checklist.md`；
+   - 移动平台：调 `planOpenDesign` 拿 assessment，写 `plan/assessment.json|md`，不出 BOM；用户回答的 C-01～C-06 会写入 `assessment.wish.confirmedChoices`，但不会因此改变 `no-go` 结论；
+   - 未知域：写 `plan/discovery.json|md`，列已验证/未验证能力，不选件、不出 BOM。
+5. 门禁 `G0`～`G5`：目标/场景、架构/选件、设计计划、原理图/PCB、DRC/生产资料、台架/实物。G3–G5 永远是 `not-run`，不会因为“会话聊完”变成通过。
+6. 计划后改答案：`planStale=true`；旧产物进 `supersededArtifacts`，不冒充当前设计。计划目录有跨阶段旧产物时返回 `OUT_DIR_HAS_STALE_ARTIFACTS`。
+7. `wish.md` 是给人看的完整记录：目标、分类依据/不确定项、问题与默认值、决策、门禁、检查、产物、下一步、边界、参考。
+
+边界：这是“许愿交互/状态/门禁”层，不是“任意产品自动出板”。没有真实原理图/PCB/DRC/台架证据时，G3–G5 仍不通过。详见 `docs/WishEDA_许愿式智能体_v0.1.md`。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：
@@ -210,8 +227,8 @@ const WRITE_RE = /(write|set_|modify|delete|remove|create|place|move|rename|laun
 ## 6. 与赛事要求的对应
 
 - **真实接入**：MCP stdio + CLI `invoke`，不是预设结果。
-- **实际可用**：离线体检可直接跑；在线改版必须真实读回。
-- **可复现**：合成 fixture + 13 个测试 + CI。
+- **实际可用**：离线体检可直接跑；在线改版必须真实读回；许愿会话可续跑且改答案会 stale。
+- **可复现**：合成 fixture + 75 个测试 + CI。
 - **开源交付**：README、验收表、技能包、演示脚本。
 - **连续记录**：`docs/devlog.md` 按日期追加，不一次性补写。
 

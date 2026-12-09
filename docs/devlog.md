@@ -267,3 +267,19 @@
 - 新增 `docs/WishEDA_移动跟随平台评估_v0.1.md`、`docs/retrospective-v0.5.0.md`、`docs/examples/follow-cart-assessment/`。
 - 复跑：`npm test` **65/65 通过**；CLI 实跑退出码 2，输出目录只有 `assessment.json` / `assessment.md`，没有 `design.json` / `bom.csv`。
 - 边界：v0.5.0 是“移动类目标评估/缺口门”，不是产品生产验证通过；没有真实移动平台、台架、UWB/3D 深度/电机/BMS 验证，也没有 open 驱动的 EDA。
+
+### 2026-12-09 09:00–10:30 v0.6.0 许愿式会话（MVP）
+
+- 先评估再改代码：v0.5 的 `open` 已能识别移动平台，但仍是一次性调用；用户改选件/预算要重跑，默认值不可见，旧计划不会因改答案失效。外部方案（pcbGPT/ChatEDA/PCBSchemaGen/IoTGen）共同点是“任务分解 + 分阶段确认 + 结构化校验”，不是一次性吐 PCB，因此本版只做会话状态层，不接大模型 API。
+- 新增 `src/open/classify.mjs`：移动平台 0.95、低压已验证域 0.86、混合域 0.42、纯风险域 0.36、未分类 0.24；分类依据/不确定项写进会话。
+- 新增 `src/open/wish.mjs`：`wisheda.wish.v1` 会话、`wisheda.wish-discovery.v1` 发现报告、低电压 W-01–W-05、移动 C-01–C-06、未知域 G-01–G-05；每题有默认值/原因/推荐；决策区分 `goal/default/user`。
+- 三路计划：低压域出 `design.json`/`design.md`/`bom.csv`/`checklist.md`；移动平台只出 `assessment.json`/`assessment.md`；未知域只出 `discovery.json`/`discovery.md`。
+- 门禁 G0–G5：G3 原理图/PCB、G4 DRC/生产资料、G5 台架/实物恒为 `not-run`；检查 WISH-01–05 覆盖分类可解释、假设可见、产物边界、决策可追溯、EDA 诚实门。
+- stale：计划后改答案 `planStale=true`，旧产物进 `supersededArtifacts`；同目录重复 start 返回 `SESSION_EXISTS`；跨阶段旧产物返回 `OUT_DIR_HAS_STALE_ARTIFACTS`；移动平台旧 BOM 返回 `OUT_DIR_HAS_STALE_DESIGN`。
+- CLI：新增 `wisheda wish`，支持 `--answer`、`--answers`、`--defaults`、`--plan`、`--json`；退出码 0/2/5。
+- 测试：新增 `test/wish.test.mjs` 10 个用例，`npm test` **75/75 通过**。
+- 实跑：低电压 AHT20 + 预算 50 → BOM 12 行 / 15 器件 / ¥14，`planningReady=true`；移动平台 7 个缺失子系统、`no-go`、退出码 2、只出 assessment；未知域只出 discovery。
+- 文档：新增 `docs/WishEDA_许愿式智能体_v0.1.md`、`docs/retrospective-v0.6.0.md`、`docs/examples/wish-low-voltage/`、`docs/examples/wish-mobile/`；README/验收表/架构/开放式设计文档同步。
+- 复查修复：`wish.md` 的覆盖示例改为通用 `--answer <编号>=<候选 id>`，不再对移动会话误用 W-02；移动评估写入 `wish.confirmedChoices`，C-01/C-02 等选择可见但不改变 `no-go`。
+- 发布前复核旧 EDA 证据：`wisheda eda-verify` 15/15 PASS，`physicalTested=false`；记录在 `reports/v0.6.0-eda-verify.txt`，不写成 v0.6 新生成 PCB/DRC/Gerber。
+- 边界：v0.6.0 是“许愿会话/计划/评估/发现层”，不是“任意产品自动出板”；没有 v0.6 新 PCB/DRC/Gerber，没有真实移动平台/台架测试，没有接大模型 API。
