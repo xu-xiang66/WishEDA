@@ -393,3 +393,18 @@
 - 测试：`npm test` **106/106 通过**（新增 `test/write-intent.test.mjs` 10 个）。
 - 文档：新增 `docs/write-proposal-v0.14.0.md`、`docs/retrospective-v0.14.0.md`、`docs/assets/v0.14.0/`；README 同步。
 - 边界：单件、≤5 mm、只写副本；不是通用自动改板；基线门禁未做负路径 UI 实测；副本/会话仍累积；未打样/未实物测试。
+
+### 2026-12-09 v0.15.0 专业工具卡上下文进入许愿对话
+
+- 定位：v0.14 的试移提案仍靠正则猜工程；v0.15 把用户在专业工具卡里选中的工程/PCB 带入下一句自然语言。
+- 修改 `viewer/onboarding.js`：`state` 新增 `proProjectFile` / `proPcb`；工程、PCB 下拉变化时写入；`sendAgentMessage` 的 `/api/wish/chat` 请求增加 `context`。
+- 修改 `src/viewer/wish-agent.mjs`：`chatWish(..., { context })` 透传给写意图。
+- 修改 `src/viewer/write-intent.mjs`：新增 `normPath()`；`chooseProject` 按“上下文精确匹配 → 话里点名 → product/产品 → 第一个”；`readPcb` 按“话里点名 → 上下文”；提案增加 `contextUsed`。
+- 修复加载竞态：`loadPcbs()` 原来用 `pcbLoading` 布尔锁，用户切工程时第二次加载被丢弃，第一次默认工程响应把 state 写回 Product；改为 `pcbLoadSeq` 请求序号，只有最后一次响应写 DOM/state。提案卡同样处理。
+- 修复工程下拉被副本挤占：`discoverProjects()` 跳过 `^WishEDA (Agent Write|Write Test)\b`；复跑时 12 个下拉从 9 个 Agent 副本 + 3 个真实工程，变为 Context / Product / Smoke 三个真实工程。
+- UI：提案卡显示“沿用专业工具卡：工程 + PCB”，让用户在确认前看到上下文来源。
+- 新增 `scripts/context-ui-test.mjs`：非默认工程 + PCB1 只出提案，断言沿用后取消；`scripts/context-write-ui-test.mjs`：非默认工程 + PCB4 真正确认执行，校验 DRC 与源工程 SHA256。
+- 实测：`WishEDA Context 20261209` / PCB4 / C1，C1 `700 → 739.4 → 700 mil`，DRC `passed/0 → failed/4 → passed/0`，源工程 SHA256 `f2f5ea5f…` 前后一致；上下文标记“工程 + PCB”。
+- 测试：`npm test` **109/109 通过**（新增 `WRITEINT-11/12`、`PRO-04`）。
+- 文档：新增 `docs/write-context-v0.15.0.md`、`docs/retrospective-v0.15.0.md`、`docs/assets/v0.15.0/`；README 同步。
+- 边界：上下文仅页面会话级；单件、≤5 mm、只写副本；基线负路径仍未实测；副本/会话仍累积；未打样/未实物测试。

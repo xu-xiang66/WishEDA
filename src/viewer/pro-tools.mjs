@@ -48,11 +48,14 @@ export function assertAllowedProject(rootDir, projectPath) {
 export function discoverProjects(rootDir) {
   const seen = new Set();
   const out = [];
+  const agentCopy = /^WishEDA (Agent Write|Write Test)\b/i;
   for (const base of allowedProjectRoots(rootDir)) {
     let entries = [];
     try { entries = fs.readdirSync(base, { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
+      // Agent 自己生成的试移副本不是用户工程；列出来只会把真实工程挤出下拉框。
+      if (agentCopy.test(entry.name)) continue;
       const dir = path.join(base, entry.name);
       const file = resolveProjectFile(dir);
       if (!file.toLowerCase().endsWith('.eprj3') || !exists(file)) continue;

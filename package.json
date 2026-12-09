@@ -1,6 +1,6 @@
 {
   "name": "wisheda",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "许愿EDA：从目标到选件、设计计划、系统评估与嘉立创EDA真实证据链的开放式硬件工程 Agent。",
   "type": "module",
   "private": false,

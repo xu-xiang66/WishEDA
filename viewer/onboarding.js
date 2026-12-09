@@ -28,7 +28,9 @@
     chatHistory: [],
     chatBusy: false,
     agentMode: true,
-    proStatus: null
+    proStatus: null,
+    proProjectFile: null,
+    proPcb: null
   };
 
   async function api(path, body) {
@@ -142,16 +144,17 @@
     const currentProject = () => projects.find((p) => p.file === projectSelect?.value) || project;
     const goalPcb = () => (state.goal || '').match(/PCB\s*\d+/i)?.[0]?.replace(/\s+/g, '') || undefined;
     const currentPcb = () => pcbSelect?.value || goalPcb();
-    let pcbLoading = false;
+    let pcbLoadSeq = 0;
     const loadPcbs = async () => {
       if (!pcbSelect) return;
       const selected = currentProject();
-      if (!selected || pcbLoading) return;
-      pcbLoading = true;
+      if (!selected) return;
+      const seq = ++pcbLoadSeq;
       pcbSelect.disabled = true;
       pcbSelect.innerHTML = '<option value="">读取中…</option>';
       try {
         const r = await api('/api/tools/pcbs', { projectPath: selected.file });
+        if (seq !== pcbLoadSeq) return;
         const list = r.pcbs || [];
         if (!r.ok || !list.length) {
           pcbSelect.innerHTML = '<option value="">未读到 PCB</option>';
@@ -161,10 +164,11 @@
         pcbSelect.innerHTML = list.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
         pcbSelect.disabled = false;
         if (wanted && list.some((p) => String(p.name).toLowerCase() === wanted.toLowerCase())) pcbSelect.value = wanted;
+        state.proPcb = pcbSelect.value || null;
+        state.proProjectFile = selected.file || null;
       } catch (e) {
+        if (seq !== pcbLoadSeq) return;
         pcbSelect.innerHTML = `<option value="">读取失败：${esc(e?.message || String(e))}</option>`;
-      } finally {
-        pcbLoading = false;
       }
     };
     const setResult = (text, bad = false, html = false) => {
@@ -180,7 +184,13 @@
         } catch {}
       });
     };
-    projectSelect?.addEventListener('change', () => { setResult(''); loadPcbs(); });
+    projectSelect?.addEventListener('change', () => {
+      state.proProjectFile = projectSelect.value || null;
+      state.proPcb = null;
+      setResult('');
+      loadPcbs();
+    });
+    pcbSelect?.addEventListener('change', () => { state.proPcb = pcbSelect.value || null; });
     const run = async (kind) => {
       if (kind === 'check') {
         setResult('正在问 lceda-pro doctor…');
@@ -294,6 +304,7 @@
         <div class="nv-write-target">移动 <input class="nv-pro-input" data-w-ref value="${esc(params.ref || 'C1')}" size="4" title="位号"> Δx <input class="nv-pro-input" data-w-dx value="${esc(params.dxMm ?? 1)}" size="4" title="毫米"> mm Δy <input class="nv-pro-input" data-w-dy value="${esc(params.dyMm ?? 0)}" size="4" title="毫米"> mm</div>
         <div class="nv-pro-meta">工程：${projects.length ? `<select class="nv-pro-select" data-w-project>${options}</select>` : '没有发现 .eprj3 工程'}</div>
         <div class="nv-pro-meta">PCB：<select class="nv-pro-select" data-w-pcb disabled><option value="">${initialProject ? '读取中…' : '先选工程'}</option></select></div>
+        ${proposal.contextUsed && (proposal.contextUsed.project || proposal.contextUsed.pcb) ? `<div class="nv-pro-meta" data-w-context>沿用专业工具卡：${proposal.contextUsed.project ? '工程' : ''}${proposal.contextUsed.project && proposal.contextUsed.pcb ? ' + ' : ''}${proposal.contextUsed.pcb ? 'PCB' : ''}</div>` : ''}
         <div class="nv-write-warn">确认后才执行：复制工程到 .staging → 移动 → 保存 → DRC → 回滚 → 再跑 DRC。源工程不动；单轴最多 5mm。</div>
       </div>
       <div class="nv-actions" data-w-actions>
@@ -315,7 +326,7 @@
     const resultEl = card.querySelector('[data-w-result]');
     const stateEl = card.querySelector('.nv-write-state');
     let available = Boolean(proposal.available ?? professional?.available);
-    let loadingPcb = false;
+    let pcbLoadSeq = 0;
     let done = false;
 
     const setState = (text, kind = '') => {
@@ -344,12 +355,13 @@
     const loadPcbs = async () => {
       if (!pcbSelect) return;
       const selected = selectedProject();
-      if (!selected || loadingPcb) return;
-      loadingPcb = true;
+      if (!selected) return;
+      const seq = ++pcbLoadSeq;
       pcbSelect.disabled = true;
       pcbSelect.innerHTML = '<option value="">读取中…</option>';
       try {
         const r = await api('/api/tools/pcbs', { projectPath: selected.file });
+        if (seq !== pcbLoadSeq) return;
         const list = r.pcbs || [];
         if (!r.ok || !list.length) {
           pcbSelect.innerHTML = '<option value="">未读到 PCB</option>';
@@ -363,11 +375,11 @@
         pcbSelect.value = hit ? hit.name : list[0].name;
         setResult(proposal.error ? proposal.error : '等待确认，尚未写入任何文件。', Boolean(proposal.error));
       } catch (e) {
+        if (seq !== pcbLoadSeq) return;
         pcbSelect.innerHTML = `<option value="">读取失败：${esc(e?.message || String(e))}</option>`;
         setResult(`读取 PCB 失败：${e?.message || e}`, true);
       } finally {
-        loadingPcb = false;
-        syncConfirm();
+        if (seq === pcbLoadSeq) syncConfirm();
       }
     };
 
@@ -989,7 +1001,11 @@
       const r = await api('/api/wish/chat', {
         message,
         history: state.chatHistory.slice(-8),
-        state: summary
+        state: summary,
+        context: {
+          projectFile: state.proProjectFile || null,
+          pcb: state.proPcb || null
+        }
       });
       if (!r.ok) throw new Error(r.error?.message || '模型没有返回场景');
       const engine = window.WishEDAConcept;

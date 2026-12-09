@@ -82,18 +82,33 @@ export function detectWriteProbeIntent(input) {
   };
 }
 
-function chooseProject(text, projects) {
-  const list = Array.isArray(projects) ? projects : [];
-  if (!list.length) return null;
-  const s = String(text || '');
-  return list.find((p) => p?.name && s.includes(p.name))
-    || list.find((p) => /product|产品/i.test(p?.name || ''))
-    || list[0];
+function normPath(value) {
+  return String(value || '').replace(/\//g, '\\').trim().toLowerCase();
 }
 
-function readPcb(text) {
+function chooseProject(text, projects, context = null) {
+  const list = Array.isArray(projects) ? projects : [];
+  if (!list.length) return { project: null, fromContext: false };
+  const wantedFile = cleanText(context?.projectFile || context?.projectPath, 500);
+  const byContext = wantedFile
+    ? list.find((p) => normPath(p?.file) === normPath(wantedFile))
+    : null;
+  if (byContext) return { project: byContext, fromContext: true };
+  const s = String(text || '');
+  return {
+    project: list.find((p) => p?.name && s.includes(p.name))
+      || list.find((p) => /product|产品/i.test(p?.name || ''))
+      || list[0],
+    fromContext: false
+  };
+}
+
+function readPcb(text, context = null) {
   const m = String(text || '').match(/\bPCB\s*(\d+)\b/i);
-  return m ? `PCB${m[1]}` : null;
+  if (m) return { pcb: `PCB${m[1]}`, fromContext: false };
+  const fromContext = cleanText(context?.pcb, 20).toUpperCase();
+  if (/^PCB\d+$/.test(fromContext)) return { pcb: fromContext, fromContext: true };
+  return { pcb: null, fromContext: false };
 }
 
 function compactProjects(projects) {
@@ -111,12 +126,14 @@ function compactProjects(projects) {
  * 把“试移”这句话变成一张待确认的提案，不执行写入。
  * 确认动作由 UI 调 /api/tools/write-probe，并显式传 confirm=true。
  */
-export function buildWriteProbeResponse({ text, state = null, professional = null, setup = null } = {}) {
+export function buildWriteProbeResponse({ text, state = null, professional = null, setup = null, context = null } = {}) {
   const intent = detectWriteProbeIntent(text);
   if (!intent) return null;
   const projects = compactProjects(professional?.projects);
-  const project = chooseProject(text, projects);
-  const pcb = readPcb(text);
+  const chosen = chooseProject(text, projects, context);
+  const project = chosen.project;
+  const pcbChoice = readPcb(text, context);
+  const pcb = pcbChoice.pcb;
   const available = Boolean(professional?.available);
 
   let move = null;
@@ -149,6 +166,10 @@ export function buildWriteProbeResponse({ text, state = null, professional = nul
     project,
     projects,
     params,
+    contextUsed: {
+      project: chosen.fromContext,
+      pcb: pcbChoice.fromContext
+    },
     intent: {
       ref: intent.ref,
       distanceMm: intent.distanceMm,

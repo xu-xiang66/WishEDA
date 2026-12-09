@@ -92,3 +92,34 @@ test('WRITEINT-10 不把 Agent 自己生成的 Write 副本当默认工程', () 
   assert.equal(r.writeProposal.project.name, 'WishEDA Product 20261208');
   assert.equal(r.writeProposal.projects.length, 1);
 });
+
+test('WRITEINT-11 沿用用户在专业工具卡里选中的工程与 PCB', () => {
+  const r = buildWriteProbeResponse({
+    text: '把 C1 往右挪 1mm，看看会不会碰线',
+    professional: {
+      available: true,
+      projects: [
+        { name: 'A 工程', file: 'D:\\tmp\\a.eprj3', dir: 'D:\\tmp\\a' },
+        { name: 'B 工程', file: 'D:\\tmp\\b.eprj3', dir: 'D:\\tmp\\b' }
+      ]
+    },
+    context: { projectFile: 'D:\\tmp\\b.eprj3', pcb: 'PCB4' }
+  });
+  assert.equal(r.writeProposal.project.name, 'B 工程');
+  assert.equal(r.writeProposal.params.pcb, 'PCB4');
+  assert.equal(r.writeProposal.contextUsed.project, true);
+  assert.equal(r.writeProposal.contextUsed.pcb, true);
+});
+
+test('WRITEINT-12 用户这句话点名 PCB 时覆盖上下文 PCB', () => {
+  const r = buildWriteProbeResponse({
+    text: '把 C1 往右挪 1mm，看看 PCB3 的 DRC',
+    professional: {
+      available: true,
+      projects: [{ name: 'A 工程', file: 'D:\\tmp\\a.eprj3', dir: 'D:\\tmp\\a' }]
+    },
+    context: { projectFile: 'D:\\tmp\\a.eprj3', pcb: 'PCB4' }
+  });
+  assert.equal(r.writeProposal.params.pcb, 'PCB3');
+  assert.equal(r.writeProposal.contextUsed.pcb, false);
+});

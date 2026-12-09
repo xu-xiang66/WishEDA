@@ -282,7 +282,7 @@ export function detectProfessionalIntent(text) {
   return !preview || concrete;
 }
 
-export async function chatWish(rootDir, { message = '', history = [], state = null } = {}) {
+export async function chatWish(rootDir, { message = '', history = [], state = null, context = null } = {}) {
   const userText = text(message, 1200);
   if (!userText) throw new Error('先写一句你想改什么。');
   const writeIntent = detectWriteProbeIntent(userText);
@@ -303,7 +303,7 @@ export async function chatWish(rootDir, { message = '', history = [], state = nu
     }
   }
   if (writeIntent) {
-    const proposal = buildWriteProbeResponse({ text: userText, state, professional, setup });
+    const proposal = buildWriteProbeResponse({ text: userText, state, professional, setup, context });
     if (proposal) return proposal;
   }
   if (!setup.configured && !professionalIntent) {
