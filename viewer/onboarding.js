@@ -105,24 +105,62 @@
       <p>${esc(handoff?.reason || '真实工程必须由专业 EDA 工具执行，当前 3D 只作概念预览。')}</p>
       <div class="nv-pro-meta">${esc(stateText)}</div>
       ${projects.length ? `<div class="nv-pro-meta">工程：<select class="nv-pro-select" data-pro-project>${options}</select></div>` : ''}
+      ${projects.length ? `<div class="nv-pro-meta">PCB：<select class="nv-pro-select" data-pro-pcb disabled><option value="">读取中…</option></select></div>` : ''}
       <div class="nv-actions">
         <button class="nv-btn" data-pro="check">检查专业工具</button>
         <button class="nv-btn" data-pro="open" ${project ? '' : 'disabled'}>打开所选工程</button>
         <button class="nv-btn primary" data-pro="agent" ${project ? '' : 'disabled'}>让 Agent 调专业工具</button>
         <button class="nv-btn" data-pro="drc" ${project ? '' : 'disabled'}>真实 DRC</button>
+        <button class="nv-btn primary" data-pro="render" ${project ? '' : 'disabled'}>真实 3D / Agent 检查</button>
       </div>
       <div class="nv-pro-meta" data-pro-result></div>`;
     log.appendChild(card);
     log.scrollTop = Math.max(0, card.offsetTop - log.offsetTop - 6);
     const result = card.querySelector('[data-pro-result]');
     const projectSelect = card.querySelector('[data-pro-project]');
+    const pcbSelect = card.querySelector('[data-pro-pcb]');
     const currentProject = () => projects.find((p) => p.file === projectSelect?.value) || project;
-    const setResult = (text, bad = false) => {
-      if (!result) return;
-      result.textContent = text;
-      result.style.color = bad ? '#ffb4b4' : '';
+    const goalPcb = () => (state.goal || '').match(/PCB\s*\d+/i)?.[0]?.replace(/\s+/g, '') || undefined;
+    const currentPcb = () => pcbSelect?.value || goalPcb();
+    let pcbLoading = false;
+    const loadPcbs = async () => {
+      if (!pcbSelect) return;
+      const selected = currentProject();
+      if (!selected || pcbLoading) return;
+      pcbLoading = true;
+      pcbSelect.disabled = true;
+      pcbSelect.innerHTML = '<option value="">读取中…</option>';
+      try {
+        const r = await api('/api/tools/pcbs', { projectPath: selected.file });
+        const list = r.pcbs || [];
+        if (!r.ok || !list.length) {
+          pcbSelect.innerHTML = '<option value="">未读到 PCB</option>';
+          return;
+        }
+        const wanted = goalPcb();
+        pcbSelect.innerHTML = list.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+        pcbSelect.disabled = false;
+        if (wanted && list.some((p) => String(p.name).toLowerCase() === wanted.toLowerCase())) pcbSelect.value = wanted;
+      } catch (e) {
+        pcbSelect.innerHTML = `<option value="">读取失败：${esc(e?.message || String(e))}</option>`;
+      } finally {
+        pcbLoading = false;
+      }
     };
-    projectSelect?.addEventListener('change', () => setResult(''));
+    const setResult = (text, bad = false, html = false) => {
+      if (!result) return;
+      if (html) result.innerHTML = text;
+      else result.textContent = text;
+      result.style.color = bad ? '#ffb4b4' : '';
+      // 结果卡在聊天区底部，长文本必须自动滚到可见位置；否则新手只看到第一行。
+      requestAnimationFrame(() => {
+        try {
+          result.scrollIntoView({ block: 'end', inline: 'nearest' });
+          log.scrollTop = log.scrollHeight;
+        } catch {}
+      });
+    };
+    projectSelect?.addEventListener('change', () => { setResult(''); loadPcbs(); });
     const run = async (kind) => {
       if (kind === 'check') {
         setResult('正在问 lceda-pro doctor…');
@@ -139,10 +177,42 @@
         return;
       }
       if (kind === 'drc') {
-        const pcb = (state.goal || '').match(/PCB\s*\d+/i)?.[0]?.replace(/\s+/g, '') || undefined;
+        const pcb = currentPcb();
         setResult(`正在调用嘉立创EDA真实 DRC${pcb ? `（${pcb}）` : ''}（可能要几十秒）…`);
         const r = await api('/api/tools/drc', { projectPath: selected.file, pcb });
         setResult(r.summary || (r.ok ? 'DRC 通过' : `DRC 失败：${r.error?.message || ''}`), !r.ok);
+        return;
+      }
+      if (kind === 'render') {
+        const pcb = currentPcb();
+        setResult(`Agent 接管：读取真实元件 → 真实 DRC → 导出 3D${pcb ? `（${pcb}）` : ''}… 可能要几分钟。`);
+        const r = await api('/api/tools/render', { projectPath: selected.file, pcb });
+        if (!r.ok && !r.componentCount) {
+          setResult(`Agent 检查失败：${r.error?.message || '未知错误'}`, true);
+          return;
+        }
+        const issues = (r.findings || []).filter((f) => f.severity !== 'info');
+        const issueHtml = issues.length
+          ? issues.map((f) => `<div>${f.severity === 'error' ? '✕' : '!'} ${esc(f.code)}：${esc(f.message)}</div>`).join('')
+          : '<div>未发现阻断项。</div>';
+        const stats = r.stats || {};
+        const fidelity = r.fidelity || {};
+        const fidelityLine = fidelity.total
+          ? `<div>结构保真：3D 模型 ${fidelity.model3d}/${fidelity.total}（${fidelity.model3dPct}%）；封装 ${fidelity.footprintPct}%；BOM ${fidelity.bomPct}%；网络 ${fidelity.netsPct}%</div>` +
+            `<div>板框/坐标/丝印/走线来自 EDA 实际工程；${esc(fidelity.appearance || '材质为 EDA MTL，不是照片级 PBR')}</div>`
+          : '';
+        const link = r.renderUrl
+          ? `<div style="margin-top:6px"><a href="${esc(r.renderUrl)}" target="_blank" rel="noopener">打开真实 3D 渲染</a></div>`
+          : '';
+        setResult(
+          `<div><b>${esc(r.summary || 'Agent 检查完成')}</b></div>` +
+          `<div>元件 ${r.componentCount || 0}；3D 模型 ${(r.components || []).filter((c) => c.model3D).length}/${r.componentCount || 0}；` +
+          `3D ${stats.vertices || 0} 顶点 / ${stats.faces || 0} 面 / ${stats.materials?.length || 0} 材质</div>` +
+          fidelityLine +
+          issueHtml + link,
+          !r.ok,
+          true
+        );
         return;
       }
       if (kind === 'agent') {
@@ -162,6 +232,7 @@
         run(kind).catch((e) => setResult(e?.message || String(e), true)).finally(() => { btn.disabled = false; });
       });
     });
+    loadPcbs().catch((e) => { if (pcbSelect) pcbSelect.innerHTML = `<option value="">读取失败：${esc(e?.message || String(e))}</option>`; });
   }
 
   function setStatus(el, text, kind = '') {

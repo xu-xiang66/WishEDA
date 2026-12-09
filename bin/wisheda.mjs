@@ -234,6 +234,7 @@ async function threeD() {
       zipFile: zipPath,
       format,
       session: valueOf('--session') || null,
+      pcb: pcbLabel || undefined,
       timeoutMs: Number(valueOf('--timeout') || 300000)
     });
     if (!r.ok) {

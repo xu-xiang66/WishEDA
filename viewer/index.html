@@ -1068,7 +1068,7 @@ async function load({ quiet = false } = {}) {
     $('#wishBrief').hidden = true;
     $('#wishChange').hidden = true;
     $('#wishStatus').hidden = true;
-    const meta = await fetch('/scene.json', { cache: 'no-store' }).then((r) => {
+    const meta = await fetch('./scene.json', { cache: 'no-store' }).then((r) => {
       if (!r.ok) throw new Error(`scene.json ${r.status}`);
       return r.json();
     });
@@ -1111,7 +1111,7 @@ async function load({ quiet = false } = {}) {
     for (const spec of specs) {
       if (!spec?.obj) continue;
       const mtlLoader = new MTLLoader();
-      mtlLoader.setPath('/');
+      mtlLoader.setPath('./');
       let materials = null;
       if (spec.mtl) {
         try {
@@ -1123,7 +1123,7 @@ async function load({ quiet = false } = {}) {
       }
       const objLoader = new OBJLoader();
       if (materials) objLoader.setMaterials(materials);
-      const obj = await objLoader.loadAsync(`/${spec.obj}?v=${stamp}`);
+      const obj = await objLoader.loadAsync(`./${spec.obj}?v=${stamp}`);
       obj.userData._role = spec.role || 'board';
       obj.userData._name = spec.name || spec.role || 'model';
       obj.traverse((o) => {

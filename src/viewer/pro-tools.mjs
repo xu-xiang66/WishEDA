@@ -85,14 +85,18 @@ function safeSession(s) {
 export async function proStatus(rootDir, opts = {}) {
   const cli = new LcedaCli(opts.bin || binFromEnv());
   const doctor = await cli.doctor();
-  const sessions = doctor.connected ? await cli.listSessions() : { ok: false, sessions: [] };
+  // Windows 上 lceda-pro 的 crashpad 偶尔会把非致命 stderr 带进 doctor，
+  // 但 session list 能返回真实会话，说明桥接其实是通的。以真实会话为准，
+  // 避免新手一打开就被告知“未连接”。
+  const sessions = await cli.listSessions();
+  const connected = Boolean(doctor.connected || (sessions.ok && (sessions.sessions || []).length > 0));
   return {
-    ok: doctor.connected,
-    available: doctor.connected,
+    ok: connected,
+    available: connected,
     bin: doctor.bin,
     endpoint: doctor.endpoint,
     bridgeVersion: doctor.bridgeVersion,
-    error: doctor.connected ? null : (doctor.stderr || doctor.json?.error?.message || '未连接到嘉立创EDA专业版'),
+    error: connected ? null : (doctor.stderr || doctor.json?.error?.message || '未连接到嘉立创EDA专业版'),
     sessions: (sessions.sessions || []).map(safeSession),
     projects: discoverProjects(rootDir),
     capabilities: [
@@ -119,6 +123,16 @@ export async function proOpen(rootDir, projectPath, opts = {}) {
   }
   const sessionId = opened.json?.value?.sessionId || opened.json?.session || null;
   return { ok: true, sessionId, projectFile: resolveProjectFile(abs), raw: opened };
+}
+
+export async function proPcbs(rootDir, projectPath, opts = {}) {
+  const abs = assertAllowedProject(rootDir, projectPath);
+  const cli = new LcedaCli(opts.bin || binFromEnv());
+  const preflight = await preflightSession(cli, abs);
+  if (!preflight.sessionId) {
+    return { ok: false, error: { message: '没有拿到编辑器会话，无法读取 PCB 列表。' }, sessionId: null, pcbs: [] };
+  }
+  return { ok: true, sessionId: preflight.sessionId, pcbs: preflight.pcbs };
 }
 
 export async function proDrc(rootDir, projectPath, opts = {}) {

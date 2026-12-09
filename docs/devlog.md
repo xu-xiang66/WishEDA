@@ -353,3 +353,16 @@
 - 测试：`npm test` **87/87 通过**（新增 `test/pro-intent.test.mjs` 3 个）。
 - 文档：新增 `docs/professional-tools-v0.11.0.md`、`docs/retrospective-v0.11.0.md`；README 同步。
 - 边界：3D 仍为概念预览；DRC 通过不等于可量产；工程 Agent 默认只读，写操作需 `confirm=true`；不自动下单；未打样/未实物测试。
+
+### 2026-12-09 v0.12.0 真实板级 3D 与 Agent 接管
+
+- 定位：不再用程序化盒子冒充元件；PCB 3D 直接取嘉立创EDA专业版 `get3DFile(obj)`，Agent 实际读元件、跑 DRC、导 3D、出问题清单。
+- 新增 `src/viewer/pro-render.mjs`：`proRender` 执行 `session.list/openProject` → `pcb_PrimitiveComponent.getAll()` → `pcb_Drc.checkDetailed` → `pcb_ManufactureData.get3DFile(obj)` → 解包/统计/生成 scene；输出 `fidelity` 覆盖率与 findings。
+- 修改 `src/lceda/export3d.mjs`：增加 `pcb` 参数；只复用 alive session；closed 重新打开工程。`bin/wisheda.mjs 3d --pcb` 透传。
+- 修改 `src/viewer/server.mjs`：新增 `POST /api/tools/pcbs`、`POST /api/tools/render`。
+- 修改 `viewer/onboarding.js/css`：新增工程 + PCB 双下拉（切换工程自动重读 PCB）、目标含 `PCB4` 自动选中、手动可改；“真实 3D / Agent 检查”按钮，展示元件数、3D 覆盖率、结构保真、DRC、顶点/面/材质与问题清单；结果自动滚动到可见位置。
+- 修复：MTL `setPath('/')` 导致主 Viewer 下元件全白 → `setPath('./')`，scene/OBJ 相对路径；doctor 假阴性 → `proStatus` 同时看 `session list`。
+- 实测：PCB4 15 个元件、15/15 3D 模型、DRC `passed / 0 条`、13,482 顶点 / 23,601 面 / 19 材质、包围盒 60.93×40.61×6.75 mm；`/api/tools/render` 与 UI 按钮均通过。
+- 测试：`npm test` **90/90 通过**（新增 `test/pro-render.test.mjs` 3 个结构保真测试；真实链路另用截图与 JSON 证据复核）。
+- 文档：新增 `docs/real-board-v0.12.0.md`、`docs/retrospective-v0.12.0.md`、`docs/assets/v0.12.0/`；README 同步。
+- 边界：结构覆盖率 100%，但没有逐元件外观相似度评分；材质是 EDA MTL，不是 PBR；Agent 只读，不自动改板/下单；未打样/未实物测试。

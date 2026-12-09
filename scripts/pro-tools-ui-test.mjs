@@ -11,7 +11,7 @@ const ROOT = path.resolve('.');
 const BASE = (process.env.WISHEDA_URL || 'http://127.0.0.1:8791').replace(/\/+$/, '');
 const PORT = Number(process.env.CDP_PORT || 9226);
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const OUT = path.join(ROOT, 'reports', process.env.WISHEDA_UI_OUT || 'v0.11.0-pro-ui');
+const OUT = path.join(ROOT, 'reports', process.env.WISHEDA_UI_OUT || 'v0.12.0-pro-ui');
 const PROFILE = path.join(ROOT, 'dist', `chrome-profile-pro-${process.pid}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitHttp(url, timeoutMs = 15000) {
@@ -106,7 +106,11 @@ async function main() {
       return true;
     })()`);
     await waitFor('document.querySelector(".nv-pro-card")', 30000, '专业工具交接卡');
-    await sleep(800);
+    await waitFor(`(() => {
+      const s = document.querySelector('[data-pro-pcb]');
+      return !!s && !s.disabled && s.options.length > 1;
+    })()`, 30000, 'PCB 列表');
+    await sleep(300);
     await shot('02-pro-handoff');
     console.log('[handoff]', JSON.stringify(await evalJs(`({
       badge: document.querySelector('#nvProBadge')?.innerText,

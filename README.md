@@ -7,11 +7,11 @@
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.11.0`（2026-12-09 专业工具优先：许愿对话只做意图/选型/交接，真实原理图、封装、PCB、DRC、Gerber/BOM 交给嘉立创EDA专业版；3D 仅概念预览）。
+> 当前版本：`0.12.0`（2026-12-09 真实板级 3D：直接取嘉立创EDA专业版 `get3DFile(obj)`，Agent 读真实元件、跑真实 DRC、导真实 3D 并出问题清单；不再用程序化盒子冒充元件）。
 
 ## 先看演示
 
-- **新手安装包（v0.11.0）**：`WishEDA_v0.11.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256：Source `EC8BD0AAE1F2788B0CF71B56CF57456E6EEB05F948991B43CEFEA69DFB6BCE93`；Portable `422BF6778D98262FA92300F8DFF816BB7EFED0A24951A0B5CD63D82AD4308222`。
+- **新手安装包（v0.12.0）**：`WishEDA_v0.12.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256 见 GitHub Release 的 `release-v0.12.0.json` / Release Notes。
 - 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4–v0.8 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
@@ -61,7 +61,8 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - **新手卡点修复（v0.9.1）**：真实桌面走查发现两处新手会卡住：样板人工确认后“做我自己的目标”被挤到可视区下方；阻断包只能先“回看计划”才能找到完整样板。现在左栏顶部固定“从头开始”，阻断包直接给“看能打样的完整样板”。仓库版与桌面安装版均跑完 18 步真实 Chrome 流程，新增断言通过；见 `docs/onboarding-v0.9.1.md`、`reports/v0.9.1-installed-ui/`。
 - **逐句对话建模（v0.10.0）**：中间默认空白，不再预置整机；用户每说一句，前端 POST `/api/wish/chat` 真实调用本机 OpenAI 兼容模型，返回结构化场景并热更新 3D 元件、外壳与 PCB 排版。新增 `viewer/wish-visual.js` 程序化元件（PCB/ESP32-C3/SHT30/OLED/USB-C/电池/轮/电机/扇叶/外壳等）和右上角 2D PCB 面板；`inferPcb` 在模型漏掉 PCB 时按元件位置自动排版并画正交走线。实测覆盖温湿度计与桌面小风扇两类产品，3 条连续对话均通过；见 `docs/onboarding-v0.10.0.md`、`reports/v0.10.0-agent-chat/`、`reports/v0.10.0-agent-fan/`。
 - **专业工具优先（v0.11.0）**：不再自己从零实现 EDA。许愿对话识别“嘉立创 / 专业版 / 原理图 / 封装 / DRC / Gerber / 打样 / 开板 / 生产文件”等真实工程意图后，直接返回 handoff，不强迫模型生成整机 JSON，也不要求先接模型；UI 出现专业工具卡和工程下拉框，可检查 `lceda-pro doctor`、打开所选 `.eprj3`、让工程 Agent 通过 MCP 调专业工具、跑真实 DRC。工程 Agent 默认只读，写操作必须 `confirm=true`；真实结果必须带 sessionId、PCB、DRC 明细，缺证据不许说通过。实测：嘉立创EDA专业版 4.1.126，`PCB4` 真实 DRC `passed / 0 条`；真实 Chrome 点击“真实 DRC”与“让 Agent 调专业工具”均返回同一结果；工程 Agent 2 步完成。见 `docs/professional-tools-v0.11.0.md`、`docs/retrospective-v0.11.0.md`、`reports/v0.11.0-pro-ui/`。
-- 测试：`npm test`，**87/87 通过**（v0.10.0 的 84 个 + 3 个专业意图测试）。
+- **真实板级 3D + Agent 接管（v0.12.0）**：`proRender` 真实执行 `pcb_PrimitiveComponent.getAll()` → `pcb_Drc.checkDetailed` → `pcb_ManufactureData.get3DFile(obj)`，PCB4 实测 15 个元件、3D 模型 15/15、DRC `passed / 0 条`、13,482 顶点 / 23,601 面 / 19 材质、包围盒 60.93×40.61×6.75 mm。结构覆盖率 100%（3D 模型/封装/BOM/网络各 15/15），板框/坐标/丝印/走线来自 EDA 实际工程；材质是 EDA MTL，不是照片级 PBR。新增 `/api/tools/render`、`/api/tools/pcbs`、UI 工程/PCB 双下拉与“真实 3D / Agent 检查”。修掉 MTL 绝对路径导致的主服务白模、closed session 复用、多 PCB 导错板、doctor 假阴性、长结果被裁掉。见 `docs/real-board-v0.12.0.md`、`docs/retrospective-v0.12.0.md`、`docs/assets/v0.12.0/`。
+- 测试：`npm test`，**90/90 通过**（v0.10.0 的 84 个 + 3 个专业意图测试 + 3 个结构保真测试）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
 - v0.3.1 发布前复盘与门禁：`docs/retrospective-v0.3.1.md`（定位为鲁棒性修复补丁，不宣称任意产品/量产就绪）。
@@ -74,6 +75,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - v0.9.1 发布前复盘与门禁：`docs/retrospective-v0.9.1.md`（定位为新手卡点补丁；不宣称任意目标可量产；安装仍需 Node 20+）。
 - v0.10.0 发布前复盘与门禁：`docs/retrospective-v0.10.0.md`（定位为对话式视觉仿真；元件为程序化近似，不是照片级/真实 CAD；PCB 面板不是 Gerber；不宣称任意产品可制造）。
 - v0.11.0 发布前复盘与门禁：`docs/retrospective-v0.11.0.md`（定位为专业工具优先；WishEDA 做意图/选型/交接，真实 EDA 由嘉立创EDA专业版执行；3D 仍为概念预览；DRC 通过不等于可量产；不自动下单）。
+- v0.12.0 发布前复盘与门禁：`docs/retrospective-v0.12.0.md`（定位为真实板级 3D + Agent 只读接管；结构覆盖率 100%，但没有逐元件外观相似度评分；材质非 PBR；不放开自动改板/下单）。
 
 真实接入记录（可复现）：
 
@@ -226,7 +228,7 @@ AI Agent 赛道已用真实模型跑通一次只读 Agent 任务，不是 mock�
 
 已跑通：
 
-- 真实 EDA 3D 导出：`get3DFile` → ZIP → OBJ/MTL；真实板级 OBJ 421 顶点 / 727 面 / 5 个材质组，包围盒 60.93 × 40.61 × 2.2 mm。
+- 真实 EDA 3D 导出：`get3DFile` → ZIP → OBJ/MTL；v0.12.0 的 PCB4 实测 13,482 顶点 / 23,601 面 / 19 个材质组，包围盒 60.93 × 40.61 × 6.75 mm，15/15 元件有 3D 模型；板框、坐标、丝印、走线均来自实际工程。
 - Three.js 只读查看器：X-Ray、X/Y/Z 剖视、爆炸、复位/自动旋转/适应窗口/俯视、许愿式视图指令。
 - 许愿式外壳原型：中文口语 → FeaturePlan → Manifold WASM 抽壳/支撑柱/散热孔/接口口 → OBJ；板 + 外壳同屏。
 - **一句一句增量许愿**：第二句只改这句话提到的参数，上一句没说到的保留；`model-state.json` 保存参数状态/历史栈，支持“撤销 / 重新开始 / 就这样”。页面原地更新，不整页刷新，对话记录不丢。
@@ -253,7 +255,7 @@ node bin/wisheda.mjs model "多加2个散热孔"
 node bin/wisheda.mjs model "撤销"
 ```
 
-当前限制：V0 的真实导出仍依赖临时会话准备板框/器件（真实 `PCB1.epcb2` 本身没有几何）；V1.1 是规则解析，不是 LLM；已有参数状态/历史栈/撤销，但不是完整 B-rep 特征树，不能单独选中某个孔改坐标；圆角/螺纹/STEP 未实现。3D 已纳入 v0.3.0 演示，但仍为原型能力，不改变量产门禁。
+当前限制：真实 3D 依赖工程里已有真实元件、封装和 3D 模型；缺模型的元件会显式告警，不会偷偷用占位盒子冒充。OBJ 是三角网格，不是 B-rep；圆角/螺纹/STEP 未实现；材质是 EDA MTL，不是照片级 PBR；DRC 通过不等于可量产。3D 已纳入 v0.3.0 演示，v0.12.0 起可用于真实板级结构核对，但仍不改变量产门禁。
 
 ## V1.2：选型勾选 → 3D 包络 → 固件 → 试制包
 

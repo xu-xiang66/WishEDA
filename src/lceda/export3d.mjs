@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LcedaCli, resolveProjectFile, findSessionForProject } from './cli.mjs';
 
-function exportCode(outFile, format) {
+function exportCode(outFile, format, pcbTarget = '') {
+  const target = JSON.stringify(String(pcbTarget || ''));
   return `try { await eda.dmt_Project.waitForReady(); } catch (_e) {}
 let pcbs = [];
 for (let i = 0; i < 40; i++) {
@@ -11,7 +12,11 @@ for (let i = 0; i < 40; i++) {
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
 if (!pcbs || !pcbs.length) throw new Error('工程内没有 PCB 文档');
-const pcb = pcbs[0];
+const target = ${target};
+const pcb = target
+  ? pcbs.find((p) => String(p.name) === target || String(p.uuid) === target)
+  : pcbs[0];
+if (!pcb) throw new Error('未找到指定 PCB：' + target + '；可选：' + pcbs.map((p) => p.name).join(', '));
 const tab = await eda.dmt_EditorControl.openDocument(pcb.uuid);
 const ready = await eda.dmt_EditorControl.waitForDocumentReady(tab, 60000);
 if (!ready) throw new Error('PCB 文档未在 60 秒内就绪');
@@ -46,7 +51,8 @@ export async function export3d(projectPath, opts = {}) {
   let sessionId = opts.session || null;
   if (!sessionId) {
     const match = await findSessionForProject(cli, projectPath);
-    if (match) sessionId = match.sessionId;
+    // 只复用存活会话；closed 会话会直接 invoke 失败。
+    if (match?.status === 'alive') sessionId = match.sessionId;
   }
   if (!sessionId) {
     const opened = await cli.openProject(projectPath, { headless: true, timeoutMs: 60000 });
@@ -58,7 +64,7 @@ export async function export3d(projectPath, opts = {}) {
   if (!sessionId) return { ok: false, stage: 'open', error: { message: '未找到可用编辑器会话' } };
 
   const before = fs.existsSync(outFile) ? fs.statSync(outFile).mtimeMs : 0;
-  const invoked = await cli.invoke(sessionId, exportCode(outFile, format), { timeoutMs: opts.timeoutMs || 300000 });
+  const invoked = await cli.invoke(sessionId, exportCode(outFile, format, opts.pcb), { timeoutMs: opts.timeoutMs || 300000 });
   const value = invoked.json?.value;
   if (!invoked.ok || !value) {
     return {

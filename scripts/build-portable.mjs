@@ -18,7 +18,7 @@ const OUT_SOURCE = path.join(DIST, `WishEDA_v${VERSION}_Source.zip`);
 const OUT_PORTABLE = path.join(DIST, `WishEDA_v${VERSION}_Portable.zip`);
 const OUT_MANIFEST = path.join(DIST, `release-v${VERSION}.json`);
 
-const EXCLUDE_DIRS = new Set(['.git', 'dist', 'reports', 'node_modules', 'work', '.wisheda', '.staging', '.cache', '.github']);
+const EXCLUDE_DIRS = new Set(['.git', 'dist', 'reports', 'node_modules', 'work', '.wisheda', '.staging', '.cache', '.github', 'real-board']);
 const EXCLUDE_FILES = new Set(['.DS_Store', 'Thumbs.db', '.env', '.env.local']);
 const EXCLUDE_EXT = new Set(['.mp4']);
 
