@@ -257,3 +257,13 @@
 - 复跑：`npm test` **59/59 通过**；`wisheda open` 默认计划 `planningReady=true`，`schematic/pcb/drc/manufacturing=not-run`、`production=no-go`；ESP32-S3 / 继电器 / 蜂鸣器 / 220V 均退出码 2。
 - 版本号提升到 `0.4.0`；README/验收表/CLI 帮助同步；v0.3.1 的历史复盘保留不改。
 - 边界：v0.4.0 是“目标→计划”的 MVP，不是“目标→已生成 PCB”；没有第二个真实产品，没有 open 驱动的原理图/PCB/DRC/生产资料，不能宣称任意产品/量产就绪。
+
+### 2026-12-09 08:10–08:40 v0.5.0 移动类目标系统级评估
+
+- 用“自动跟随行李架（换轮子 + 电池/控制模块 + 避障 + 遥控 + 悬空障碍 + 冗余干扰）”实跑 v0.4 `open`：目标被误判成温湿度计，只报电池 `UNVERIFIED_BLOCK`；这是静默误分类，不是能力不足这么简单。
+- 新增 `src/open/assess.mjs`：确定性识别 `mobile-follow-cart`；命中后输出 `assessment.json` / `assessment.md`，不生成 BOM/网表/PCB；固定 `OUT_OF_VERIFIED_DOMAIN`、`canProduceNow=false`、`production=no-go`。
+- 评估内容：7 个缺失子系统、8 条风险（悬空/跟随丢失/单侧驱动/电池/遥控/人机共融为 blocker）、6 条冗余策略、T-01–T-10 测试矩阵、P0–P5 路线、5 个需求问题。
+- 新增 `test/assess.test.mjs` 6 个用例：移动目标识别、缺口/风险矩阵、空目录评估、普通温湿度目标不误吞、纯电池仍走原拒绝、旧 BOM 目录拒绝混用。
+- 新增 `docs/WishEDA_移动跟随平台评估_v0.1.md`、`docs/retrospective-v0.5.0.md`、`docs/examples/follow-cart-assessment/`。
+- 复跑：`npm test` **65/65 通过**；CLI 实跑退出码 2，输出目录只有 `assessment.json` / `assessment.md`，没有 `design.json` / `bom.csv`。
+- 边界：v0.5.0 是“移动类目标评估/缺口门”，不是产品生产验证通过；没有真实移动平台、台架、UWB/3D 深度/电机/BMS 验证，也没有 open 驱动的 EDA。

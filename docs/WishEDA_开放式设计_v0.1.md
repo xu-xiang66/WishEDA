@@ -146,7 +146,7 @@ node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
 - AHT20：BOM ¥14.00，替代组检查通过；
 - ESP32-S3/继电器：`UNVERIFIED_MCU` / `UNVERIFIED_BLOCK`，退出码 2；
 - 220V：`UNSAFE_DOMAIN`，退出码 2；
-- `npm test`：49 个旧测试 + 9 个 open 测试 + 1 个蜂鸣器安全门测试，共 59/59 通过。
+- `npm test`：49 个旧测试 + 9 个 open 测试 + 1 个蜂鸣器安全门测试 + 6 个移动目标评估测试，共 65/65 通过。
 
 ## 4. 还没做到什么
 
@@ -189,7 +189,18 @@ node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
 - 不把 LLM 的话当证据：LLM 可以提议，不能签字；签字的是读回、DRC、哈希、实物测试。
 - 不把计划当交付：`design.md` 是计划，不是原理图/PCB/Gerber。
 
-## 7. 参考
+## 7. v0.5.0 补充：移动类目标不硬凑 BOM
+
+`open` 现在先做产品类识别：自动跟随行李架/小车/载物平台会进入 `src/open/assess.mjs`，输出 `assessment.json` / `assessment.md`，而不是 `design.json` / `bom.csv`。
+
+- 典型目标：自动跟随行李架，替换轮子、加电池/控制模块/避障/遥控，要求悬空障碍与干扰冗余。
+- 当前结论：`OUT_OF_VERIFIED_DOMAIN`，`canProduceNow=false`，`production=no-go`；缺机械、驱动/制动、电池/BMS、跟随、避障/悬空、遥控/急停、功能安全。
+- 产出：缺口子系统、风险门、冗余策略、T-01–T-10 测试矩阵、P0–P5 路线、5 个需求问题。
+- 边界：不是 BOM/原理图/PCB，不写 `.eprj3`、不跑 DRC。
+
+详见 `docs/WishEDA_移动跟随平台评估_v0.1.md`、`docs/examples/follow-cart-assessment/` 与 `docs/retrospective-v0.5.0.md`。
+
+## 8. 参考
 
 - [嘉立创EDA专业版：简介](https://prodocs.lceda.cn/cn/introduction/introduction/)
 - [嘉立创EDA专业版：扩展 API 参考](https://prodocs.lceda.cn/cn/api/reference/pro-api.html)
@@ -202,5 +213,3 @@ node bin/wisheda.mjs open "做一个 220V 市电控制板" --json
 - [SchGen](https://arxiv.org/pdf/2605.30345)
 - [Anthropic: Claude can design electronic prototypes](https://www.anthropic.com/research/claude-electronics-design)
 - [JLCPCB: EasyEDA Extension API Guide](https://jlcpcb.com/blog/easyeda-extension-api-guide)
-
-

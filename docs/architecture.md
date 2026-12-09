@@ -155,6 +155,18 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 这条路径与 2.7/2.8 的真实 EDA 路径是上下游关系，不是替代关系。开放式设计的可行性证据、缺口和 P0–P5 路线见 `docs/WishEDA_开放式设计_v0.1.md`。
 
+### 2.10 移动类目标系统级评估（v0.5）
+
+`open` 在进入 `library.mjs` 的目标解析前，先调用 `src/open/assess.mjs` 做产品类识别：
+
+1. 用确定性规则识别“自动跟随行李架/小车/载物平台”等移动机器人目标，避免被默认成温湿度计；
+2. 命中后不再生成 BOM/网表/PCB，而是写 `assessment.json` / `assessment.md`；
+3. 评估覆盖缺口子系统、风险门、冗余策略、干扰/场景测试矩阵、P0–P5 路线和需求问题；
+4. 固定返回 `OUT_OF_VERIFIED_DOMAIN`、`canProduceNow=false`、`production=no-go`，不把评估当制造包；
+5. 普通低压传感器目标仍走 2.9 的原规划器；只提电池但没有移动语境仍走原 `UNVERIFIED_BLOCK`。
+
+这条路径解决的是“静默误分类”和“只会说未验证”两个新手问题，不是把移动平台伪装成已能生产。详见 `docs/WishEDA_移动跟随平台评估_v0.1.md`。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：

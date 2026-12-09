@@ -79,6 +79,7 @@ function printHelp() {
 
 说明：
   inspect / audit 默认只读，不会修改工程。
+  open 默认只做设计计划；命中移动类目标（跟随行李架/小车）时只输出系统级缺口评估，不硬凑 BOM/PCB。
   ask 需要模型端点与嘉立创EDA CLI；默认只读，写操作加 --allow-write。
 `);
 }
@@ -378,6 +379,14 @@ async function openDesign() {
   });
   if (has('--json')) {
     console.log(JSON.stringify(result, null, 2));
+  } else if (result.assessment) {
+    const a = result.assessment;
+    console.log(`目标评估：${a.productClass.label}`);
+    console.log(`结论：现在不能产出可制造包（${a.verdict.code} / ${a.verdict.production}）`);
+    console.log(`已保存：${displayPath(result.outDir)}/assessment.md、assessment.json`);
+    console.log(`必须补齐：${a.missingSubsystems.map((item) => item.name).join(' / ')}`);
+    console.log(`关键风险：${a.risks.filter((item) => item.level === 'blocker').slice(0, 3).map((item) => item.title).join('；')}`);
+    console.log(`下一步：${a.nextStep}`);
   } else if (!result.ok) {
     console.error(`拒绝生成计划：${result.error.code}`);
     console.error(result.error.message);

@@ -8,16 +8,17 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 59/59；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 65/65；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
 | A-04 | GitHub 公开仓库 | 通过（公开仓库） | https://github.com/xu-xiang66/WishEDA |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 59 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 65 个测试，见第 3 节 |
 | A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒）；发布说明见 `viewer/WishEDA_Demo_发布说明.md` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 | A-10 | AI Agent 赛道模型实测 | 通过 | `qwen4-35b-a3b-ud-iq3_xxs`；真实 `ask` 2 步；PCB4 DRC passed / 0；见 `docs/model-verification.md` |
 | A-11 | 视频统一话题 | 通过（仓库发布说明） | README 与 `viewer/WishEDA_Demo_发布说明.md` 均保留 `#嘉立创EDA AI生态热身赛` |
 | A-12 | 开放式设计规划器 | 通过（plan-only） | `wisheda open` 输出 design.json / design.md / bom.csv / checklist.md；9 个 open 测试；不写 EDA |
+| A-13 | 移动类目标系统级评估 | 通过（assessment-only） | `wisheda open` 对自动跟随行李架输出 assessment.json / assessment.md；6 个 ASSESS 测试；不生成 BOM/PCB |
 
 ## 2. 产品验收
 
@@ -41,6 +42,7 @@
 | P-16 | 量产门禁 | 不伪造 DRC；明确 `productionReady=false` | 通过（`productionBlockers` 三项；`reports/production-release.json` 记录 ordered/panelization/physical 均 false） |
 | P-17 | 目标→设计计划 | 能从目标生成选件、BOM、网表草案、检查与 EDA 计划；未验证块明确拒绝 | 通过（`wisheda open`；OPEN-01–09；`docs/WishEDA_开放式设计_v0.1.md`） |
 | P-18 | 计划/实物边界 | `schematic/pcb/drc/manufacturing=not-run`，`production=no-go` | 通过（design.json 放行门；不生成 `.eprj3`） |
+| P-19 | 移动类目标先评估 | 不能把移动平台误判成温湿度计；输出缺口/风险/测试矩阵，不生成 BOM/PCB | 通过（ASSESS-01–06；`assessment.json` / `assessment.md`） |
 
 ## 3. 测试清单与最近结果
 
@@ -53,8 +55,8 @@ npm test
 最近一次：
 
 ```text
-tests 59
-pass 59
+tests 65
+pass 65
 fail 0
 ```
 
@@ -111,6 +113,12 @@ fail 0
 | OPEN-07 | `test/open.test.mjs` | 同组替代件冲突报错 |
 | OPEN-08 | `test/open.test.mjs` | BOM 超预算时规划失败，不进入 EDA |
 | OPEN-09 | `test/open.test.mjs` | 蜂鸣器明确拒绝；BZ1 直连 VBUS/GND 的常响风险不进入网表 |
+| ASSESS-01 | `test/assess.test.mjs` | 自动跟随行李架识别为移动平台，不误判成温湿度计；不写 design/BOM |
+| ASSESS-02 | `test/assess.test.mjs` | 缺口覆盖机械/驱动/电池/跟随/避障/遥控/安全；悬空为 blocker |
+| ASSESS-03 | `test/assess.test.mjs` | 空目录可直接评估，不依赖 scene.json |
+| ASSESS-04 | `test/assess.test.mjs` | 普通温湿度目标仍走原规划器 |
+| ASSESS-05 | `test/assess.test.mjs` | 只提电池、无移动语境时仍走原 UNVERIFIED_BLOCK |
+| ASSESS-06 | `test/assess.test.mjs` | 旧 BOM 目录拒绝混用，不删除旧文件 |
 
 ### 3.1 2026-12-09 回归修复
 
@@ -136,6 +144,19 @@ node bin/wisheda.mjs eda-verify
 node bin/wisheda.mjs handoff ".staging/WishEDA Product 20261208" --dir viewer/manufacturing
   Gerber 1 / BOM 2 / 坐标 1，齐套
 ```
+
+### 3.2 2026-12-09 移动跟随行李架实测
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 目标 | 自动跟随行李架，换轮子 + 电池/控制模块 + 避障 + 遥控 + 悬空障碍 + 冗余干扰 | `docs/examples/follow-cart-assessment/assessment.md` |
+| v0.4 行为 | 误判成温湿度计，只报电池 `UNVERIFIED_BLOCK` | 修复前实跑记录，见 `docs/retrospective-v0.5.0.md` |
+| v0.5 行为 | 识别为 `mobile-follow-cart`，返回 `OUT_OF_VERIFIED_DOMAIN`，退出码 2 | `assessment.json` / `assessment.md` |
+| 是否生成 BOM/PCB | 否；不写 `design.json`、`bom.csv`、`.eprj3` | 输出目录只有 assessment 两个文件 |
+| 缺口 | 机械、驱动/制动、电池/BMS、跟随、避障/悬空、遥控/急停、功能安全 | assessment 的 `missingSubsystems` |
+| 悬空障碍 | 列为 RISK-01 blocker 与 T-04 P0 验收项 | assessment 的风险/测试矩阵 |
+| 测试 | `npm test` 65/65 | ASSESS-01–06 |
+| 运行记录 | 测试、CLI 与旧证据链原始输出已存档 | `reports/v0.5.0-test.txt`、`reports/v0.5.0-follow-cart-cli.txt`、`reports/v0.5.0-eda-verify.txt` |
 
 ## 4. 实机接入验收（已完成/待补）
 

@@ -14,6 +14,7 @@ import {
   resolveSelection,
   selectedItems
 } from './library.mjs';
+import { assessMobileGoal, renderAssessmentMarkdown } from './assess.mjs';
 
 const REFERENCES = [
   {
@@ -352,7 +353,57 @@ function defaultOutDir(goal) {
   return path.resolve(process.cwd(), 'designs', `${ascii || 'open'}-${stamp}`);
 }
 
+function defaultAssessmentDir(goal) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+$/, '').replace('T', '-');
+  const ascii = String(goal || '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+  return path.resolve(process.cwd(), 'assessments', `${ascii || 'mobile-goal'}-${stamp}`);
+}
+
 export function planOpenDesign({ goal, selected, outDir } = {}) {
+  const assessment = assessMobileGoal(goal);
+  if (assessment) {
+    const absOut = outDir ? path.resolve(process.cwd(), outDir) : defaultAssessmentDir(goal);
+    const stale = ['design.json', 'bom.csv'].filter((file) => fs.existsSync(path.join(absOut, file)));
+    if (stale.length) {
+      return {
+        ok: false,
+        stage: 'refused',
+        error: {
+          code: 'OUT_DIR_HAS_STALE_DESIGN',
+          message: `目标目录里已有旧设计文件：${stale.join(', ')}；移动类评估不会覆盖或混用旧 BOM。`,
+          nextStep: '换一个空目录重新评估，避免把旧 BOM/设计计划误当成这次移动平台的结果。'
+        },
+        assessment: null,
+        outDir: absOut,
+        parsed: null,
+        design: null
+      };
+    }
+    fs.mkdirSync(absOut, { recursive: true });
+    fs.writeFileSync(path.join(absOut, 'assessment.json'), JSON.stringify(assessment, null, 2), 'utf8');
+    fs.writeFileSync(path.join(absOut, 'assessment.md'), renderAssessmentMarkdown(assessment), 'utf8');
+    return {
+      ok: false,
+      stage: 'needs-system-design',
+      error: {
+        code: assessment.verdict.code,
+        message: assessment.verdict.summary,
+        nextStep: assessment.nextStep
+      },
+      assessment,
+      outDir: absOut,
+      parsed: null,
+      design: null,
+      summary: {
+        goal: assessment.goal,
+        productClass: assessment.productClass,
+        verdict: assessment.verdict,
+        missingSubsystems: assessment.missingSubsystems,
+        files: ['assessment.json', 'assessment.md']
+      }
+    };
+  }
+
   const resolved = resolveSelection({ goal, selected });
   if (!resolved.ok) {
     return {

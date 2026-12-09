@@ -1,0 +1,18 @@
+EDA 落位证据：reports/eda-placement.json
+板：WishEDA Product V1 / Schematic4 / PCB4
+- [PASS] EDA-V01 stage=eda-placement / ok=true
+- [PASS] EDA-V02 componentCount=15 / 数组=15 / 唯一位号=15 / 立创编号+封装=true
+- [PASS] EDA-V03 drc.state=passed / totalCount=0
+- [PASS] EDA-V04 证据标记为已连网络
+- [PASS] EDA-V05 stage=.staging/WishEDA Product 20261208
+- [PASS] EDA-V06 PCB：539127 B / e00b503e25af6fee…
+- [PASS] EDA-V07 原理图：661738 B / 080e5afb729c9fa2…
+- [PASS] EDA-V08 3D ZIP：686865 B / 7554ddcd8efb1a17…
+- [PASS] EDA-V09 OBJ：2215002 B / b353b81393c898f4…
+- [PASS] EDA-V10 routing.lines=140 / vias=16 / nets=11 / byNetSum=140 / drcState=passed
+- [PASS] EDA-V11 Gerber：29273 B / 7f1b1e00d8db5be5… / entries=15
+- [PASS] EDA-V12 BOM：7719 B / b5753585d713f5b7… / sheetRows=14
+- [PASS] EDA-V13 坐标文件：8519 B / e9886723d6815d87… / sheetRows=16
+- [PASS] EDA-V14 IPC-D-356A：13002 B / 9dab1ac31f90f5da… / 电气测试网表
+- [PASS] EDA-V15 engineeringRelease=true / physicalTested=false
+结论：证据链一致；量产门禁仍为 false，不能据此投板。
