@@ -244,3 +244,16 @@
 - 版本号提升到 `0.3.1`；README 与视频发布说明的 Release 链接改为 `v0.3.1`。
 - 发布前复跑：`npm test` 49/49；真机 `doctor` connected true；`PCB4` DRC `passed / 0`；`eda-verify` EDA-V01–V15 全 PASS；`handoff` Gerber 1 / BOM 2 / 坐标 1。
 - 发布门禁：源码包从当前提交生成，排除 `.env`、`node_modules`、`.git`；敏感信息扫描；tag 与 Release 资产发布后复核。
+
+### 2026-12-09 07:40–08:30 v0.4.0 开放式设计规划器（MVP）
+
+- 先做资料检索与能力边界评估，不直接改代码：官方嘉立创EDA API/CLI 能覆盖原理图放件、连网、PCB 导入变更、自动布线、DRC 与制造文件导出；但 `autoRouting()` 是 BETA，内部 900 秒硬上限，长任务需 `startAutoRouting()` 作业模型。SKiDL、PCBSchemaGen、IoTGen、SchGen 的共同结论是“LLM 提议 + 确定性表示/约束校验 + 分阶段人工确认”，不是一次性吐 PCB。
+- 新增 `src/open/library.mjs`：目标域、已验证块库、替代组、未验证候选；ESP32-S3、继电器、220V、电池充电、显示屏、射频/多板均明确拒绝并给下一步。
+- 新增 `src/open/planner.mjs`：目标→规格→候选→选件→BOM→网表草案→8 项规划检查→9 步 EDA 执行计划→放行门；只写 `design.json` / `design.md` / `bom.csv` / `checklist.md`，不写 `.eprj3`、不生成原理图/PCB、不跑 DRC。
+- 新增 CLI `wisheda open "<目标>" [--out designs/xxx] [--select id1,id2] [--json]`；默认 ESP32-C3 + SHT30，12 行 BOM / 15 个器件 / ¥18.30；`--select aht20` 替换为 ¥14.00；未验证/高压/未知件/替代组冲突/超预算均明确失败或阻断。
+- 修复旧路径的“电路级愿望静默 noop”风险：open 规划器不再静默把 ESP32-S3 改回 C3，也不再对“加两路继电器”返回空 warnings 的成功。
+- 新增 `test/open.test.mjs` 9 个用例：默认计划、AHT20 替换、S3 拒绝、继电器拒绝、蜂鸣器拒绝、220V 拒绝、未知件、替代组冲突、预算门。另修 `product` 侧蜂鸣器安全门：选中 `buzzer-5v` 直接拒绝生成产线包，新增 BOM-08。
+- 新增 `docs/WishEDA_开放式设计_v0.1.md`：可行性证据、分层架构、v0.4 实际落地、复现命令、未做到什么、P0–P5 下一阶段；新增 `docs/retrospective-v0.4.0.md` 发布前复盘。
+- 复跑：`npm test` **59/59 通过**；`wisheda open` 默认计划 `planningReady=true`，`schematic/pcb/drc/manufacturing=not-run`、`production=no-go`；ESP32-S3 / 继电器 / 蜂鸣器 / 220V 均退出码 2。
+- 版本号提升到 `0.4.0`；README/验收表/CLI 帮助同步；v0.3.1 的历史复盘保留不改。
+- 边界：v0.4.0 是“目标→计划”的 MVP，不是“目标→已生成 PCB”；没有第二个真实产品，没有 open 驱动的原理图/PCB/DRC/生产资料，不能宣称任意产品/量产就绪。

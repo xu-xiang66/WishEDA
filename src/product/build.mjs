@@ -158,7 +158,7 @@ function envelopeFor(item, ctx) {
   };
 }
 
-function buildBom(items) {
+export function buildBom(items) {
   return items.map((c) => ({
     id: c.id,
     refs: c.refs,
@@ -175,7 +175,7 @@ function buildBom(items) {
   }));
 }
 
-function buildNetplan(items) {
+export function buildNetplan(items) {
   const refs = new Set(items.flatMap((c) => c.refs));
   const has = (ref) => refs.has(String(ref).split('.')[0]);
   const filter = (list) => list.filter(has);
@@ -206,7 +206,7 @@ function buildNetplan(items) {
   return nets.filter((n) => n.endpoints.length >= 2);
 }
 
-function pinsFor(items) {
+export function pinsFor(items) {
   return {
     I2C_SDA: PIN_MAP.I2C_SDA,
     I2C_SCL: PIN_MAP.I2C_SCL,
@@ -589,6 +589,9 @@ export function buildProduct({ outDir = 'viewer', scenePath = null, selected = u
   if (!scene) throw new Error(`没有 scene.json：${absScene}`);
   const ctx = modelContext(absOut, scene);
   const selectedIds = resolveSelection(absOut, selected);
+  if (selectedIds.includes('buzzer-5v')) {
+    throw new Error('已选 5V 有源蜂鸣器，但当前网表 BZ1 直连 VBUS/GND，没有 GPIO 驱动/三极管/续流；拒绝生成产线包。请先补驱动块，或用 wisheda open 查看未开放原因。');
+  }
   const items = selectedItems(selectedIds);
   const bom = buildBom(items);
   const netplan = buildNetplan(items);

@@ -145,3 +145,17 @@ test('BOM-07 网表端点唯一：R1.2 只在 LED_A，不能同时出现在 GND'
   }
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('BOM-08 蜂鸣器驱动缺失：拒绝生成含常响 BZ1 的产线包', () => {
+  const dir = fixture();
+  assert.throws(
+    () => buildProduct({
+      outDir: dir,
+      scenePath: path.join(dir, 'scene.json'),
+      selected: [...defaultSelection(), 'buzzer-5v']
+    }),
+    /蜂鸣器.*VBUS\/GND.*驱动/
+  );
+  assert.equal(fs.existsSync(path.join(dir, 'manufacturing', '02-电气BOM.csv')), false);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

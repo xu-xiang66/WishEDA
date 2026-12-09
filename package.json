@@ -1,7 +1,7 @@
 {
   "name": "wisheda",
-  "version": "0.3.1",
-  "description": "许愿EDA：用一句自然语言驱动嘉立创EDA专业版完成硬件工程体检、改版与交付。",
+  "version": "0.4.0",
+  "description": "许愿EDA：从目标到选件、设计计划与嘉立创EDA真实证据链的开放式硬件工程 Agent。",
   "type": "module",
   "private": false,
   "license": "MIT",
@@ -12,11 +12,12 @@
     "wisheda": "bin/wisheda.mjs"
   },
   "scripts": {
-    "test": "node --test test/agent-loop.test.mjs test/cli.test.mjs test/drc.test.mjs test/eco.test.mjs test/eprj3-reader.test.mjs test/handoff.test.mjs test/mcp-client.test.mjs test/report.test.mjs test/rules.test.mjs test/viewer.test.mjs test/cad.test.mjs test/product.test.mjs test/eda-placement.test.mjs",
+    "test": "node --test test/agent-loop.test.mjs test/cli.test.mjs test/drc.test.mjs test/eco.test.mjs test/eprj3-reader.test.mjs test/handoff.test.mjs test/mcp-client.test.mjs test/report.test.mjs test/rules.test.mjs test/viewer.test.mjs test/cad.test.mjs test/product.test.mjs test/eda-placement.test.mjs test/open.test.mjs",
     "doctor": "node bin/wisheda.mjs doctor",
     "inspect": "node bin/wisheda.mjs inspect test/fixtures/demo-board",
     "audit": "node bin/wisheda.mjs audit test/fixtures/demo-board --out reports/demo-report.md",
     "product": "node bin/wisheda.mjs product --out viewer --reset",
+    "open": "node bin/wisheda.mjs open",
     "release:manifest": "node scripts/release-manifest.mjs",
     "viewer": "node bin/wisheda.mjs viewer --port 4173",
     "drc": "node bin/wisheda.mjs drc",

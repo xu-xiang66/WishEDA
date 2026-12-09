@@ -17,6 +17,7 @@ import { startViewer } from '../src/viewer/server.mjs';
 import { applyWish } from '../src/cad/apply.mjs';
 import { buildProduct } from '../src/product/build.mjs';
 import { defaultSelection } from '../src/product/catalog.mjs';
+import { planOpenDesign } from '../src/open/planner.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
@@ -70,6 +71,7 @@ function printHelp() {
   wisheda 3d <工程目录> [--out viewer] [--session <id>] [--from-zip viewer/board.zip] [--project <名称>] [--pcb <名称>] [--layers <n>] [--json]
   wisheda model "<许愿>" [--scene viewer/scene.json] [--out viewer] [--json]
   wisheda product [--scene viewer/scene.json] [--out viewer] [--select id1,id2|--reset] [--json]
+  wisheda open "<目标>" [--out designs/xxx] [--select id1,id2] [--json]
   wisheda viewer [--dir viewer] [--port 4173]
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
@@ -356,6 +358,49 @@ async function product() {
   }
 }
 
+async function openDesign() {
+  const goal = positional()[0] || valueOf('--goal');
+  if (!goal) {
+    console.error('用法：wisheda open "<目标>" [--out designs/xxx] [--select id1,id2] [--json]');
+    process.exitCode = 1;
+    return;
+  }
+  const selectIndex = rest.indexOf('--select');
+  let selected;
+  if (selectIndex >= 0) {
+    const raw = rest[selectIndex + 1];
+    selected = raw && !raw.startsWith('--') ? raw.split(',').map((x) => x.trim()).filter(Boolean) : [];
+  }
+  const result = planOpenDesign({
+    goal,
+    selected,
+    outDir: valueOf('--out') || undefined
+  });
+  if (has('--json')) {
+    console.log(JSON.stringify(result, null, 2));
+  } else if (!result.ok) {
+    console.error(`拒绝生成计划：${result.error.code}`);
+    console.error(result.error.message);
+    console.error(`下一步：${result.error.nextStep}`);
+  } else {
+    const s = result.summary;
+    const passed = s.checks.filter((item) => item.status === 'pass').length;
+    const deferred = s.checks.filter((item) => item.status === 'planned' || item.status === 'not-applicable').length;
+    console.log(`设计计划：${s.goal}`);
+    console.log(`目录：${displayPath(result.outDir)}`);
+    console.log(`选件：${s.selectedIds.length} 类 / BOM ${s.bom.lines} 行 / ${s.bom.qty} 个器件 / ¥${s.bom.totalCny}`);
+    console.log(`规划检查：${passed} 通过 / ${deferred} 规划态或无需适用 / 共 ${s.checks.length} 项；planningReady=${s.planningReady}`);
+    console.log(`放行门：规划 ${s.gates.planning} / 原理图 ${s.gates.schematic} / PCB ${s.gates.pcb} / 生产资料 ${s.gates.manufacturing}`);
+    console.log(`注意：${s.gates.reason}`);
+    for (const item of s.checks.filter((c) => c.status === 'fail')) {
+      console.log(`- [FAIL] ${item.id} ${item.title}`);
+    }
+    for (const warning of result.design?.warnings || []) console.log(`- 警告：${warning}`);
+    console.log(`文件：design.json / design.md / bom.csv / checklist.md`);
+  }
+  process.exitCode = result.ok ? (result.summary.planningReady ? 0 : 5) : 2;
+}
+
 async function viewer() {
   const root = path.resolve(valueOf('--dir') || 'viewer');
   const port = Number(valueOf('--port') || 4173);
@@ -616,6 +661,7 @@ async function main() {
   if (cmd === '3d') return threeD();
   if (cmd === 'model') return model();
   if (cmd === 'product') return product();
+  if (cmd === 'open') return openDesign();
   if (cmd === 'viewer') return viewer();
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();

@@ -1,17 +1,17 @@
 # WishEDA（许愿EDA）
 
-用自然语言驱动嘉立创EDA专业版，做**工程体检、可控改版、交付核对**的硬件工程 Agent。
+用自然语言/目标驱动嘉立创EDA专业版，做**目标规划、工程体检、可控改版、交付核对**的硬件工程 Agent。
 
 > 参赛项目：嘉立创EDA「AI驱动硬件开发工具生态热身赛」· AI Agent 赛道。
 > 本仓库为赛事期间新立项项目，独立于其他项目文档。
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.3.1`（2026-12-09 鲁棒性修复补丁）。
+> 当前版本：`0.4.0`（2026-12-09 开放式设计规划器 MVP）。
 
 ## 先看演示
 
-- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
+- 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制，v0.4.0 的 open 规划器尚未录制新视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
 ![WishEDA BOM + 3D 包络](viewer/screenshot-bom.png)
@@ -51,10 +51,12 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - 原理图连网 + PCB 铜箔：40 条带网络名短桩，`Protel2` 网表 11 条网络 / 40 端点；`Import Changes` 后两轮自动布线，140 段铜箔 / 16 过孔；带网络 DRC `passed` / 0 violations。
 - 真实生产资料：Gerber ZIP 29,273 B（15 条目）、BOM xlsx 7,719 B（14 行）、坐标 xlsx 8,519 B（16 行）、IPC-D-356A 13,002 B；落在 `viewer/manufacturing/`。
 - EDA 证据核验：`wisheda eda-verify` 只读复核 EDA-V01–V15：15 个器件、DRC `passed`、11 条网络、140 段铜箔、Gerber/BOM/坐标/IPC 与 PCB/原理图/3D 的字节数和 SHA256；文件被改动或证据缺失都会失败。设计与边界见 `docs/WishEDA_证据链核验_v0.1.md`。
-- 测试：`npm test`，**49/49 通过**。
+- **开放式设计规划器（v0.4.0）**：`wisheda open "<目标>"` 把目标变成规格、候选、用户选件、BOM、网表草案、规划检查和 EDA 执行计划；默认 ESP32-C3 + SHT30，12 行 BOM / 15 个器件 / ¥18.30；支持 `--select aht20` 等已验证替代件。ESP32-S3、继电器、蜂鸣器、220V、电池充电、显示屏等未验证块会明确拒绝，不再静默 `noop`。它只产出计划，不写 `.eprj3`、不生成原理图/PCB、不跑 DRC；见 `docs/WishEDA_开放式设计_v0.1.md`。
+- 测试：`npm test`，**59/59 通过**（49 个原有测试 + 9 个 open 规划器测试 + 1 个蜂鸣器安全门测试）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
 - v0.3.1 发布前复盘与门禁：`docs/retrospective-v0.3.1.md`（定位为鲁棒性修复补丁，不宣称任意产品/量产就绪）。
+- v0.4.0 发布前复盘与门禁：`docs/retrospective-v0.4.0.md`（定位为开放式设计规划器 MVP，不宣称自动出板/任意产品/量产就绪）。
 
 真实接入记录（可复现）：
 
@@ -80,6 +82,30 @@ node bin/wisheda.mjs eda-verify
 ```
 
 注意：烟测工程 `WishEDA Smoke 20261208` 的真实 DRC 仍是 **failed**（`Import Changes`），不写成“通过”。产品板 `PCB4` 的 `passed` 覆盖 15 个实封装、60.96×40.64 mm 板框、11 条网络、140 段铜箔和 16 个过孔；复现命令为 `node bin/wisheda.mjs drc ".staging/WishEDA Product 20261208" --pcb PCB4`。但仍未打样、未做拼板/嘉立创工艺复核、未做实物上电/热/EMC/跌落测试，不能写成“可量产”。
+
+## 开放式设计（v0.4.0）
+
+`open` 是“目标 → 计划”的前半段，不是“目标 → 已生成 PCB”。它把用户的话拆成可检查的规格，给出已验证候选，让用户选件，并输出 BOM、网表草案、规则检查和 EDA 执行计划。
+
+```powershell
+# 默认 ESP32-C3 + SHT30；12 行 BOM / 15 个器件 / ¥18.30
+node bin/wisheda.mjs open "阳台温湿度计，USB-C供电，WiFi上报，3D打印外壳" --out designs/balcony
+
+# 用户改选降本传感器：同组替换，BOM 降到 ¥14.00
+node bin/wisheda.mjs open "温湿度计" --select aht20 --out designs/aht20
+
+# 未验证块会明确拒绝，退出码 2
+node bin/wisheda.mjs open "把主控换成 ESP32-S3，加两路继电器" --json
+```
+
+输出 4 个文件：
+
+- `design.json`：机器可读的规格、选择、BOM、网表、检查、放行门、EDA 计划；
+- `design.md`：给人看的设计计划；
+- `bom.csv`：BOM 估算；
+- `checklist.md`：进入 EDA 前的选件确认清单。
+
+**边界**：`schematic / pcb / drc / manufacturing` 全部为 `not-run`；`production` 为 `no-go`。它不会伪造 DRC、Gerber 或“已出板”。为什么这样切、官方 API 能做什么、下一阶段怎么补，见 `docs/WishEDA_开放式设计_v0.1.md`。
 
 ## 模型接入实测（2026-12-09）
 
@@ -132,7 +158,7 @@ node bin/wisheda.mjs model "撤销"
 
 ## V1.2：选型勾选 → 3D 包络 → 固件 → 试制包
 
-提出主体后，页面侧栏会给出 15 个电子元件候选（USB-C、AMS1117、ESP32-C3、SHT30/AHT20/BMP280、MOSFET、LED、阻容、按键、可选蜂鸣器），每条带封装、尺寸、价格和选型理由。人打勾保存后，代码会同步：
+提出主体后，页面侧栏会给出 15 个电子元件候选（USB-C、AMS1117、ESP32-C3、SHT30/AHT20/BMP280、MOSFET、LED、阻容、按键、可选蜂鸣器），每条带封装、尺寸、价格和选型理由。蜂鸣器当前没有 GPIO 驱动/三极管/续流，`product` 构建会明确拒绝，不能生成常响的 BZ1 产线包。人打勾保存后，代码会同步：
 
 - **3D 包络**：12 个半透明器件盒加入板/壳场景，跟随 X-Ray、剖视、爆炸。
 - **BOM 与网表**：12 行 BOM、11 条网表、GPIO 分配、电源预算。
@@ -183,7 +209,7 @@ npm ci
 npm test
 ```
 
-预期：`tests 49 / pass 49 / fail 0`。
+预期：`tests 59 / pass 59 / fail 0`。
 
 **案例 2：离线工程体检**
 
@@ -255,7 +281,14 @@ AGENT_ALLOW_WRITE=0
 ## 架构
 
 ```text
-自然语言
+目标（一句愿望）
+  ↓
+开放式设计规划（src/open）
+  ├─ 目标解析 / 已验证块候选 / 用户选件
+  ├─ BOM + 网表草案 + 规划检查
+  └─ design.json / design.md / bom.csv / checklist.md（plan-only）
+  ↓
+EDA 工程（已有工程或后续编译器生成）
   ↓
 Agent 循环（src/agent）
   ├─ 系统提示 + 技能包（DFM / ECO / 交付）
@@ -302,12 +335,13 @@ npm test
 | TC-08 | ECO 改值、读回、元数据告警（假 CLI） |
 | TC-09 | 交付核对：缺 Gerber/BOM/坐标时给阻断项 |
 | TC-09b | 真实 Gerber ZIP + BOM/坐标 xlsx 位号齐套 |
-| BOM-01–07 | 选型/缺件阻断/替代料/缺主控/EDA 证据/无证据不冒充落位/网表端点唯一 |
+| BOM-01–08 | 选型/缺件阻断/替代料/缺主控/EDA 证据/无证据不冒充落位/网表端点唯一/蜂鸣器无驱动拒绝 |
 | EDA-V10–V15 | 连网+铜箔+Gerber/BOM/坐标/IPC 证据链；篡改/缺失即失败 |
 | CAD-01–12 | 许愿解析、Manifold 抽壳、OBJ、增量参数、撤销、noop warning、移动口位不新建 |
 | 3D-01–07 | ZIP/OBJ/scene 证据、静态服务器、建模接口、选型接口 |
+| OPEN-01–09 | 目标→计划、AHT20 替换、S3/继电器/蜂鸣器/220V 拒绝、未知件、替代组冲突、预算门 |
 
-最近一次结果：`tests 49 / pass 49 / fail 0`。
+最近一次结果：`tests 59 / pass 59 / fail 0`。
 
 ## 目标验收表
 
@@ -315,8 +349,9 @@ npm test
 |---|---|---|
 | 原创开发 | 赛事期间新立项，独立仓库、独立文档 | 本 README、`docs/devlog.md` |
 | 真实接入 | CLI 适配 + MCP stdio + `.eprj3` 解析 | `src/lceda/cli.mjs`、`src/lceda/mcp-client.mjs` |
-| 实际可用 | 体检 / 改版 / 交付三个场景 | `src/skills/*.md`、`bin/wisheda.mjs` |
-| 可复现 | 合成 fixture + 49 个自动化测试 | `test/`、`npm test` |
+| 实际可用 | 目标→计划、体检 / 改版 / 交付四个场景（open 仅计划，不写 EDA） | `src/open/`、`src/skills/*.md`、`bin/wisheda.mjs` |
+| 开放式设计 | 目标解析、已验证块候选、用户选件、BOM/网表/检查/EDA 计划；未验证块显式拒绝 | `src/open/`、`docs/WishEDA_开放式设计_v0.1.md`、OPEN-01–09 |
+| 可复现 | 合成 fixture + 59 个自动化测试 | `test/`、`npm test` |
 | 开源交付 | 中文 README、验收表、测试 | 本文件、`docs/acceptance.md` |
 | 完整演示 | 2 分 45 秒中文演示视频，含真实终端输出与 Gerber/3D 画面 | `viewer/WishEDA_Demo.mp4` |
 | 连续开发记录 | 按日期记录真实开发过程 | `docs/devlog.md` |
@@ -340,6 +375,7 @@ src/lceda/eco.mjs           真实 ECO 改值/读回
 src/lceda/netwire.mjs       原理图短桩/网表规划与几何校验
 src/lceda/placement.mjs     EDA 证据链核验（EDA-V01–V15）
 src/product/                选型/BOM/网表/固件/试制包
+src/open/                   目标→选件→设计计划→EDA 执行计划（plan-only）
 src/cad/                    许愿式参数化外壳
 src/viewer/                 3D OBJ/场景/静态服务器
 src/handoff/check.mjs       交付核对
@@ -355,8 +391,3 @@ docs/                       细节设计、台账、验收、演示、开发记�
 ## 许可
 
 MIT。合成 fixture 为自建数据，不含第三方工程文件。
-
-
-
-
-

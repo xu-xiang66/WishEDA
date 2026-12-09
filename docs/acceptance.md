@@ -8,15 +8,16 @@
 |---|---|---|---|
 | A-01 | 赛事期间新立项，非已有成品 | 通过 | 仓库建立于 2026-12-08；`docs/devlog.md` |
 | A-02 | 实质接入嘉立创EDA CLI 或 `.eprj3` | 通过 | `.eprj3` 只读解析 + 官方专业版 4.1.126 `doctor` `connected:true` + 真实 DRC |
-| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 49/49；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
+| A-03 | 具备真实功能，可复现 | 通过（离线 + 真实 DRC + 连网/铜箔 + 生产资料 + 证据核验） | `npm test` 59/59；`node bin/wisheda.mjs audit ... --drc`；`node bin/wisheda.mjs eda-verify` |
 | A-04 | GitHub 公开仓库 | 通过（公开仓库） | https://github.com/xu-xiang66/WishEDA |
 | A-05 | 中文 README | 通过 | `README.md` |
 | A-06 | 目标验收表 | 通过 | 本文件 |
-| A-07 | 至少 3 个可运行测试 | 通过 | 49 个测试，见第 3 节 |
+| A-07 | 至少 3 个可运行测试 | 通过 | 59 个测试，见第 3 节 |
 | A-08 | 演示视频 | 通过 | `viewer/WishEDA_Demo.mp4`（1920×1080 / 30fps / 2 分 45 秒）；发布说明见 `viewer/WishEDA_Demo_发布说明.md` |
 | A-09 | 连续开发记录 | 进行中 | `docs/devlog.md` 按日期追加 |
 | A-10 | AI Agent 赛道模型实测 | 通过 | `qwen4-35b-a3b-ud-iq3_xxs`；真实 `ask` 2 步；PCB4 DRC passed / 0；见 `docs/model-verification.md` |
 | A-11 | 视频统一话题 | 通过（仓库发布说明） | README 与 `viewer/WishEDA_Demo_发布说明.md` 均保留 `#嘉立创EDA AI生态热身赛` |
+| A-12 | 开放式设计规划器 | 通过（plan-only） | `wisheda open` 输出 design.json / design.md / bom.csv / checklist.md；9 个 open 测试；不写 EDA |
 
 ## 2. 产品验收
 
@@ -38,6 +39,8 @@
 | P-14 | 14 项自洽检查 | 默认 14/14；缺关键件阻断 | 通过（`reports/product-evidence.json`；BOM-01/02） |
 | P-15 | 固件仿真 | 三场景 `SIM_OK`，LED `[0,1,0]` | 通过（`python firmware/sim/host_sim.py`） |
 | P-16 | 量产门禁 | 不伪造 DRC；明确 `productionReady=false` | 通过（`productionBlockers` 三项；`reports/production-release.json` 记录 ordered/panelization/physical 均 false） |
+| P-17 | 目标→设计计划 | 能从目标生成选件、BOM、网表草案、检查与 EDA 计划；未验证块明确拒绝 | 通过（`wisheda open`；OPEN-01–09；`docs/WishEDA_开放式设计_v0.1.md`） |
+| P-18 | 计划/实物边界 | `schematic/pcb/drc/manufacturing=not-run`，`production=no-go` | 通过（design.json 放行门；不生成 `.eprj3`） |
 
 ## 3. 测试清单与最近结果
 
@@ -50,8 +53,8 @@ npm test
 最近一次：
 
 ```text
-tests 49
-pass 49
+tests 59
+pass 59
 fail 0
 ```
 
@@ -92,12 +95,22 @@ fail 0
 | BOM-05 | `test/product.test.mjs` | EDA 证据接入产品态；未连网不放开量产 |
 | BOM-06 | `test/product.test.mjs` | 无 EDA 证据写“未完成”，不冒充落位 |
 | BOM-07 | `test/product.test.mjs` | 网表端点唯一；`R1.2` 只在 `LED_A` |
+| BOM-08 | `test/product.test.mjs` | 蜂鸣器无驱动时拒绝生成产线包，不写出常响 BZ1 |
 | EDA-V10 | `test/eda-placement.test.mjs` | 落位+连网+铜箔+Gerber/BOM/坐标/IPC 哈希全对 |
 | EDA-V11–V15 | `test/eda-placement.test.mjs` | Gerber/BOM/坐标/IPC 指纹；`engineeringRelease` 不越权 |
 | EDA-T02 | `test/eda-placement.test.mjs` | 文件被改，哈希不符必须失败 |
 | EDA-T03 | `test/eda-placement.test.mjs` | 证据缺失，明确失败 |
 | EDA-T04 | `test/eda-placement.test.mjs` | Gerber 缺失，制造证据链失败 |
 | 3D-07 | `test/viewer.test.mjs` | `POST /api/product` 把勾选数组交给构建器 |
+| OPEN-01 | `test/open.test.mjs` | 默认目标生成 12 行 / 15 器件 / ¥18.30；规划通过，EDA 未执行 |
+| OPEN-02 | `test/open.test.mjs` | AHT20 替换 SHT30，BOM ¥14.00，I2C 检查通过 |
+| OPEN-03 | `test/open.test.mjs` | ESP32-S3 明确拒绝，不静默改回 C3 |
+| OPEN-04 | `test/open.test.mjs` | 两路继电器明确拒绝，不返回空 warnings 的 noop |
+| OPEN-05 | `test/open.test.mjs` | 220V 市电拒绝，不生成高压板 |
+| OPEN-06 | `test/open.test.mjs` | 未知元件列出可用 id，不写设计目录 |
+| OPEN-07 | `test/open.test.mjs` | 同组替代件冲突报错 |
+| OPEN-08 | `test/open.test.mjs` | BOM 超预算时规划失败，不进入 EDA |
+| OPEN-09 | `test/open.test.mjs` | 蜂鸣器明确拒绝；BZ1 直连 VBUS/GND 的常响风险不进入网表 |
 
 ### 3.1 2026-12-09 回归修复
 

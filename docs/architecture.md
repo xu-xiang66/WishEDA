@@ -143,6 +143,18 @@ src/lceda/project.mjs → src/rules/dfm.mjs → src/report/render.mjs
 
 **边界**：DRC 0 是软件规则检查，不是电气/热/EMC 验证；未打样、未拼板工艺复核、未实物测试。3D ZIP/OBJ 不包含铜箔，不能拿来当铜箔证据。
 
+### 2.9 开放式设计规划路径（v0.4）
+
+`wisheda open` 是不依赖 EDA/LLM 的确定性规划器，负责“目标 → 计划”的前半段：
+
+1. `src/open/library.mjs` 解析目标域：只开放低压 USB-C / 3.3V MCU 传感器/控制板；ESP32-S3、继电器、220V、电池充电、显示屏、射频/多板等未验证块直接拒绝，不静默 `noop`。
+2. 规则解析目标里的主控/传感器/蜂鸣器/外壳/预算/数量；替代组（SHT30/AHT20/BMP280）只能选一个。
+3. `src/open/planner.mjs` 生成 BOM、网表草案、GPIO 映射、8 项规划检查（关键块、BOM 结构、LDO 裕量、I2C 地址、网表端点唯一、GPIO、预算、外壳规划）和 9 步 EDA 执行计划。
+4. 写 `design.json` / `design.md` / `bom.csv` / `checklist.md`；**不写 `.eprj3`、不生成原理图/PCB、不跑 DRC、不导出生产资料**。
+5. 放行门固定：`planning` 可为 `pass/blocked`，`schematic/pcb/drc/manufacturing` 全部 `not-run`，`production` 为 `no-go`；只有后续 EDA 执行并读回证据后，才允许改这些门。
+
+这条路径与 2.7/2.8 的真实 EDA 路径是上下游关系，不是替代关系。开放式设计的可行性证据、缺口和 P0–P5 路线见 `docs/WishEDA_开放式设计_v0.1.md`。
+
 ## 3. 工具与权限
 
 写工具识别是“名字匹配 + 显式授权”的双保险：

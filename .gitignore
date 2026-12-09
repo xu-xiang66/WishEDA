@@ -10,3 +10,5 @@ reports/*.md
 *.log
 coverage/
 reports/desktop-test.png
+
+designs/
