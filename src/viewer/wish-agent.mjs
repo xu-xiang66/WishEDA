@@ -1,6 +1,7 @@
 import { chat } from '../agent/llm.mjs';
 import { readSetup } from './setup.mjs';
 import { proStatus } from './pro-tools.mjs';
+import { buildWriteProbeResponse, detectWriteProbeIntent } from './write-intent.mjs';
 
 export const AGENT_SCHEMA = 'wisheda.agent-scene.v1';
 
@@ -284,15 +285,11 @@ export function detectProfessionalIntent(text) {
 export async function chatWish(rootDir, { message = '', history = [], state = null } = {}) {
   const userText = text(message, 1200);
   if (!userText) throw new Error('先写一句你想改什么。');
+  const writeIntent = detectWriteProbeIntent(userText);
   const professionalIntent = detectProfessionalIntent(userText);
   const setup = readSetup(rootDir);
-  if (!setup.configured && !professionalIntent) {
-    const err = new Error('还没有接入模型。请先在欢迎页填入 API，或点“跳过”后改用问答模式。');
-    err.code = 'MODEL_NOT_CONFIGURED';
-    throw err;
-  }
-  if (professionalIntent) {
-    let professional;
+  let professional = null;
+  if (writeIntent || professionalIntent) {
     try {
       professional = await proStatus(rootDir);
     } catch (e) {
@@ -304,7 +301,18 @@ export async function chatWish(rootDir, { message = '', history = [], state = nu
         projects: []
       };
     }
-    const available = Boolean(professional.available);
+  }
+  if (writeIntent) {
+    const proposal = buildWriteProbeResponse({ text: userText, state, professional, setup });
+    if (proposal) return proposal;
+  }
+  if (!setup.configured && !professionalIntent) {
+    const err = new Error('还没有接入模型。请先在欢迎页填入 API，或点“跳过”后改用问答模式。');
+    err.code = 'MODEL_NOT_CONFIGURED';
+    throw err;
+  }
+  if (professionalIntent) {
+    const available = Boolean(professional?.available);
     const reply = available
       ? '收到。这一步不再用 3D 画“假 PCB”：已检测到嘉立创EDA专业版，真实原理图、封装、布线、DRC、Gerber/BOM 由专业工具执行。先选一个 .eprj3 工程，再让工程 Agent 通过 MCP 调它。'
       : `收到。这一步交给嘉立创EDA专业版，但当前没有连上（${professional.error || '请先启动专业版'}）。3D 只保留概念参考，不会假装已经画完。`;

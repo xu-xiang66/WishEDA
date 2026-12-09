@@ -379,3 +379,17 @@
 - 测试：`npm test` **96/96 通过**（新增 `test/pro-write.test.mjs` 6 个参数边界测试）。
 - 文档：新增 `docs/write-probe-v0.13.0.md`、`docs/retrospective-v0.13.0.md`；README 同步。
 - 边界：单件、单轴 ≤5 mm、必须 `confirm=true`、必须指定 PCB；不是通用自动改板；副本/会话会累积；`moveCode` 冷启动就绪保护不完整；未打样/未实物测试。
+
+### 2026-12-09 v0.14.0 许愿对话里的受控试移提案
+
+- 定位：把 v0.13 的受控试移从专业工具卡接进许愿对话。用户说“把 C1 往右挪 1mm 看看会不会碰线，PCB4”，Agent 先给未执行提案，确认后才写副本。
+- 新增 `src/viewer/write-intent.mjs`：`detectWriteProbeIntent` 规则解析位号/方向/mm/dx/dy；排除 `PCB4`、`ESP32` 等非位号；`buildWriteProbeResponse` 返回 `writeProposal`，不调模型，过滤 `WishEDA Agent Write *` 旧副本，优先 `product/产品` 工程。
+- 修改 `src/viewer/wish-agent.mjs`：写意图优先于专业工具意图；没接模型也能生成提案；返回 `writeProposal` 而不是 `handoff`。
+- 修改 `viewer/onboarding.js/css`：新增“受控试移提案”卡，状态“未执行”；位号/Δx/Δy 可编辑，工程/PCB 下拉；确认后才调 `/api/tools/write-probe`；确认后隐藏表单与按钮，结果卡显示摘要/DRC/坐标/源工程未动，副本与问题收进 `<details>`。
+- 修改 `src/viewer/pro-write.mjs`：`moveCode` 增加 `dmt_Project.waitForReady()` + 40 次 PCB 轮询；按 `base.pcb.name` 定位板；`probeMove` 增加基线 DRC 门禁，基线非 `passed` 直接 `blocked`，不移动。
+- 新增 `scripts/write-proposal-ui-test.mjs`：真实 Chrome 发送一句话 → 断言“未执行” → 点击确认 → 等待 DRC 结果 → 校验源工程 SHA256 前后一致。
+- 实测：默认工程 `WishEDA Product 20261208`、PCB4、C1/1mm；提案 `llmUsed:false`；确认后 DRC `passed/0 → failed/4 → passed/0`；坐标 `700,-1100 → 739.4,-1100 → 700,-1100`；源 `.eprj3` SHA256 `f2f5ea5f…` 前后一致。
+- 修复：方向正则 `/上/` 误匹配“跑一下 DRC” → 改 `/往上|向上|上移|朝上/`；默认工程选到 `WishEDA Agent Write` 旧副本 → 加过滤与 product 优先；结果卡被窄侧栏裁掉 → 确认后收起表单/按钮 + details。
+- 测试：`npm test` **106/106 通过**（新增 `test/write-intent.test.mjs` 10 个）。
+- 文档：新增 `docs/write-proposal-v0.14.0.md`、`docs/retrospective-v0.14.0.md`、`docs/assets/v0.14.0/`；README 同步。
+- 边界：单件、≤5 mm、只写副本；不是通用自动改板；基线门禁未做负路径 UI 实测；副本/会话仍累积；未打样/未实物测试。

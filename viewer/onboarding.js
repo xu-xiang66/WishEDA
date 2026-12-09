@@ -81,6 +81,22 @@
     }
   }
 
+  function probeResultHtml(r, fallbackRef = 'C1') {
+    const fmt = (p) => p ? `${Number(p.x).toFixed(1)}, ${Number(p.y).toFixed(1)} mil` : '-';
+    const drc = (d) => d ? `${d.state} / ${d.totalCount ?? '?'} 条` : '-';
+    const issues = (r.findings || []).filter((f) => f.severity !== 'info');
+    const issueHtml = issues.length
+      ? issues.map((f) => `<div>${f.severity === 'error' ? '✕' : '!'} ${esc(f.code)}：${esc(f.message)}</div>`).join('')
+      : '<div>回滚后未发现新问题。</div>';
+    const sandbox = r.sandboxDir ? String(r.sandboxDir).split(/[\\/]/).filter(Boolean).pop() : '';
+    return `<div><b>${esc(r.summary || '受控试移完成')}</b></div>` +
+      `<div>DRC：试移前 ${drc(r.drcBefore)}；试移后 ${drc(r.drcMoved)}；回滚后 ${drc(r.drcRestored)}</div>` +
+      `<div>${esc(r.move?.designator || fallbackRef)}：${fmt(r.before)} → ${fmt(r.moved)} → ${fmt(r.restored)}</div>` +
+      `<div>源工程未动</div>` +
+      `<details class="nv-write-details"><summary>副本与问题详情</summary>` +
+      (sandbox ? `<div>副本：${esc(sandbox)}</div>` : '') + issueHtml + `</details>`;
+  }
+
   function appendProCard(professional, handoff) {
     const log = $('#nvChatLog');
     if (!log || !professional) return;
@@ -238,21 +254,7 @@
           setResult(`受控试移失败：${r.error?.message || '未知错误'}`, true);
           return;
         }
-        const fmt = (p) => p ? `${Number(p.x).toFixed(1)}, ${Number(p.y).toFixed(1)} mil` : '-';
-        const drc = (d) => d ? `${d.state} / ${d.totalCount ?? '?'} 条` : '-';
-        const issues = (r.findings || []).filter((f) => f.severity !== 'info');
-        const issueHtml = issues.length
-          ? issues.map((f) => `<div>${f.severity === 'error' ? '✕' : '!'} ${esc(f.code)}：${esc(f.message)}</div>`).join('')
-          : '<div>回滚后未发现新问题。</div>';
-        setResult(
-          `<div><b>${esc(r.summary || '受控试移完成')}</b></div>` +
-          `<div>${esc(r.move?.designator || ref)}：${fmt(r.before)} → ${fmt(r.moved)} → 回滚 ${fmt(r.restored)}</div>` +
-          `<div>DRC：试移前 ${drc(r.drcBefore)}；试移后 ${drc(r.drcMoved)}；回滚后 ${drc(r.drcRestored)}</div>` +
-          `<div>原工程未动；副本：${esc(r.sandboxProject || '')}</div>` +
-          issueHtml,
-          !r.ok,
-          true
-        );
+        setResult(probeResultHtml(r, ref), !r.ok, true);
         return;
       }
       if (kind === 'agent') {
@@ -273,6 +275,195 @@
       });
     });
     loadPcbs().catch((e) => { if (pcbSelect) pcbSelect.innerHTML = `<option value="">读取失败：${esc(e?.message || String(e))}</option>`; });
+  }
+
+  function appendWriteCard(proposal, professional) {
+    const log = $('#nvChatLog');
+    if (!log || !proposal) return;
+    const projects = (proposal.projects?.length ? proposal.projects : (professional?.projects || []))
+      .filter((p) => p?.name && p?.file);
+    const initialProject = proposal.project || projects[0] || null;
+    const params = proposal.params || {};
+    const card = document.createElement('div');
+    card.className = 'nv-write-card';
+    const options = projects.map((p) => `<option value="${esc(p.file)}" ${initialProject?.file === p.file ? 'selected' : ''}>${esc(p.name)} · ${esc(p.dir || '')}</option>`).join('');
+    card.innerHTML = `
+      <div class="nv-write-head"><b>受控试移提案</b><span class="nv-write-state">未执行</span></div>
+      <div data-w-form>
+        <p>${esc(proposal.reason || 'Agent 想把一个元件在工程副本上试移一次，确认后才会执行。')}</p>
+        <div class="nv-write-target">移动 <input class="nv-pro-input" data-w-ref value="${esc(params.ref || 'C1')}" size="4" title="位号"> Δx <input class="nv-pro-input" data-w-dx value="${esc(params.dxMm ?? 1)}" size="4" title="毫米"> mm Δy <input class="nv-pro-input" data-w-dy value="${esc(params.dyMm ?? 0)}" size="4" title="毫米"> mm</div>
+        <div class="nv-pro-meta">工程：${projects.length ? `<select class="nv-pro-select" data-w-project>${options}</select>` : '没有发现 .eprj3 工程'}</div>
+        <div class="nv-pro-meta">PCB：<select class="nv-pro-select" data-w-pcb disabled><option value="">${initialProject ? '读取中…' : '先选工程'}</option></select></div>
+        <div class="nv-write-warn">确认后才执行：复制工程到 .staging → 移动 → 保存 → DRC → 回滚 → 再跑 DRC。源工程不动；单轴最多 5mm。</div>
+      </div>
+      <div class="nv-actions" data-w-actions>
+        <button class="nv-btn primary" data-w="confirm" ${initialProject ? '' : 'disabled'}>确认试移（只写副本）</button>
+        <button class="nv-btn" data-w="cancel">取消</button>
+        <button class="nv-btn" data-w="recheck">检测 EDA</button>
+      </div>
+      <div class="nv-pro-meta" data-w-result>${proposal.error ? esc(proposal.error) : '等待确认，尚未写入任何文件。'}</div>`;
+    log.appendChild(card);
+    requestAnimationFrame(() => { try { card.scrollIntoView({ block: 'end' }); log.scrollTop = log.scrollHeight; } catch {} });
+
+    const projectSelect = card.querySelector('[data-w-project]');
+    const pcbSelect = card.querySelector('[data-w-pcb]');
+    const formEl = card.querySelector('[data-w-form]');
+    const actionsEl = card.querySelector('[data-w-actions]');
+    const confirmBtn = card.querySelector('[data-w="confirm"]');
+    const cancelBtn = card.querySelector('[data-w="cancel"]');
+    const recheckBtn = card.querySelector('[data-w="recheck"]');
+    const resultEl = card.querySelector('[data-w-result]');
+    const stateEl = card.querySelector('.nv-write-state');
+    let available = Boolean(proposal.available ?? professional?.available);
+    let loadingPcb = false;
+    let done = false;
+
+    const setState = (text, kind = '') => {
+      if (!stateEl) return;
+      stateEl.textContent = text;
+      stateEl.className = `nv-write-state ${kind}`.trim();
+    };
+    const setResult = (text, bad = false, html = false) => {
+      if (!resultEl) return;
+      if (html) resultEl.innerHTML = text;
+      else resultEl.textContent = text;
+      resultEl.style.color = bad ? '#ffb4b4' : '';
+      // 卡片比聊天区高时，优先露出标题和状态，而不是把标题滚出可视区。
+      requestAnimationFrame(() => {
+        try {
+          log.scrollTop = Math.max(0, card.offsetTop - log.offsetTop - 4);
+        } catch {}
+      });
+    };
+    const selectedProject = () => projects.find((p) => p.file === projectSelect?.value) || initialProject;
+    const syncConfirm = () => {
+      if (!confirmBtn) return;
+      confirmBtn.disabled = done || !available || !selectedProject() || !pcbSelect?.value;
+    };
+
+    const loadPcbs = async () => {
+      if (!pcbSelect) return;
+      const selected = selectedProject();
+      if (!selected || loadingPcb) return;
+      loadingPcb = true;
+      pcbSelect.disabled = true;
+      pcbSelect.innerHTML = '<option value="">读取中…</option>';
+      try {
+        const r = await api('/api/tools/pcbs', { projectPath: selected.file });
+        const list = r.pcbs || [];
+        if (!r.ok || !list.length) {
+          pcbSelect.innerHTML = '<option value="">未读到 PCB</option>';
+          setResult(`读取 PCB 失败：${r.error?.message || '工程里没有 PCB'}`, true);
+          return;
+        }
+        const wanted = String(params.pcb || '').toUpperCase();
+        pcbSelect.innerHTML = list.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+        pcbSelect.disabled = false;
+        const hit = list.find((p) => String(p.name).toUpperCase() === wanted);
+        pcbSelect.value = hit ? hit.name : list[0].name;
+        setResult(proposal.error ? proposal.error : '等待确认，尚未写入任何文件。', Boolean(proposal.error));
+      } catch (e) {
+        pcbSelect.innerHTML = `<option value="">读取失败：${esc(e?.message || String(e))}</option>`;
+        setResult(`读取 PCB 失败：${e?.message || e}`, true);
+      } finally {
+        loadingPcb = false;
+        syncConfirm();
+      }
+    };
+
+    projectSelect?.addEventListener('change', () => { if (!done) loadPcbs(); });
+    pcbSelect?.addEventListener('change', syncConfirm);
+
+    cancelBtn?.addEventListener('click', () => {
+      if (done) return;
+      done = true;
+      setState('已取消', 'muted');
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      setResult('已取消。没有复制工程，也没有任何写入。');
+      logEvent('write_probe_cancelled', { ref: params.ref || '' });
+    });
+
+    recheckBtn?.addEventListener('click', async () => {
+      recheckBtn.disabled = true;
+      setResult('正在检测嘉立创EDA专业版…');
+      try {
+        const r = await refreshProBadge();
+        available = Boolean(r?.available);
+        setState(available ? '已连接，待确认' : '未连接', available ? 'ok' : 'bad');
+        setResult(available ? '已连接，可以确认试移。' : `未连接：${r?.error || '请先打开嘉立创EDA专业版'}`, !available);
+      } catch (e) {
+        setResult(`检测失败：${e?.message || e}`, true);
+      } finally {
+        recheckBtn.disabled = false;
+        syncConfirm();
+      }
+    });
+
+    confirmBtn?.addEventListener('click', async () => {
+      if (done) return;
+      const project = selectedProject();
+      const pcb = pcbSelect?.value || '';
+      const ref = card.querySelector('[data-w-ref]')?.value?.trim() || '';
+      const dxMm = Number(card.querySelector('[data-w-dx]')?.value || 0);
+      const dyMm = Number(card.querySelector('[data-w-dy]')?.value || 0);
+      if (!project) { setResult('先选一个工程。', true); return; }
+      if (!pcb) { setResult('先选一个 PCB。', true); return; }
+      if (!/^[A-Za-z]{1,3}\d{1,3}$/.test(ref)) { setResult('位号要写成 C1、R2 这种形式。', true); return; }
+      if (!Number.isFinite(dxMm) || !Number.isFinite(dyMm)) { setResult('Δx / Δy 必须是数字。', true); return; }
+      if (Math.abs(dxMm) > 5 || Math.abs(dyMm) > 5) { setResult('单轴最多 5mm，改小一点。', true); return; }
+      if (Math.abs(dxMm) < 0.0001 && Math.abs(dyMm) < 0.0001) { setResult('Δx / Δy 不能同时为 0。', true); return; }
+
+      done = true;
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      if (formEl) formEl.style.display = 'none';
+      if (actionsEl) actionsEl.style.display = 'none';
+      card.classList.add('compact');
+      setState('执行中…', 'run');
+      setResult(`Agent 受控试移：复制工程 → 移动 ${ref} ${dxMm}mm/${dyMm}mm → DRC → 回滚 → 再跑 DRC。可能要几分钟…`);
+      logEvent('write_probe_confirm', { ref, dxMm, dyMm, pcb, project: project.name });
+      try {
+        const r = await api('/api/tools/write-probe', {
+          projectPath: project.file,
+          pcb,
+          ref,
+          dxMm,
+          dyMm,
+          confirm: true
+        });
+        if (!r.drcBefore && !r.drcMoved && !r.drcRestored) {
+          done = false;
+          if (formEl) formEl.style.display = '';
+          if (actionsEl) actionsEl.style.display = '';
+          card.classList.remove('compact');
+          setState('失败', 'bad');
+          setResult(`受控试移失败：${r.error?.message || '未知错误'}`, true);
+          confirmBtn.disabled = false;
+          cancelBtn.disabled = false;
+          syncConfirm();
+          logEvent('write_probe_result', { ok: false, error: r.error?.message || 'unknown' });
+          return;
+        }
+        setState(r.ok ? '已完成' : '失败', r.ok ? 'ok' : 'bad');
+        setResult(probeResultHtml(r, ref), !r.ok, true);
+        logEvent('write_probe_result', { ok: Boolean(r.ok), verdict: r.verdict || '', drcMoved: r.drcMoved?.totalCount ?? null });
+      } catch (e) {
+        done = false;
+        if (formEl) formEl.style.display = '';
+        if (actionsEl) actionsEl.style.display = '';
+        card.classList.remove('compact');
+        setState('失败', 'bad');
+        setResult(`受控试移失败：${e?.message || e}`, true);
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        syncConfirm();
+        logEvent('write_probe_result', { ok: false, error: e?.message || String(e) });
+      }
+    });
+
+    if (initialProject) loadPcbs().catch((e) => setResult(`读取 PCB 失败：${e?.message || e}`, true));
+    else syncConfirm();
   }
 
   function setStatus(el, text, kind = '') {
@@ -805,7 +996,8 @@
       if (!engine?.fromAgent) throw new Error('页面缺少对话场景转换器');
       const concept = engine.fromAgent(r.spec, state.concept);
       state.goal = r.spec.goal || message;
-      const noScene = !concept.parts.length && r.spec?.handoff?.required;
+      const isWriteProposal = Boolean(r.writeProposal);
+      const noScene = !concept.parts.length && (r.spec?.handoff?.required || isWriteProposal);
       if (!noScene) {
         state.concept = concept;
         window.WishEDAView?.renderConcept?.(concept);
@@ -816,14 +1008,17 @@
       appendChat('agent', r.reply || '已更新场景。', 'ok', shownChanges);
       const badge = document.createElement('div');
       badge.className = 'nv-agent-meta';
-      badge.textContent = noScene
-        ? `未调用视觉模型 · 专业工具交接${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''}`
-        : `模型已调用${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''} · ${concept.parts.length} 个元件${concept.pcb ? ' · PCB 已排版' : ''}`;
+      badge.textContent = isWriteProposal
+        ? '受控试移提案 · 未执行 · 等待你确认'
+        : (noScene
+          ? `未调用视觉模型 · 专业工具交接${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''}`
+          : `模型已调用${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''} · ${concept.parts.length} 个元件${concept.pcb ? ' · PCB 已排版' : ''}`);
       $('#nvChatLog')?.appendChild(badge);
-      if (r.spec?.handoff?.required) appendProCard(r.professional || r.spec.professional, r.spec.handoff);
+      if (r.writeProposal) appendWriteCard(r.writeProposal, r.professional || r.spec?.professional);
+      else if (r.spec?.handoff?.required) appendProCard(r.professional || r.spec.professional, r.spec.handoff);
       else if ($('#nvChatLog')) $('#nvChatLog').scrollTop = $('#nvChatLog').scrollHeight;
       state.chatHistory.push({ role: 'assistant', content: r.reply || '已更新场景。' });
-      logEvent('agent_chat', { message, parts: noScene ? 0 : concept.parts.length, pcb: Boolean(concept.pcb), handoff: Boolean(noScene), ms: r.ms });
+      logEvent('agent_chat', { message, parts: noScene ? 0 : concept.parts.length, pcb: Boolean(concept.pcb), handoff: Boolean(noScene), writeProposal: isWriteProposal, ms: r.ms });
     } catch (e) {
       typing?.remove();
       clearInterval(typingTimer);

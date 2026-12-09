@@ -7,11 +7,11 @@
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.13.0`（2026-12-09 受控试移：Agent 复制工程副本、真实移动元件、跑 DRC、自动回滚并复跑 DRC，用 before/after 证据暴露布局风险；原工程不动）。
+> 当前版本：`0.14.0`（2026-12-09 许愿对话里的受控试移：说“把 C1 往右挪 1mm 看看会不会碰线”，Agent 先给未执行提案，确认后才复制副本、移动、跑 DRC、回滚；源工程字节级不动）。
 
 ## 先看演示
 
-- **新手安装包（v0.13.0）**：`WishEDA_v0.13.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256 见 GitHub Release 的 `release-v0.13.0.json` / Release Notes。
+- **新手安装包（v0.14.0）**：`WishEDA_v0.14.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256 见 GitHub Release 的 `release-v0.14.0.json` / Release Notes。
 - 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4–v0.8 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
@@ -63,6 +63,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - **专业工具优先（v0.11.0）**：不再自己从零实现 EDA。许愿对话识别“嘉立创 / 专业版 / 原理图 / 封装 / DRC / Gerber / 打样 / 开板 / 生产文件”等真实工程意图后，直接返回 handoff，不强迫模型生成整机 JSON，也不要求先接模型；UI 出现专业工具卡和工程下拉框，可检查 `lceda-pro doctor`、打开所选 `.eprj3`、让工程 Agent 通过 MCP 调专业工具、跑真实 DRC。工程 Agent 默认只读，写操作必须 `confirm=true`；真实结果必须带 sessionId、PCB、DRC 明细，缺证据不许说通过。实测：嘉立创EDA专业版 4.1.126，`PCB4` 真实 DRC `passed / 0 条`；真实 Chrome 点击“真实 DRC”与“让 Agent 调专业工具”均返回同一结果；工程 Agent 2 步完成。见 `docs/professional-tools-v0.11.0.md`、`docs/retrospective-v0.11.0.md`、`reports/v0.11.0-pro-ui/`。
 - **真实板级 3D + Agent 接管（v0.12.0）**：`proRender` 真实执行 `pcb_PrimitiveComponent.getAll()` → `pcb_Drc.checkDetailed` → `pcb_ManufactureData.get3DFile(obj)`，PCB4 实测 15 个元件、3D 模型 15/15、DRC `passed / 0 条`、13,482 顶点 / 23,601 面 / 19 材质、包围盒 60.93×40.61×6.75 mm。结构覆盖率 100%（3D 模型/封装/BOM/网络各 15/15），板框/坐标/丝印/走线来自 EDA 实际工程；材质是 EDA MTL，不是照片级 PBR。新增 `/api/tools/render`、`/api/tools/pcbs`、UI 工程/PCB 双下拉与“真实 3D / Agent 检查”。修掉 MTL 绝对路径导致的主服务白模、closed session 复用、多 PCB 导错板、doctor 假阴性、长结果被裁掉。见 `docs/real-board-v0.12.0.md`、`docs/retrospective-v0.12.0.md`、`docs/assets/v0.12.0/`。
 - **受控试移 + 写后 DRC + 自动回滚（v0.13.0）**：`probeMove` 把工程复制到 `.staging/WishEDA Agent Write <时间戳>`，真实执行 `pcb_PrimitiveComponent.setState_X/Y` → `done()` → `pcb_Document.save()` → `pcb_Drc.checkDetailed`，再回滚到原坐标并复跑 DRC。PCB4 / C1 实测：`700,-1100 mil` → `739.37,-1100` → 回滚 `700,-1100`；DRC `passed/0` → `failed/4`（2 条 Safe Spacing + 2 条 No Connection）→ `passed/0`；源工程未被修改。新增 `POST /api/tools/write-probe`、UI“受控试移（只写副本，自动回滚）”按钮和 `wisheda write-probe`。边界：单件、单轴 ≤5 mm、必须 `confirm=true`、必须指定 PCB；不是通用自动改板，也不会自动下单。见 `docs/write-probe-v0.13.0.md`、`docs/retrospective-v0.13.0.md`、`reports/v0.13.0-write-probe/`。
+- **许愿对话里的受控试移提案（v0.14.0）**：`detectWriteProbeIntent` 不调模型，从“把 C1 往右挪 1mm 看看会不会碰线，PCB4”解析出位号、方向、毫米数和板；`chatWish` 返回 `writeProposal`，UI 显示“未执行”的确认卡，只有点“确认试移（只写副本）”才调 `/api/tools/write-probe`。实测：默认工程 `WishEDA Product 20261208`、参数 C1/1mm/PCB4；确认后 DRC `passed/0 → failed/4 → passed/0`，源 `.eprj3` SHA256 前后一致。新增 `src/viewer/write-intent.mjs`、`scripts/write-proposal-ui-test.mjs`；`probeMove` 增加基线 DRC 门禁和 `moveCode` 冷启动就绪保护。边界：单件、≤5mm、只写副本、不是通用自动改板；基线门禁负路径未做完整 UI 实测。见 `docs/write-proposal-v0.14.0.md`、`docs/retrospective-v0.14.0.md`、`docs/assets/v0.14.0/`。
 - 测试：`npm test`，**90/90 通过**（v0.10.0 的 84 个 + 3 个专业意图测试 + 3 个结构保真测试）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
@@ -78,6 +79,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - v0.11.0 发布前复盘与门禁：`docs/retrospective-v0.11.0.md`（定位为专业工具优先；WishEDA 做意图/选型/交接，真实 EDA 由嘉立创EDA专业版执行；3D 仍为概念预览；DRC 通过不等于可量产；不自动下单）。
 - v0.12.0 发布前复盘与门禁：`docs/retrospective-v0.12.0.md`（定位为真实板级 3D + Agent 只读接管；结构覆盖率 100%，但没有逐元件外观相似度评分；材质非 PBR；不放开自动改板/下单）。
 - v0.13.0 发布前复盘与门禁：`docs/retrospective-v0.13.0.md`（定位为受控写探针；只改副本、单件 ≤5 mm、必须回滚并复跑 DRC；实测暴露 4 条真实 DRC 风险；不是通用自动改板，不自动下单）。
+- v0.14.0 发布前复盘与门禁：`docs/retrospective-v0.14.0.md`（定位为对话到确认卡；规则解析不调模型；源工程 SHA256 前后一致；基线门禁未做负路径 UI 实测；仍是单件试移，不是通用自动改板）。
 
 真实接入记录（可复现）：
 

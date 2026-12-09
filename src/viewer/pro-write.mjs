@@ -51,9 +51,17 @@ return {
 
 function moveCode(pcb, ref, x, y) {
   return `
-const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-const board = pcbs.find((p) => String(p.name) === ${JSON.stringify(String(pcb))});
-if (!board) throw new Error('未找到 PCB：' + ${JSON.stringify(String(pcb))});
+try { await eda.dmt_Project.waitForReady(); } catch (_e) {}
+let pcbs = [];
+for (let i = 0; i < 40; i++) {
+  pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+  if (pcbs && pcbs.length) break;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
+if (!pcbs || !pcbs.length) throw new Error('工程内没有 PCB 文档');
+const target = ${JSON.stringify(String(pcb || ''))};
+const board = pcbs.find((p) => String(p.name) === target || String(p.uuid) === target);
+if (!board) throw new Error('未找到 PCB：' + target);
 const tab = await eda.dmt_EditorControl.openDocument(board.uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(tab, 60000);
 const comps = await eda.pcb_PrimitiveComponent.getAll();
@@ -119,6 +127,40 @@ export async function probeMove(rootDir, projectPath, opts = {}) {
 
   const tools = ['copyProject', 'openProject', 'pcb_PrimitiveComponent.getAll', 'pcb_Drc.checkDetailed', 'pcb_Document.save'];
   const base = await invoke(cli, sessionId, readCode(pcb, move.designator), 120000);
+  if (base.drc?.state !== 'passed') {
+    return {
+      ok: false,
+      stage: 'blocked',
+      verdict: 'baseline-drc-not-passed',
+      sourceProject: sourceFile,
+      sandboxProject: sandbox.file,
+      sandboxDir: sandbox.dir,
+      sessionId,
+      pcb: base.pcb,
+      move: {
+        designator: move.designator,
+        dxMm: move.dxMm,
+        dyMm: move.dyMm,
+        dxMil: Math.round(move.dxMil * 1000) / 1000,
+        dyMil: Math.round(move.dyMil * 1000) / 1000
+      },
+      before: base.component,
+      moved: null,
+      restored: null,
+      drcBefore: base.drc,
+      drcMoved: null,
+      drcRestored: null,
+      saved: { moved: false, restored: false },
+      tools,
+      findings: [{
+        severity: 'error',
+        code: 'BASELINE_DRC_NOT_PASSED',
+        message: `试移前 DRC ${base.drc.state}（${base.drc.totalCount} 条），无法区分新问题；未执行移动。`,
+        refs: [move.designator]
+      }],
+      summary: `受控试移未执行：试移前 DRC 已是 ${base.drc.state}（${base.drc.totalCount} 条）。先修基线，再做试移。`
+    };
+  }
   const x2 = Number(base.component.x) + move.dxMil;
   const y2 = Number(base.component.y) + move.dyMil;
   let moved = null;
@@ -127,14 +169,14 @@ export async function probeMove(rootDir, projectPath, opts = {}) {
   let restoreError = null;
 
   try {
-    moved = await invoke(cli, sessionId, moveCode(pcb, move.designator, x2, y2), 180000);
+    moved = await invoke(cli, sessionId, moveCode(base.pcb.name, move.designator, x2, y2), 180000);
   } catch (e) {
     movedError = e;
   }
 
   // 无论移动/DRC 是否失败，都尝试回到原坐标；失败副本仍保留。
   try {
-    restored = await invoke(cli, sessionId, moveCode(pcb, move.designator, base.component.x, base.component.y), 180000);
+    restored = await invoke(cli, sessionId, moveCode(base.pcb.name, move.designator, base.component.x, base.component.y), 180000);
   } catch (e) {
     restoreError = e;
   }
