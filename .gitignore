@@ -20,6 +20,7 @@ WishEDA_v*.zip
 # 本地交付包/测试产物，不提交；发布时作为 Release 资产单独打包
 /dist/
 /handoff/
+/.staging/
 
 
 # 新手引导本地配置与生成物（含 API key / 交付包）

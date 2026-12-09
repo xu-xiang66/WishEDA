@@ -14,6 +14,7 @@ import { checkHandoff, renderHandoff } from '../src/handoff/check.mjs';
 import { export3d } from '../src/lceda/export3d.mjs';
 import { unpack3dZip, summarizeObj, makeScene, writeSceneJson, sha256File } from '../src/viewer/obj.mjs';
 import { startViewer } from '../src/viewer/server.mjs';
+import { probeMove } from '../src/viewer/pro-write.mjs';
 import { applyWish } from '../src/cad/apply.mjs';
 import { buildProduct } from '../src/product/build.mjs';
 import { defaultSelection } from '../src/product/catalog.mjs';
@@ -67,6 +68,7 @@ function printHelp() {
   wisheda inspect <工程目录> [--pcb <名称|uuid>] [--json]
   wisheda audit <工程目录> [--pcb <名称|uuid>] [--out reports/board.md] [--drc] [--json]
   wisheda drc <工程目录> [--pcb <名称|uuid>] [--out reports/board-drc.json] [--json]
+  wisheda write-probe <工程目录> --pcb PCB4 --ref C1 --dx 1 --dy 0 --confirm [--json]
   wisheda eda-verify [--stage <staging目录>] [--evidence reports/eda-placement.json] [--json]
   wisheda eco <工程目录> --ref C1 --value 2nF --allow-write [--json]
   wisheda handoff <工程目录> [--dir 交付目录] [--out reports/handoff.md]
@@ -902,12 +904,36 @@ async function mcpCall() {
   }
 }
 
+async function writeProbe() {
+  const project = positional()[0];
+  if (!project) {
+    console.error('用法：wisheda write-probe <工程目录> --pcb PCB4 --ref C1 --dx 1 --dy 0 --confirm');
+    process.exitCode = 1;
+    return;
+  }
+  try {
+    const r = await probeMove(VIEWER_ROOT, project, {
+      pcb: valueOf('--pcb'),
+      ref: valueOf('--ref') || 'C1',
+      dxMm: Number(valueOf('--dx') || 1),
+      dyMm: Number(valueOf('--dy') || 0),
+      confirm: has('--confirm')
+    });
+    console.log(JSON.stringify(r, null, 2));
+    if (!r.ok) process.exitCode = 2;
+  } catch (e) {
+    console.error('受控试移失败：' + (e?.message || e));
+    process.exitCode = 2;
+  }
+}
+
 async function main() {
   if (cmd === 'help' || cmd === '--help' || cmd === '-h') return printHelp();
   if (cmd === 'doctor') return doctor();
   if (cmd === 'inspect') return inspect();
   if (cmd === 'audit') return audit();
   if (cmd === 'drc') return drc();
+  if (cmd === 'write-probe') return writeProbe();
   if (cmd === 'eda-verify') return edaVerify();
   if (cmd === 'eco') return eco();
   if (cmd === 'handoff') return handoff();

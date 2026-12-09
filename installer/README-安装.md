@@ -1,4 +1,4 @@
-# WishEDA v0.12.0 安装说明（Windows）
+# WishEDA v0.13.0 安装说明（Windows）
 
 WishEDA 现在是一个**桌面式许愿画布**：安装后从桌面快捷方式打开，先看欢迎页，选填大模型 API，进入主界面时中央是空白工作台；说出目标后才出现概念包络，再逐题确认、实时热更新。
 
@@ -12,7 +12,7 @@ WishEDA 现在是一个**桌面式许愿画布**：安装后从桌面快捷方�
 
 ## 安装步骤
 
-1. 把 `WishEDA_v0.12.0_Portable.zip` 解压到任意临时目录。
+1. 把 `WishEDA_v0.13.0_Portable.zip` 解压到任意临时目录。
 2. 右键 `installer/install.ps1` → **使用 PowerShell 运行**。
    - 如果系统提示脚本被禁止，打开 PowerShell 执行：
      ```powershell

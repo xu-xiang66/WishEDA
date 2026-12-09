@@ -19,6 +19,7 @@ import {
 } from './guide-api.mjs';
 import { proStatus, proOpen, proDrc, proAgent, proPcbs } from './pro-tools.mjs';
 import { proRender } from './pro-render.mjs';
+import { probeMove } from './pro-write.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -176,6 +177,22 @@ export function createViewerServer(rootDir, opts = {}) {
           sendJson(res, result.ok ? 200 : 422, result);
         } catch (e) {
           sendJson(res, 422, { ok: false, error: { code: e?.code || 'PRO_RENDER_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/tools/write-probe') {
+        try {
+          const input = await readJsonBody(req, 64 * 1024);
+          const result = await probeMove(root, input.projectPath, {
+            pcb: input.pcb,
+            ref: input.ref,
+            dxMm: input.dxMm,
+            dyMm: input.dyMm,
+            confirm: input.confirm === true
+          });
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: e?.code || 'PRO_WRITE_PROBE_FAILED', message: e?.message || String(e) } });
         }
         return;
       }

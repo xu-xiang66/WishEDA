@@ -7,11 +7,11 @@
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.12.0`（2026-12-09 真实板级 3D：直接取嘉立创EDA专业版 `get3DFile(obj)`，Agent 读真实元件、跑真实 DRC、导真实 3D 并出问题清单；不再用程序化盒子冒充元件）。
+> 当前版本：`0.13.0`（2026-12-09 受控试移：Agent 复制工程副本、真实移动元件、跑 DRC、自动回滚并复跑 DRC，用 before/after 证据暴露布局风险；原工程不动）。
 
 ## 先看演示
 
-- **新手安装包（v0.12.0）**：`WishEDA_v0.12.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256 见 GitHub Release 的 `release-v0.12.0.json` / Release Notes。
+- **新手安装包（v0.13.0）**：`WishEDA_v0.13.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256 见 GitHub Release 的 `release-v0.13.0.json` / Release Notes。
 - 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4–v0.8 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
@@ -62,6 +62,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - **逐句对话建模（v0.10.0）**：中间默认空白，不再预置整机；用户每说一句，前端 POST `/api/wish/chat` 真实调用本机 OpenAI 兼容模型，返回结构化场景并热更新 3D 元件、外壳与 PCB 排版。新增 `viewer/wish-visual.js` 程序化元件（PCB/ESP32-C3/SHT30/OLED/USB-C/电池/轮/电机/扇叶/外壳等）和右上角 2D PCB 面板；`inferPcb` 在模型漏掉 PCB 时按元件位置自动排版并画正交走线。实测覆盖温湿度计与桌面小风扇两类产品，3 条连续对话均通过；见 `docs/onboarding-v0.10.0.md`、`reports/v0.10.0-agent-chat/`、`reports/v0.10.0-agent-fan/`。
 - **专业工具优先（v0.11.0）**：不再自己从零实现 EDA。许愿对话识别“嘉立创 / 专业版 / 原理图 / 封装 / DRC / Gerber / 打样 / 开板 / 生产文件”等真实工程意图后，直接返回 handoff，不强迫模型生成整机 JSON，也不要求先接模型；UI 出现专业工具卡和工程下拉框，可检查 `lceda-pro doctor`、打开所选 `.eprj3`、让工程 Agent 通过 MCP 调专业工具、跑真实 DRC。工程 Agent 默认只读，写操作必须 `confirm=true`；真实结果必须带 sessionId、PCB、DRC 明细，缺证据不许说通过。实测：嘉立创EDA专业版 4.1.126，`PCB4` 真实 DRC `passed / 0 条`；真实 Chrome 点击“真实 DRC”与“让 Agent 调专业工具”均返回同一结果；工程 Agent 2 步完成。见 `docs/professional-tools-v0.11.0.md`、`docs/retrospective-v0.11.0.md`、`reports/v0.11.0-pro-ui/`。
 - **真实板级 3D + Agent 接管（v0.12.0）**：`proRender` 真实执行 `pcb_PrimitiveComponent.getAll()` → `pcb_Drc.checkDetailed` → `pcb_ManufactureData.get3DFile(obj)`，PCB4 实测 15 个元件、3D 模型 15/15、DRC `passed / 0 条`、13,482 顶点 / 23,601 面 / 19 材质、包围盒 60.93×40.61×6.75 mm。结构覆盖率 100%（3D 模型/封装/BOM/网络各 15/15），板框/坐标/丝印/走线来自 EDA 实际工程；材质是 EDA MTL，不是照片级 PBR。新增 `/api/tools/render`、`/api/tools/pcbs`、UI 工程/PCB 双下拉与“真实 3D / Agent 检查”。修掉 MTL 绝对路径导致的主服务白模、closed session 复用、多 PCB 导错板、doctor 假阴性、长结果被裁掉。见 `docs/real-board-v0.12.0.md`、`docs/retrospective-v0.12.0.md`、`docs/assets/v0.12.0/`。
+- **受控试移 + 写后 DRC + 自动回滚（v0.13.0）**：`probeMove` 把工程复制到 `.staging/WishEDA Agent Write <时间戳>`，真实执行 `pcb_PrimitiveComponent.setState_X/Y` → `done()` → `pcb_Document.save()` → `pcb_Drc.checkDetailed`，再回滚到原坐标并复跑 DRC。PCB4 / C1 实测：`700,-1100 mil` → `739.37,-1100` → 回滚 `700,-1100`；DRC `passed/0` → `failed/4`（2 条 Safe Spacing + 2 条 No Connection）→ `passed/0`；源工程未被修改。新增 `POST /api/tools/write-probe`、UI“受控试移（只写副本，自动回滚）”按钮和 `wisheda write-probe`。边界：单件、单轴 ≤5 mm、必须 `confirm=true`、必须指定 PCB；不是通用自动改板，也不会自动下单。见 `docs/write-probe-v0.13.0.md`、`docs/retrospective-v0.13.0.md`、`reports/v0.13.0-write-probe/`。
 - 测试：`npm test`，**90/90 通过**（v0.10.0 的 84 个 + 3 个专业意图测试 + 3 个结构保真测试）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
@@ -76,6 +77,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - v0.10.0 发布前复盘与门禁：`docs/retrospective-v0.10.0.md`（定位为对话式视觉仿真；元件为程序化近似，不是照片级/真实 CAD；PCB 面板不是 Gerber；不宣称任意产品可制造）。
 - v0.11.0 发布前复盘与门禁：`docs/retrospective-v0.11.0.md`（定位为专业工具优先；WishEDA 做意图/选型/交接，真实 EDA 由嘉立创EDA专业版执行；3D 仍为概念预览；DRC 通过不等于可量产；不自动下单）。
 - v0.12.0 发布前复盘与门禁：`docs/retrospective-v0.12.0.md`（定位为真实板级 3D + Agent 只读接管；结构覆盖率 100%，但没有逐元件外观相似度评分；材质非 PBR；不放开自动改板/下单）。
+- v0.13.0 发布前复盘与门禁：`docs/retrospective-v0.13.0.md`（定位为受控写探针；只改副本、单件 ≤5 mm、必须回滚并复跑 DRC；实测暴露 4 条真实 DRC 风险；不是通用自动改板，不自动下单）。
 
 真实接入记录（可复现）：
 
@@ -94,6 +96,9 @@ node bin/wisheda.mjs drc "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA S
 node bin/wisheda.mjs eco "C:\path\to\user\Documents\LCEDA-Pro\projects\WishEDA Smoke 20261208" --ref C1 --value 2.4nF --allow-write
   ECO：C1.Value 2.2nF → 2.4nF（changed=true）
   - 警告：LCSC Part Name 与当前 Value(2.4nF) 不一致，需人工确认是否换料号
+
+node bin/wisheda.mjs write-probe ".staging\WishEDA Product 20261208" --pcb PCB4 --ref C1 --dx 1 --dy 0 --confirm
+  受控试移 C1 1mm/0mm：移动后 DRC failed（4 条），已回滚，回滚后 DRC passed（0 条）。原工程未动。
 
 node bin/wisheda.mjs eda-verify
   EDA-V01 … EDA-V15：PASS

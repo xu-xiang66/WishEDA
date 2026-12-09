@@ -366,3 +366,16 @@
 - 测试：`npm test` **90/90 通过**（新增 `test/pro-render.test.mjs` 3 个结构保真测试；真实链路另用截图与 JSON 证据复核）。
 - 文档：新增 `docs/real-board-v0.12.0.md`、`docs/retrospective-v0.12.0.md`、`docs/assets/v0.12.0/`；README 同步。
 - 边界：结构覆盖率 100%，但没有逐元件外观相似度评分；材质是 EDA MTL，不是 PBR；Agent 只读，不自动改板/下单；未打样/未实物测试。
+
+### 2026-12-09 v0.13.0 受控试移：写副本、移动、DRC、回滚
+
+- 定位：Agent 从只读推进到受控写。只改 `.staging` 副本，真实移动一个元件、保存、跑 DRC，再回滚并复跑 DRC；源工程不动。
+- 新增 `src/viewer/pro-write.mjs`：`MIL_PER_MM`、`MAX_MOVE_MM=5`、`normalizeMove()`、`probeMove()`；副本命名 `WishEDA Agent Write <UTC时间戳>`；移动/回滚都用 `setState_X/Y → done() → save() → getAll() 读回 → DRC`；失败也回滚。
+- 修改 `src/viewer/server.mjs`：新增 `POST /api/tools/write-probe`，成功 200 / 失败 422。
+- 修改 `bin/wisheda.mjs`：新增 `write-probe` 命令、帮助行、`writeProbe()`。
+- 修改 `viewer/onboarding.js/css`：专业工具卡新增位号/Δx/Δy 输入与“受控试移（只写副本，自动回滚）”按钮；展示坐标 before→moved→restored、三阶段 DRC、副本路径、findings。
+- 实测 CLI：C1 `700,-1100` → `739.3700787401575,-1100` → 回滚 `700,-1100`；DRC `passed/0` → `failed/4`（2 Safe Spacing + 2 No Connection）→ `passed/0`；`ok:true`、`verdict:found-layout-risk`。
+- 实测 UI：真实 Chrome 点击受控试移，结果与 CLI 一致；截图 `reports/v0.13.0-write-probe/03-pro-probe.png`。
+- 测试：`npm test` **96/96 通过**（新增 `test/pro-write.test.mjs` 6 个参数边界测试）。
+- 文档：新增 `docs/write-probe-v0.13.0.md`、`docs/retrospective-v0.13.0.md`；README 同步。
+- 边界：单件、单轴 ≤5 mm、必须 `confirm=true`、必须指定 PCB；不是通用自动改板；副本/会话会累积；`moveCode` 冷启动就绪保护不完整；未打样/未实物测试。

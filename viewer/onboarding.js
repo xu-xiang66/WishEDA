@@ -113,6 +113,10 @@
         <button class="nv-btn" data-pro="drc" ${project ? '' : 'disabled'}>真实 DRC</button>
         <button class="nv-btn primary" data-pro="render" ${project ? '' : 'disabled'}>真实 3D / Agent 检查</button>
       </div>
+      <div class="nv-pro-meta">受控试移：位号 <input class="nv-pro-input" data-pro-ref value="C1" size="4" title="要试移的位号"> Δx <input class="nv-pro-input" data-pro-dx value="1" size="3" title="毫米"> mm Δy <input class="nv-pro-input" data-pro-dy value="0" size="3" title="毫米"> mm</div>
+      <div class="nv-actions">
+        <button class="nv-btn" data-pro="probe" ${project ? '' : 'disabled'}>受控试移（只写副本，自动回滚）</button>
+      </div>
       <div class="nv-pro-meta" data-pro-result></div>`;
     log.appendChild(card);
     log.scrollTop = Math.max(0, card.offsetTop - log.offsetTop - 6);
@@ -210,6 +214,42 @@
           `3D ${stats.vertices || 0} 顶点 / ${stats.faces || 0} 面 / ${stats.materials?.length || 0} 材质</div>` +
           fidelityLine +
           issueHtml + link,
+          !r.ok,
+          true
+        );
+        return;
+      }
+      if (kind === 'probe') {
+        const pcb = currentPcb();
+        if (!pcb) { setResult('先选一个 PCB，再做受控试移。', true); return; }
+        const ref = card.querySelector('[data-pro-ref]')?.value?.trim() || 'C1';
+        const dxMm = Number(card.querySelector('[data-pro-dx]')?.value || 0);
+        const dyMm = Number(card.querySelector('[data-pro-dy]')?.value || 0);
+        setResult(`Agent 受控试移：复制工程 → 移动 ${ref} ${dxMm}mm/${dyMm}mm → DRC → 回滚 → 再跑 DRC。原工程不动，可能要几分钟…`);
+        const r = await api('/api/tools/write-probe', {
+          projectPath: selected.file,
+          pcb,
+          ref,
+          dxMm,
+          dyMm,
+          confirm: true
+        });
+        if (!r.drcBefore && !r.drcMoved && !r.drcRestored) {
+          setResult(`受控试移失败：${r.error?.message || '未知错误'}`, true);
+          return;
+        }
+        const fmt = (p) => p ? `${Number(p.x).toFixed(1)}, ${Number(p.y).toFixed(1)} mil` : '-';
+        const drc = (d) => d ? `${d.state} / ${d.totalCount ?? '?'} 条` : '-';
+        const issues = (r.findings || []).filter((f) => f.severity !== 'info');
+        const issueHtml = issues.length
+          ? issues.map((f) => `<div>${f.severity === 'error' ? '✕' : '!'} ${esc(f.code)}：${esc(f.message)}</div>`).join('')
+          : '<div>回滚后未发现新问题。</div>';
+        setResult(
+          `<div><b>${esc(r.summary || '受控试移完成')}</b></div>` +
+          `<div>${esc(r.move?.designator || ref)}：${fmt(r.before)} → ${fmt(r.moved)} → 回滚 ${fmt(r.restored)}</div>` +
+          `<div>DRC：试移前 ${drc(r.drcBefore)}；试移后 ${drc(r.drcMoved)}；回滚后 ${drc(r.drcRestored)}</div>` +
+          `<div>原工程未动；副本：${esc(r.sandboxProject || '')}</div>` +
+          issueHtml,
           !r.ok,
           true
         );
