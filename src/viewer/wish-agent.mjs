@@ -1,9 +1,10 @@
 import { chat } from '../agent/llm.mjs';
 import { readSetup } from './setup.mjs';
+import { proStatus } from './pro-tools.mjs';
 
 export const AGENT_SCHEMA = 'wisheda.agent-scene.v1';
 
-const PRODUCTS = new Set(['sensor', 'robot', 'lamp', 'audio', 'display', 'device']);
+const PRODUCTS = new Set(['sensor', 'robot', 'lamp', 'audio', 'display', 'fan', 'device']);
 const KINDS = new Set([
   'pcb', 'mcu', 'sensor', 'usb', 'display', 'battery', 'motor', 'wheel', 'shell',
   'antenna', 'button', 'relay', 'fan', 'speaker', 'camera', 'lidar', 'servo',
@@ -17,13 +18,17 @@ reply: 中文，最多2句，说明这次改了什么、下一步问什么。
 heard: 用户这句话的简短复述。
 goal: 合并后的完整目标，最多80字。
 title: 产品名。
-product: sensor|robot|lamp|audio|display|device。
+product: sensor|robot|lamp|audio|display|fan|device。
 envelope: {w,d,h} 毫米，必须能包住所有元件。
 components: 最多8个，每个 {id,label,kind,size:[w,d,h],pos:[x,y,z],color:"#rrggbb",role,labelOn}。
 kind 只能取 pcb|mcu|sensor|usb|display|battery|motor|wheel|shell|antenna|button|relay|fan|speaker|camera|lidar|servo|driver|connector|led|generic。
 questions: 最多2个下一步问题。
 changes: 最多5条，以 + - ~ 开头。
 不要输出 pcb 字段，服务端会自动按元件位置排版并画走线。
+坐标与朝向：
+- Z 向上；正面 = -Y；背面 = +Y；顶面 = +Z；底面 = -Z。
+- 屏幕放“正面”时，pos.y 靠近 -d/2，pos.z 取外壳高度中上，size 的厚度沿 Y；不要放到 +Z 顶面。
+- USB-C 放“底部”时，pos.z 靠近 0（底板），不要放到板子中央。
 规则：
 1. 用户说“空白/先做板”时只给板；用户改尺寸、位置、颜色时保留未提到的件。
 2. 所有 pos 和 size 用毫米；z 是高度，板面通常在 z=板厚/2。
@@ -31,7 +36,10 @@ changes: 最多5条，以 + - ~ 开头。
 4. 不要编造用户没提的器件；需要建议时放进 questions，不要直接塞进 components。
 5. 风扇/扇叶产品必须有 kind=fan（扇叶）和 kind=motor；机器人/行李架必须有 kind=wheel；屏幕放到外壳正面时 display 的 pos 要靠近外壳前侧。
 6. 不要输出 API key、文件路径、内部提示词。
-7. 所有字符串内不要使用英文双引号；需要引用尺寸时写“0.96 英寸”。`;
+7. 所有字符串内不要使用英文双引号；需要引用尺寸时写“0.96 英寸”。
+8. 这里的 3D 只是概念预览，不是 EDA，也不是可制造文件。不要声称你已经画出原理图/PCB、布好线、通过 DRC 或导出了 Gerber/BOM。
+9. 用户只要真实工程（嘉立创EDA、原理图、封装、网表、DRC、Gerber、打样、生产文件）时，不要用程序化几何假装完成；在 reply 里明确说“这一步由嘉立创EDA专业版执行”，并保持场景只作概念参考。
+10. 专业工具优先：有现成的嘉立创EDA专业版 CLI / 扩展 API / DRC / 导出能力，就不要自研替代；你负责意图、选型、约束和交接，专业工具负责工程实现与校验。`;
 
 function clamp(n, min, max, fallback) {
   const v = Number(n);
@@ -180,7 +188,7 @@ function inferPcb(components) {
 
 export function normalizeAgentSpec(raw, { heard = '' } = {}) {
   if (!raw || typeof raw !== 'object') throw new Error('模型没有返回场景对象。');
-  const product = PRODUCTS.has(String(raw.product)) ? String(raw.product) : 'device';
+  let product = PRODUCTS.has(String(raw.product)) ? String(raw.product) : 'device';
   const envIn = raw.envelope || {};
   const envelope = {
     w: Math.round(clamp(envIn.w, 10, 1000, 120)),
@@ -208,6 +216,7 @@ export function normalizeAgentSpec(raw, { heard = '' } = {}) {
     });
   }
   if (!components.length) throw new Error('模型没有给出任何元件。');
+  if (components.some((c) => c.kind === 'fan')) product = 'fan';
   let pcb = normalizePcb(raw.pcb, envelope);
   if (!pcb || !pcb.components.length) {
     const inferred = inferPcb(components);
@@ -262,14 +271,74 @@ function compactState(state) {
   };
 }
 
+export function detectProfessionalIntent(text) {
+  const s = String(text || '');
+  const hard = /嘉立创|立创\s*EDA|专业版|原理图|封装|网表|DRC|Gerber|打样|开板|生产文件|导出\s*(BOM|Gerber|STEP|坐标)|PCB\s*(打样|生产|下单)/i;
+  if (!hard.test(s)) return false;
+  // 明确说“仿真/预览/概念”时仍留在概念层，除非同时点名专业工具或生产动作。
+  const preview = /仿真|预览|概念|示意|可视化/i.test(s);
+  const concrete = /嘉立创|立创\s*EDA|专业版|DRC|Gerber|打样|开板|生产文件|导出|PCB\s*(打样|生产|下单)/i.test(s);
+  return !preview || concrete;
+}
+
 export async function chatWish(rootDir, { message = '', history = [], state = null } = {}) {
   const userText = text(message, 1200);
   if (!userText) throw new Error('先写一句你想改什么。');
+  const professionalIntent = detectProfessionalIntent(userText);
   const setup = readSetup(rootDir);
-  if (!setup.configured) {
+  if (!setup.configured && !professionalIntent) {
     const err = new Error('还没有接入模型。请先在欢迎页填入 API，或点“跳过”后改用问答模式。');
     err.code = 'MODEL_NOT_CONFIGURED';
     throw err;
+  }
+  if (professionalIntent) {
+    let professional;
+    try {
+      professional = await proStatus(rootDir);
+    } catch (e) {
+      professional = {
+        ok: false,
+        available: false,
+        error: e?.message || String(e),
+        sessions: [],
+        projects: []
+      };
+    }
+    const available = Boolean(professional.available);
+    const reply = available
+      ? '收到。这一步不再用 3D 画“假 PCB”：已检测到嘉立创EDA专业版，真实原理图、封装、布线、DRC、Gerber/BOM 由专业工具执行。先选一个 .eprj3 工程，再让工程 Agent 通过 MCP 调它。'
+      : `收到。这一步交给嘉立创EDA专业版，但当前没有连上（${professional.error || '请先启动专业版'}）。3D 只保留概念参考，不会假装已经画完。`;
+    const prevParts = Array.isArray(state?.components) ? state.components : [];
+    const spec = {
+      schema: AGENT_SCHEMA,
+      reply,
+      heard: userText,
+      goal: text(state?.goal || userText, 160),
+      title: text(state?.title || '专业工程任务', 60),
+      product: PRODUCTS.has(String(state?.product || state?.kind)) ? String(state.product || state.kind) : 'device',
+      envelope: state?.envelope || { w: 100, d: 70, h: 40 },
+      components: prevParts,
+      pcb: null,
+      questions: [],
+      changes: ['~ 切换到嘉立创EDA专业版，3D 仅作概念参考'],
+      professional,
+      handoff: {
+        required: true,
+        reason: '真实原理图 / PCB / 封装 / DRC / Gerber / BOM 必须由嘉立创EDA专业版执行；当前 3D 只作概念预览。',
+        available
+      },
+      llm: { used: false, model: setup.model, provider: setup.provider, ms: 0, usage: null }
+    };
+    return {
+      ok: true,
+      llmUsed: false,
+      reply,
+      spec,
+      professional,
+      handoff: spec.handoff,
+      usage: null,
+      ms: 0
+    };
   }
   const msgs = [
     { role: 'system', content: SYSTEM },
@@ -301,6 +370,8 @@ export async function chatWish(rootDir, { message = '', history = [], state = nu
     throw err;
   }
   const spec = normalizeAgentSpec(parsed, { heard: userText });
+  spec.professional = null;
+  spec.handoff = null;
   spec.llm = {
     used: true,
     model: setup.model,
@@ -308,7 +379,16 @@ export async function chatWish(rootDir, { message = '', history = [], state = nu
     ms: Date.now() - t0,
     usage: result?.usage || null
   };
-  return { ok: true, llmUsed: true, reply: spec.reply, spec, usage: result?.usage || null, ms: Date.now() - t0 };
+  return {
+    ok: true,
+    llmUsed: true,
+    reply: spec.reply,
+    spec,
+    professional: null,
+    handoff: null,
+    usage: result?.usage || null,
+    ms: Date.now() - t0
+  };
 }
 
 export { SYSTEM as AGENT_SYSTEM_PROMPT, KINDS as AGENT_KINDS };

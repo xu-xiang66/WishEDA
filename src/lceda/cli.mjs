@@ -36,11 +36,13 @@ export async function findSessionForProject(cli, projectPath) {
   const list = await cli.listSessions();
   const base = path.basename(path.resolve(projectPath)).toLowerCase();
   const target = path.resolve(resolveProjectFile(projectPath)).replace(/\\/g, '/').toLowerCase();
-  return (list.sessions || []).find((s) => {
+  const matches = (list.sessions || []).filter((s) => {
     const p = String(s.path || '').replace(/\\/g, '/').toLowerCase();
     const t = String(s.title || '').toLowerCase();
     return p === target || t.includes(base);
-  }) || null;
+  });
+  // 一个工程可能积累多条已关闭的会话；优先复用仍然存活的，避免 invoke 打到 closed session。
+  return matches.find((s) => s.status === 'alive') || matches[0] || null;
 }
 
 export class LcedaCli {

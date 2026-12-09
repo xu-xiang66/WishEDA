@@ -6,7 +6,7 @@ import { projectBrief } from '../lceda/project.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillDir = path.join(here, '..', 'skills');
 
-export function loadSkills(names = ['dfm', 'eco', 'handoff']) {
+export function loadSkills(names = ['eda', 'dfm', 'eco', 'handoff']) {
   const out = [];
   for (const name of names) {
     const file = path.join(skillDir, name + '.md');
@@ -25,6 +25,8 @@ export function systemPrompt({ project, skills, allowWrite }) {
 4. 没有读回/DRC/数量核对，不许说“已修改”或“已通过”。
 5. 遇到工具报错，原样说明并给出下一步，不要假装成功。
 6. 先给一句计划，再调用工具；任务完成时输出简洁的最终结论。
+7. **专业工具优先**：嘉立创EDA专业版已有 CLI / 扩展 API / DRC / 导出能力，直接调用；不要在 WishEDA 里重写 EDA。先读「eda.md」的已验证配方，不要用 help/discover 反复探索已知命令。
+8. 常见任务一步到位：列 PCB 用 eda.dmt_Pcb.getAllPcbsInfo()；DRC 用 eda.pcb_Drc.checkDetailed({})；不要先查 PCB_Drc 文档再执行。
 
 工具使用方法（嘉立创EDA CLI 的 MCP 是元工具）：
 - 先调用 lceda-pro.help 看命令目录；

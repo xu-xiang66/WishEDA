@@ -7,11 +7,11 @@
 >
 > `#嘉立创EDA AI生态热身赛`
 >
-> 当前版本：`0.10.0`（2026-12-09 逐句对话建模 + 程序化高保真元件 + PCB 排版面板；仍为视觉仿真，不是 CAD/Gerber）。
+> 当前版本：`0.11.0`（2026-12-09 专业工具优先：许愿对话只做意图/选型/交接，真实原理图、封装、PCB、DRC、Gerber/BOM 交给嘉立创EDA专业版；3D 仅概念预览）。
 
 ## 先看演示
 
-- **新手安装包（v0.10.0）**：`WishEDA_v0.10.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。
+- **新手安装包（v0.11.0）**：`WishEDA_v0.11.0_Portable.zip` → 解压 → 右键 `installer/install.ps1` → 使用 PowerShell 运行 → 桌面 `WishEDA` 快捷方式。详细步骤见 `installer/README-安装.md`。发布资产 SHA256：Source `EC8BD0AAE1F2788B0CF71B56CF57456E6EEB05F948991B43CEFEA69DFB6BCE93`；Portable `422BF6778D98262FA92300F8DFF816BB7EFED0A24951A0B5CD63D82AD4308222`。
 - 演示视频：[GitHub Release 附件](https://github.com/xu-xiang66/WishEDA/releases/download/v0.3.1/WishEDA_Demo_v0.3.1.mp4)（1920×1080，2 分 45 秒，中文旁白；**v0.3.1 录制；v0.4–v0.8 尚未重录视频**；发布说明与统一话题见 `viewer/WishEDA_Demo_发布说明.md`）
 - 3D / BOM 预览：`viewer/screenshot-bom.png`
 
@@ -60,7 +60,8 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - **许愿画布（v0.9.0）**：主界面初始为空白工作台；说目标后才出现“概念包络”，一次只问一题，选项先热更新、点“确认”才写入；左下实时显示 `+ 新增 / - 移除 / ~ 尺寸或包络变化`。完整样板必须显式点“看完整样板”，否则不加载。概念包络明确标注“非可制造结构”，不冒充 CAD/STL/PCB；机器人/跟随平台只出概念与系统评估，不生成 BOM/PCB/交付包。实测记录见 `docs/onboarding-v0.9.0.md`、`reports/v0.9.0-novice-ui-log.json`、`reports/v0.9.0-installed-ui-final/`。
 - **新手卡点修复（v0.9.1）**：真实桌面走查发现两处新手会卡住：样板人工确认后“做我自己的目标”被挤到可视区下方；阻断包只能先“回看计划”才能找到完整样板。现在左栏顶部固定“从头开始”，阻断包直接给“看能打样的完整样板”。仓库版与桌面安装版均跑完 18 步真实 Chrome 流程，新增断言通过；见 `docs/onboarding-v0.9.1.md`、`reports/v0.9.1-installed-ui/`。
 - **逐句对话建模（v0.10.0）**：中间默认空白，不再预置整机；用户每说一句，前端 POST `/api/wish/chat` 真实调用本机 OpenAI 兼容模型，返回结构化场景并热更新 3D 元件、外壳与 PCB 排版。新增 `viewer/wish-visual.js` 程序化元件（PCB/ESP32-C3/SHT30/OLED/USB-C/电池/轮/电机/扇叶/外壳等）和右上角 2D PCB 面板；`inferPcb` 在模型漏掉 PCB 时按元件位置自动排版并画正交走线。实测覆盖温湿度计与桌面小风扇两类产品，3 条连续对话均通过；见 `docs/onboarding-v0.10.0.md`、`reports/v0.10.0-agent-chat/`、`reports/v0.10.0-agent-fan/`。
-- 测试：`npm test`，**84/84 通过**（v0.7 的 81 个 + 3 个新手引导/配置脱敏测试；v0.10.0 复跑 84/84）。
+- **专业工具优先（v0.11.0）**：不再自己从零实现 EDA。许愿对话识别“嘉立创 / 专业版 / 原理图 / 封装 / DRC / Gerber / 打样 / 开板 / 生产文件”等真实工程意图后，直接返回 handoff，不强迫模型生成整机 JSON，也不要求先接模型；UI 出现专业工具卡和工程下拉框，可检查 `lceda-pro doctor`、打开所选 `.eprj3`、让工程 Agent 通过 MCP 调专业工具、跑真实 DRC。工程 Agent 默认只读，写操作必须 `confirm=true`；真实结果必须带 sessionId、PCB、DRC 明细，缺证据不许说通过。实测：嘉立创EDA专业版 4.1.126，`PCB4` 真实 DRC `passed / 0 条`；真实 Chrome 点击“真实 DRC”与“让 Agent 调专业工具”均返回同一结果；工程 Agent 2 步完成。见 `docs/professional-tools-v0.11.0.md`、`docs/retrospective-v0.11.0.md`、`reports/v0.11.0-pro-ui/`。
+- 测试：`npm test`，**87/87 通过**（v0.10.0 的 84 个 + 3 个专业意图测试）。
 - 2026-12-09 鲁棒性修复：`doctor` 在 CLI 不存在时不再误报 `connected:true`；`mcp-tools` / `ask` 在 CLI 缺失时明确失败，不再抛未捕获 `spawn ENOENT`；不支持的许愿返回 `noop + warning`，不再静默成功；`3d --out` 到新目录会自动补 `index.html` / `vendor`，查看器可直接打开。
 - 已知命名边界：staging 副本的内部索引名仍是源工程 `WishEDA Smoke 20261208`，板名是 `WishEDA Product V1`；`inspect` / `handoff` 显示源工程名，`eda-verify` 显示板名，这不是两个工程。
 - v0.3.1 发布前复盘与门禁：`docs/retrospective-v0.3.1.md`（定位为鲁棒性修复补丁，不宣称任意产品/量产就绪）。
@@ -72,6 +73,7 @@ WishEDA 把这三件事做成一个“先读工程、再动手、最后交证据
 - v0.9.0 发布前复盘与门禁：`docs/retrospective-v0.9.0.md`（定位为许愿画布；概念包络不是 CAD/STL/可制造结构；机器人只到系统评估；不自动下单）。
 - v0.9.1 发布前复盘与门禁：`docs/retrospective-v0.9.1.md`（定位为新手卡点补丁；不宣称任意目标可量产；安装仍需 Node 20+）。
 - v0.10.0 发布前复盘与门禁：`docs/retrospective-v0.10.0.md`（定位为对话式视觉仿真；元件为程序化近似，不是照片级/真实 CAD；PCB 面板不是 Gerber；不宣称任意产品可制造）。
+- v0.11.0 发布前复盘与门禁：`docs/retrospective-v0.11.0.md`（定位为专业工具优先；WishEDA 做意图/选型/交接，真实 EDA 由嘉立创EDA专业版执行；3D 仍为概念预览；DRC 通过不等于可量产；不自动下单）。
 
 真实接入记录（可复现）：
 

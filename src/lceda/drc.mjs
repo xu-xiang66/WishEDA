@@ -32,7 +32,8 @@ export async function runDrc(projectPath, opts = {}) {
   let sessionId = opts.session || null;
   if (!sessionId) {
     const match = await findSessionForProject(cli, projectPath);
-    if (match) sessionId = match.sessionId;
+    // closed 会话不能复用；否则 invoke 会直接失败。没有存活会话就重新打开工程。
+    if (match?.status === 'alive') sessionId = match.sessionId;
   }
   if (!sessionId) {
     opened = await cli.openProject(projectPath, { headless: opts.headless !== false, timeoutMs: opts.openTimeoutMs || 60000 });

@@ -162,6 +162,14 @@
 .nv-msg ul{margin:6px 0 0;padding:0 0 0 14px;display:flex;flex-direction:column;gap:2px}
 .nv-msg li{font-family:var(--mono);font-size:9px;line-height:1.45;color:#f2d89b}
 .nv-agent-meta{font-family:var(--mono);font-size:9px;color:var(--dim);padding:1px 2px 4px}
+.nv-pro-badge{display:inline-block;margin:5px 0 0 4px;padding:2px 6px;border:1px solid #4a3d22;border-radius:999px;color:var(--warm);font-size:9px}
+.nv-pro-badge.on{border-color:#2f6d58;color:var(--accent);background:#0e241e}
+.nv-pro-card{border:1px solid #2d5a63;background:#08181b;border-radius:8px;padding:8px;margin:4px 0 6px}
+.nv-pro-card b{display:block;font-size:10px;letter-spacing:.06em;color:#9fe6d0;margin-bottom:4px}
+.nv-pro-card p{margin:0;font-size:10px;line-height:1.55;color:var(--text)}
+.nv-pro-card .nv-pro-meta{font-family:var(--mono);font-size:9px;color:var(--dim);margin:5px 0}
+.nv-pro-select{max-width:100%;background:#0b1a1c;border:1px solid #2d5a63;border-radius:4px;color:var(--text);font:inherit;font-size:9px;padding:2px 4px}
+.nv-pro-card .nv-actions{margin:5px 0 0}
 .nv-chat-input{min-height:68px}
 @media(max-width:900px){
   .we-shell{grid-template-columns:1fr}

@@ -27,7 +27,8 @@
     concept: null,
     chatHistory: [],
     chatBusy: false,
-    agentMode: true
+    agentMode: true,
+    proStatus: null
   };
 
   async function api(path, body) {
@@ -55,6 +56,112 @@
     el.textContent = text;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 5200);
+  }
+
+  async function refreshProBadge() {
+    const badge = $('#nvProBadge');
+    if (!badge) return null;
+    badge.textContent = '嘉立创EDA：检测中…';
+    badge.className = 'nv-pro-badge';
+    try {
+      const r = await api('/api/tools/status');
+      state.proStatus = r;
+      if (r.available) {
+        badge.textContent = `嘉立创EDA已连接 · ${r.sessions?.length || 0} 会话 · ${r.projects?.length || 0} 工程`;
+        badge.className = 'nv-pro-badge on';
+      } else {
+        badge.textContent = '嘉立创EDA未连接（仍可做概念预览）';
+        badge.title = r.error || '';
+      }
+      return r;
+    } catch (e) {
+      badge.textContent = '嘉立创EDA检测失败';
+      badge.title = e?.message || String(e);
+      return null;
+    }
+  }
+
+  function appendProCard(professional, handoff) {
+    const log = $('#nvChatLog');
+    if (!log || !professional) return;
+    const badge = $('#nvProBadge');
+    if (badge) {
+      badge.textContent = professional.available
+        ? `嘉立创EDA已连接 · ${professional.sessions?.length || 0} 会话 · ${professional.projects?.length || 0} 工程`
+        : '嘉立创EDA未连接（仍可做概念预览）';
+      badge.className = professional.available ? 'nv-pro-badge on' : 'nv-pro-badge';
+      badge.title = professional.error || '';
+    }
+    const projects = professional.projects || [];
+    const project = projects[0] || null;
+    const card = document.createElement('div');
+    card.className = 'nv-pro-card';
+    const stateText = professional.available
+      ? `已连接 · 会话 ${professional.sessions?.length || 0} 个 · 工程 ${projects.length} 个`
+      : `未连接：${professional.error || '请先打开嘉立创EDA专业版'}`;
+    const options = projects.map((p) => `<option value="${esc(p.file)}">${esc(p.name)} · ${esc(p.dir)}</option>`).join('');
+    card.innerHTML = `
+      <b>这一步交给嘉立创EDA专业版</b>
+      <p>${esc(handoff?.reason || '真实工程必须由专业 EDA 工具执行，当前 3D 只作概念预览。')}</p>
+      <div class="nv-pro-meta">${esc(stateText)}</div>
+      ${projects.length ? `<div class="nv-pro-meta">工程：<select class="nv-pro-select" data-pro-project>${options}</select></div>` : ''}
+      <div class="nv-actions">
+        <button class="nv-btn" data-pro="check">检查专业工具</button>
+        <button class="nv-btn" data-pro="open" ${project ? '' : 'disabled'}>打开所选工程</button>
+        <button class="nv-btn primary" data-pro="agent" ${project ? '' : 'disabled'}>让 Agent 调专业工具</button>
+        <button class="nv-btn" data-pro="drc" ${project ? '' : 'disabled'}>真实 DRC</button>
+      </div>
+      <div class="nv-pro-meta" data-pro-result></div>`;
+    log.appendChild(card);
+    log.scrollTop = Math.max(0, card.offsetTop - log.offsetTop - 6);
+    const result = card.querySelector('[data-pro-result]');
+    const projectSelect = card.querySelector('[data-pro-project]');
+    const currentProject = () => projects.find((p) => p.file === projectSelect?.value) || project;
+    const setResult = (text, bad = false) => {
+      if (!result) return;
+      result.textContent = text;
+      result.style.color = bad ? '#ffb4b4' : '';
+    };
+    projectSelect?.addEventListener('change', () => setResult(''));
+    const run = async (kind) => {
+      if (kind === 'check') {
+        setResult('正在问 lceda-pro doctor…');
+        const r = await refreshProBadge();
+        setResult(r?.available ? '已连接嘉立创EDA专业版。' : `未连接：${r?.error || '请启动专业版'}`, !r?.available);
+        return;
+      }
+      const selected = currentProject();
+      if (!selected) { setResult('没有发现 .eprj3 工程，先在嘉立创EDA里新建或保存一个。', true); return; }
+      if (kind === 'open') {
+        setResult('正在打开工程…');
+        const r = await api('/api/tools/open', { projectPath: selected.file });
+        setResult(r.ok ? `已打开会话 ${r.sessionId || ''}` : `打开失败：${r.error?.message || '未知错误'}`, !r.ok);
+        return;
+      }
+      if (kind === 'drc') {
+        const pcb = (state.goal || '').match(/PCB\s*\d+/i)?.[0]?.replace(/\s+/g, '') || undefined;
+        setResult(`正在调用嘉立创EDA真实 DRC${pcb ? `（${pcb}）` : ''}（可能要几十秒）…`);
+        const r = await api('/api/tools/drc', { projectPath: selected.file, pcb });
+        setResult(r.summary || (r.ok ? 'DRC 通过' : `DRC 失败：${r.error?.message || ''}`), !r.ok);
+        return;
+      }
+      if (kind === 'agent') {
+        setResult('工程 Agent 正在通过 MCP 调嘉立创EDA（只读，可能要几分钟）…');
+        const r = await api('/api/tools/agent', {
+          projectPath: selected.file,
+          wish: state.goal || '检查当前工程，调用嘉立创EDA专业工具完成一次真实检查并给出下一步。',
+          allowWrite: false
+        });
+        setResult(r.text || (r.ok ? '完成。' : `失败：${r.error?.message || ''}`), !r.ok);
+      }
+    };
+    card.querySelectorAll('[data-pro]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.pro;
+        btn.disabled = true;
+        run(kind).catch((e) => setResult(e?.message || String(e), true)).finally(() => { btn.disabled = false; });
+      });
+    });
   }
 
   function setStatus(el, text, kind = '') {
@@ -471,7 +578,7 @@
       ? (state.setup?.provider === 'local' ? '已接入本地模型' : `已接入 ${esc(state.setup?.model || '模型')}`)
       : '未接入模型：可先走问答模式';
     $('#nvBody').innerHTML = `
-      <div class="nv-agent"><b>WishEDA · 对话建模</b><p>中间现在是空白工作台。直接说你想做什么；我会每句调用一次模型，把元件、外壳和 PCB 排版加到中间。<br><span class="nv-model ${configured ? 'on' : ''}">${modelLabel}</span></p></div>
+      <div class="nv-agent"><b>WishEDA · 对话建模</b><p>中间现在是空白工作台。直接说你想做什么；我会每句调用一次模型，把元件、外壳和 PCB 排版加到中间。<br><span class="nv-model ${configured ? 'on' : ''}">${modelLabel}</span><span class="nv-pro-badge" id="nvProBadge">嘉立创EDA：检测中…</span></p></div>
       <div class="nv-chat-log" id="nvChatLog">
         <div class="nv-msg agent"><b>WishEDA</b><p>先不用懂电路。比如：“做一个阳台温湿度计，ESP32-C3，SHT30，USB-C 供电，带小屏，透明磨砂外壳。”<br>然后再说：“屏幕放正面”“板子改成 60×40”“外壳开一个透气孔”。</p></div>
       </div>
@@ -501,6 +608,7 @@
     });
     $('#nvStructured').addEventListener('click', () => renderGoalForm(goal));
     $('#nvShowcase').addEventListener('click', () => runShowcase(false));
+    refreshProBadge();
   }
 
   function renderGoalForm(goal = '') {
@@ -586,18 +694,25 @@
       if (!engine?.fromAgent) throw new Error('页面缺少对话场景转换器');
       const concept = engine.fromAgent(r.spec, state.concept);
       state.goal = r.spec.goal || message;
-      state.concept = concept;
-      window.WishEDAView?.renderConcept?.(concept);
+      const noScene = !concept.parts.length && r.spec?.handoff?.required;
+      if (!noScene) {
+        state.concept = concept;
+        window.WishEDAView?.renderConcept?.(concept);
+      }
       typing?.remove();
       clearInterval(typingTimer);
-      appendChat('agent', r.reply || '已更新场景。', 'ok', concept.changes);
+      const shownChanges = noScene ? (r.spec?.changes || []) : concept.changes;
+      appendChat('agent', r.reply || '已更新场景。', 'ok', shownChanges);
       const badge = document.createElement('div');
       badge.className = 'nv-agent-meta';
-      badge.textContent = `模型已调用${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''} · ${concept.parts.length} 个元件${concept.pcb ? ' · PCB 已排版' : ''}`;
+      badge.textContent = noScene
+        ? `未调用视觉模型 · 专业工具交接${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''}`
+        : `模型已调用${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''} · ${concept.parts.length} 个元件${concept.pcb ? ' · PCB 已排版' : ''}`;
       $('#nvChatLog')?.appendChild(badge);
-      $('#nvChatLog') && ($('#nvChatLog').scrollTop = $('#nvChatLog').scrollHeight);
+      if (r.spec?.handoff?.required) appendProCard(r.professional || r.spec.professional, r.spec.handoff);
+      else if ($('#nvChatLog')) $('#nvChatLog').scrollTop = $('#nvChatLog').scrollHeight;
       state.chatHistory.push({ role: 'assistant', content: r.reply || '已更新场景。' });
-      logEvent('agent_chat', { message, parts: concept.parts.length, pcb: Boolean(concept.pcb), ms: r.ms });
+      logEvent('agent_chat', { message, parts: noScene ? 0 : concept.parts.length, pcb: Boolean(concept.pcb), handoff: Boolean(noScene), ms: r.ms });
     } catch (e) {
       typing?.remove();
       clearInterval(typingTimer);

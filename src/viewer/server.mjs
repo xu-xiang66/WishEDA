@@ -17,6 +17,7 @@ import {
   contentTypeFor,
   appendGuideEvent
 } from './guide-api.mjs';
+import { proStatus, proOpen, proDrc, proAgent } from './pro-tools.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -122,6 +123,55 @@ export function createViewerServer(rootDir, opts = {}) {
 
       if (req.method === 'GET' && url.pathname === '/api/setup/status') {
         sendJson(res, 200, publicSetup(root));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/tools/status') {
+        try {
+          sendJson(res, 200, await proStatus(root));
+        } catch (e) {
+          sendJson(res, 200, {
+            ok: false,
+            available: false,
+            error: e?.message || String(e),
+            sessions: [],
+            projects: []
+          });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/tools/open') {
+        try {
+          const input = await readJsonBody(req, 64 * 1024);
+          const result = await proOpen(root, input.projectPath);
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: e?.code || 'PRO_OPEN_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/tools/drc') {
+        try {
+          const input = await readJsonBody(req, 64 * 1024);
+          const result = await proDrc(root, input.projectPath, { pcb: input.pcb, session: input.session });
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: e?.code || 'PRO_DRC_FAILED', message: e?.message || String(e) } });
+        }
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/tools/agent') {
+        try {
+          const input = await readJsonBody(req, 128 * 1024);
+          const result = await proAgent(root, {
+            projectPath: input.projectPath,
+            wish: input.wish,
+            allowWrite: Boolean(input.allowWrite),
+            confirm: input.confirm === true
+          });
+          sendJson(res, result.ok ? 200 : 422, result);
+        } catch (e) {
+          sendJson(res, 422, { ok: false, error: { code: e?.code || 'PRO_AGENT_FAILED', message: e?.message || String(e) } });
+        }
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/setup/test') {

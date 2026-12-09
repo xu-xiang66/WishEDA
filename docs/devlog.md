@@ -338,3 +338,18 @@
 - 测试：`npm test` **84/84 通过**。
 - 文档：新增 `docs/onboarding-v0.9.0.md`、`docs/retrospective-v0.9.0.md`；README/验收表/架构/台账/安装说明同步到 0.9.0。
 - 边界：概念包络不是 CAD/STL/可制造结构；机器人只到系统评估；自定义目标缺 Gerber/坐标/DRC 仍 blocked；不自动下单；安装包仍需要 Node 20+。
+
+### 2026-12-09 v0.11.0 专业工具优先
+
+- 定位：WishEDA 不再自己从零实现 EDA/PCB/3D 几何；只做意图、选型、约束、交接和证据核对，真实工程交给嘉立创EDA专业版。
+- 新增 `src/viewer/pro-tools.mjs`：`proStatus` / `proOpen` / `proDrc` / `proAgent` / `preflightSession`；路径白名单覆盖 viewer、`.staging`、`Documents/LCEDA-Pro/projects`。
+- 修改 `src/viewer/server.mjs`：新增 `/api/tools/status|open|drc|agent`。
+- 修改 `src/viewer/wish-agent.mjs`：新增 `detectProfessionalIntent`；专业意图直接返回 handoff，不再强迫模型给 `components`；没接模型也能先检查专业工具。
+- 新增 `src/skills/eda.md`：嘉立创EDA 4.1.126 已验证配方（列 PCB、打开文档、等待就绪、`pcb_Drc.checkDetailed({})`）。
+- 修改 `src/agent/prompts.mjs`：默认技能加入 `eda`，硬规则改为“专业工具优先、常见任务一步到位、无 DRC/读回不许说通过”。
+- 修改 `viewer/onboarding.js/css`：专业工具徽章、交接卡、工程下拉框、检查/打开/Agent/真实 DRC 按钮。
+- 修复：`findSessionForProject` 优先 alive；`runDrc` 不复用 closed 会话；工程发现顺序改为 viewer → `.staging` → Documents；DRC 从对话中提取 `PCB4`。
+- 实测：嘉立创EDA专业版 4.1.126；真实 Chrome 输入“不要画了，直接用嘉立创EDA专业版检查 PCB4 的真实 DRC” → `llmUsed=false` → 专业工具卡 → 点击真实 DRC → `DRC：passed，0 条`；点击“让 Agent 调专业工具” → MCP 2 步完成同一 DRC。
+- 测试：`npm test` **87/87 通过**（新增 `test/pro-intent.test.mjs` 3 个）。
+- 文档：新增 `docs/professional-tools-v0.11.0.md`、`docs/retrospective-v0.11.0.md`；README 同步。
+- 边界：3D 仍为概念预览；DRC 通过不等于可量产；工程 Agent 默认只读，写操作需 `confirm=true`；不自动下单；未打样/未实物测试。
