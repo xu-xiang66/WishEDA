@@ -1,0 +1,38 @@
+{
+  "version": "0.16.0",
+  "generatedAt": "2026-12-11T02:50:33.1664906Z",
+  "realEda": {
+    "project": "WishEDA Smoke 20261208",
+    "pcb": "PCB4",
+    "session": "headless session",
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0
+    },
+    "costMs": 5322,
+    "sourceSha256Before": "f2f5ea5f715b99e28f4662ea251343b9960afe6524a3c8b243acfa4cf18d185e",
+    "sourceSha256After": "f2f5ea5f715b99e28f4662ea251343b9960afe6524a3c8b243acfa4cf18d185e",
+    "sourceUnchanged": true,
+    "reflection": {
+      "samples": 1,
+      "successes": 1,
+      "failures": 0,
+      "brier": 0.25,
+      "brierSkill": 0,
+      "reflectionRate": null,
+      "action": "lceda-pro.call:invoke:pcb_Drc.checkDetailed",
+      "meanCostMs": 5322
+    }
+  },
+  "demo": {
+    "samples": 5,
+    "successes": 4,
+    "failures": 1,
+    "brier": 0.2667,
+    "baselineBrier": 0.16,
+    "brierSkill": -0.667,
+    "reflectionRate": 1,
+    "totalCostMs": 3402
+  }
+}

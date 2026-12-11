@@ -408,3 +408,18 @@
 - 测试：`npm test` **109/109 通过**（新增 `WRITEINT-11/12`、`PRO-04`）。
 - 文档：新增 `docs/write-context-v0.15.0.md`、`docs/retrospective-v0.15.0.md`、`docs/assets/v0.15.0/`；README 同步。
 - 边界：上下文仅页面会话级；单件、≤5 mm、只写副本；基线负路径仍未实测；副本/会话仍累积；未打样/未实物测试。
+
+### 2026-12-11 v0.16.0 反思账本与工具策略
+
+- 定位：把“预测—观察—误差—策略更新”落进 Agent 循环，不再只讨论 AGI 公式。
+- 新增 `src/agent/reflection.mjs`：`ReflectionLedger` JSONL、`ToolPolicy` Laplace/UCB、`summarizeReflection` 的 Brier skill/反思率/已验证调用每秒/拒绝计数/校准桶。
+- 修改 `src/agent/loop.mjs`：调用前取 `predictedP`，调用后写 `observed/costMs/brier`；成功、失败、拒绝、未知工具都入账，只有执行调用更新策略。
+- 修改 `src/agent/prompts.mjs`：系统提示注入同一工程最多 8 行工具先验。
+- 修改 `src/viewer/pro-tools.mjs`、`bin/wisheda.mjs`：工程 Agent 与 `ask` 自动建 `.wisheda/reflection/*.jsonl` + `.wisheda/tool-policy.json`；新增 `wisheda reflection` 子命令。
+- 修改 `viewer/onboarding.js`：工程 Agent 结果末尾显示反思摘要。
+- 修复：`observed` 数值 1/0 被布尔过滤导致 samples=0；`readReflection` 误读目录里的 trace.jsonl；所有 invoke 塌成同一动作 → 从 `input.code` 取最后一个 `eda.*` 方法。
+- 实测：真实嘉立创EDA 4.1.126 / headless 会话 / `WishEDA Smoke 20261208` PCB4，`pcb_Drc.checkDetailed` 返回 `passed/0`，耗时 5322ms；账本 1 条；源工程 SHA256 `f2f5ea5f…` 前后一致。
+- 模拟样例：5 次调用，反思率 1，`brierSkill=-0.667`（策略从 0.5 起步、样本小，保留负值不粉饰）。
+- 测试：`npm test` **113/113 通过**（新增 TC-06d、REFL-01/02/03）。
+- 文档：新增 `docs/reflection-v0.16.0.md`、`docs/retrospective-v0.16.0.md`；README、START-HERE、devlog 同步。
+- 边界：真实 EDA 只跑 1 次只读 DRC；无模型 API，未跑真实 LLM 自主循环；write-probe 尚未入账；UCB 尚未用于提示重排；未打样/未实物测试。

@@ -274,7 +274,10 @@
           wish: state.goal || '检查当前工程，调用嘉立创EDA专业工具完成一次真实检查并给出下一步。',
           allowWrite: false
         });
-        setResult(r.text || (r.ok ? '完成。' : `失败：${r.error?.message || ''}`), !r.ok);
+        const refl = r.reflection
+          ? `\n反思：${r.reflection.samples} 次工具调用；Brier ${r.reflection.brier ?? '-'}；反思率 ${r.reflection.reflectionRate ?? '-'}；账本 ${r.reflectionLedger || ''}`
+          : '';
+        setResult(`${r.text || (r.ok ? '完成。' : `失败：${r.error?.message || ''}`)}${refl}`, !r.ok);
       }
     };
     card.querySelectorAll('[data-pro]').forEach((btn) => {

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { runAgent, isWriteTool } from '../src/agent/loop.mjs';
+import { ReflectionLedger, ToolPolicy, readReflection } from '../src/agent/reflection.mjs';
 
 const project = {
   name: 'Demo',
@@ -73,4 +77,52 @@ test('TC-06c 写工具显式放行后执行', async () => {
   assert.equal(isWriteTool('lceda-pro.call', { path: 'project.save' }), true);
   assert.equal(isWriteTool('lceda-pro.call', { path: 'doc.api' }), false);
   assert.equal(isWriteTool('lceda-pro.call', { path: 'pcb.document.setProperty' }), true);
+});
+
+test('TC-06d Agent 循环：成功/失败都写入反思账本并更新工具先验', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wisheda-agent-refl-'));
+  const ledger = new ReflectionLedger(path.join(tmp, 'reflection', 'demo.jsonl'));
+  const policy = new ToolPolicy(path.join(tmp, 'tool-policy.json'));
+  let n = 0;
+  const client = {
+    async listTools() { return tools; },
+    async callTool() {
+      n += 1;
+      if (n === 2) throw new Error('模拟工具失败');
+      return { content: [{ type: 'text', text: '{"ok":true}' }] };
+    }
+  };
+  const replies = [
+    {
+      message: {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          { id: 'c1', type: 'function', function: { name: 'demo_read', arguments: '{}' } },
+          { id: 'c2', type: 'function', function: { name: 'demo_read', arguments: '{}' } }
+        ]
+      }
+    },
+    { message: { role: 'assistant', content: '两次都试过了。' } }
+  ];
+  let i = 0;
+  const r = await runAgent({
+    wish: '连读两次',
+    project,
+    client,
+    llm: async () => replies[i++],
+    ledger,
+    policy,
+    taskId: 'TC-06d'
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.reflection.samples, 2);
+  assert.equal(r.reflection.successes, 1);
+  assert.equal(r.reflection.failures, 1);
+  assert.equal(r.reflection.byAction[0].calls, 2);
+  assert.equal(readReflection(path.join(tmp, 'reflection')).length, 2);
+  const key = 'Demo|demo_read';
+  assert.equal(policy.state.tools[key].calls, 2);
+  assert.equal(policy.state.tools[key].successes, 1);
+  fs.rmSync(tmp, { recursive: true, force: true });
 });

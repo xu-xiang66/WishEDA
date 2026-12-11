@@ -1,4 +1,4 @@
-# WishEDA v0.15.0
+# WishEDA v0.16.0
 
 1. 解压本包。
 2. 右键 `installer/install.ps1` → 使用 PowerShell 运行。

@@ -5,6 +5,7 @@ import { LcedaCli, resolveProjectFile, findSessionForProject } from '../lceda/cl
 import { runDrc, summarizeDrc } from '../lceda/drc.mjs';
 import { readProject } from '../lceda/project.mjs';
 import { runAgent } from '../agent/loop.mjs';
+import { ReflectionLedger, ToolPolicy } from '../agent/reflection.mjs';
 import { chat } from '../agent/llm.mjs';
 import { Trace } from '../agent/trace.mjs';
 import { readSetup } from './setup.mjs';
@@ -186,6 +187,12 @@ export async function proAgent(rootDir, { projectPath, wish, allowWrite = false,
   const client = cli.startMcp();
   const traceRel = path.join('reports', `${project.name || 'project'}-pro-trace.jsonl`).replace(/\\/g, '/');
   const trace = new Trace(path.resolve(rootDir, traceRel));
+  const stateDir = path.resolve(rootDir, '.wisheda');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const safeName = String(project.name || 'project').replace(/[\\/:*?"<>|]+/g, '_');
+  const ledgerRel = path.join('.wisheda', 'reflection', `${safeName}-${stamp}.jsonl`).replace(/\\/g, '/');
+  const ledger = new ReflectionLedger(path.resolve(rootDir, ledgerRel));
+  const policy = new ToolPolicy(path.join(stateDir, 'tool-policy.json'));
   try {
     trace.step({ type: 'preflight', sessionId: preflight.sessionId, pcbs: preflight.pcbs });
     await client.start();
@@ -196,13 +203,18 @@ export async function proAgent(rootDir, { projectPath, wish, allowWrite = false,
       llm: (args) => chat({ baseUrl: setup.baseUrl, apiKey: setup.apiKey, model: setup.model, ...args }),
       maxSteps: 8,
       allowWrite: Boolean(allowWrite && confirm),
-      trace
+      trace,
+      ledger,
+      policy,
+      taskId: ledgerRel
     });
     return {
       ok: Boolean(result.ok),
       text: result.text,
       steps: result.steps,
       trace: traceRel,
+      reflection: result.reflection || ledger.summary(),
+      reflectionLedger: ledgerRel,
       allowWrite: Boolean(allowWrite && confirm)
     };
   } finally {

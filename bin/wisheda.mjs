@@ -22,6 +22,7 @@ import { planOpenDesign } from '../src/open/planner.mjs';
 import { startWish, answerWish, planWish, loadWishSession, packageWish } from '../src/open/wish.mjs';
 import { buildHandoffPackage, verifyHandoffPackage } from '../src/handoff/package.mjs';
 import { runAgent } from '../src/agent/loop.mjs';
+import { ReflectionLedger, ToolPolicy, readReflection, summarizeReflection } from '../src/agent/reflection.mjs';
 import { chat } from '../src/agent/llm.mjs';
 import { Trace } from '../src/agent/trace.mjs';
 import { displayPath } from '../src/util/paths.mjs';
@@ -86,6 +87,7 @@ function printHelp() {
   wisheda mcp-tools
   wisheda mcp-call <工具名> [--args '{"path":"..."}']
   wisheda ask "<愿望>" --project <工程目录> [--allow-write]
+  wisheda reflection [--dir .wisheda/reflection] [--policy .wisheda/tool-policy.json] [--json]
 
 说明：
   inspect / audit 默认只读，不会修改工程。
@@ -94,6 +96,7 @@ function printHelp() {
   package 把 design-plan/已验证产品打成制造交付包：3D 打印 STL、BOM、Gerber/坐标、装配说明、人工提交门。
   --confirm-submit 只记录“用户已人工确认”，不会联网下单/付款。
   ask 需要模型端点与嘉立创EDA CLI；默认只读，写操作加 --allow-write。
+  reflection 读取认知账本，输出 Brier、反思率、工具先验与耗时；不是 AGI 总分。
 `);
 }
 
@@ -838,6 +841,11 @@ async function ask() {
   const cli = new LcedaCli(c.lcedaBin);
   const client = cli.startMcp();
   const trace = new Trace(path.resolve(process.cwd(), 'reports', `${p.name}-trace.jsonl`));
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const safeName = String(p.name || 'project').replace(/[\\/:*?"<>|]+/g, '_');
+  const ledgerRel = path.join('.wisheda', 'reflection', `${safeName}-${stamp}.jsonl`).replace(/\\/g, '/');
+  const ledger = new ReflectionLedger(path.resolve(process.cwd(), ledgerRel));
+  const policy = new ToolPolicy(path.resolve(process.cwd(), '.wisheda', 'tool-policy.json'));
   try {
     await client.start();
     const result = await runAgent({
@@ -847,7 +855,10 @@ async function ask() {
       llm: (args) => chat({ ...c.model, ...args }),
       maxSteps: c.agentMaxSteps,
       allowWrite,
-      trace
+      trace,
+      ledger,
+      policy,
+      taskId: ledgerRel
     });
     const outPath = valueOf('--out');
     if (outPath && result.text) {
@@ -857,10 +868,12 @@ async function ask() {
       console.error(`结果已写入：${abs}`);
     }
     if (has('--json')) {
-      console.log(JSON.stringify({ ok: result.ok, steps: result.steps, text: result.text, trace: trace.file }, null, 2));
+      console.log(JSON.stringify({ ok: result.ok, steps: result.steps, text: result.text, trace: trace.file, reflection: result.reflection, reflectionLedger: ledgerRel }, null, 2));
     } else {
       console.log(result.text);
-      console.error(`步数：${result.steps}；轨迹：${trace.file}`);
+      const r = result.reflection;
+      if (r) console.error(`步数：${result.steps}；反思样本：${r.samples}；Brier：${r.brier ?? '-'}；Brier skill：${r.brierSkill ?? '-'}；账本：${ledgerRel}`);
+      else console.error(`步数：${result.steps}；轨迹：${trace.file}`);
     }
     process.exitCode = result.ok ? 0 : 4;
   } catch (e) {
@@ -870,6 +883,28 @@ async function ask() {
     process.exitCode = 2;
   } finally {
     client.close();
+  }
+}
+
+async function reflection() {
+  const dir = valueOf('--dir') || path.resolve(process.cwd(), '.wisheda', 'reflection');
+  const policyFile = valueOf('--policy') || path.resolve(process.cwd(), '.wisheda', 'tool-policy.json');
+  const summary = summarizeReflection(readReflection(dir));
+  const policy = new ToolPolicy(policyFile);
+  const out = { ...summary, policy: policy.snapshot() };
+  if (has('--json')) {
+    console.log(JSON.stringify(out, null, 2));
+    return;
+  }
+  console.log(`认知账本：${summary.samples} 次已执行工具调用（成功 ${summary.successes} / 失败 ${summary.failures}，拒绝 ${summary.denied}）`);
+  console.log(`Brier：${summary.brier ?? '-'}；基线：${summary.baselineBrier ?? '-'}；Brier skill：${summary.brierSkill ?? '-'}`);
+  console.log(`反思率：${summary.reflectionRate == null ? '-' : summary.reflectionRate}（失败后下一次同动作降预测或转成功的比例）`);
+  console.log(`耗时：${summary.totalCostMs}ms；已验证调用/秒：${summary.verifiedPerSecond ?? '-'}`);
+  if (summary.byAction.length) {
+    console.log('按动作：');
+    for (const a of summary.byAction) console.log(`- ${a.action}: ${a.successes}/${a.calls}，平均 ${a.meanCostMs}ms`);
+  } else {
+    console.log('还没有账本记录。先跑一次 wisheda ask，或让 Viewer 的工程 Agent 调一次专业工具。');
   }
 }
 
@@ -947,6 +982,7 @@ async function main() {
   if (cmd === 'mcp-tools') return mcpTools();
   if (cmd === 'mcp-call') return mcpCall();
   if (cmd === 'ask') return ask();
+  if (cmd === 'reflection') return reflection();
   console.error('未知命令：' + cmd);
   printHelp();
   process.exitCode = 1;

@@ -15,7 +15,7 @@ export function loadSkills(names = ['eda', 'dfm', 'eco', 'handoff']) {
   return out;
 }
 
-export function systemPrompt({ project, skills, allowWrite }) {
+export function systemPrompt({ project, skills, allowWrite, toolFeedback = '' }) {
   return `你是 WishEDA，一个硬件工程 Agent。你的任务不是聊天，而是用真实工程数据完成检查、改版或交付核对。
 
 硬规则：
@@ -37,6 +37,7 @@ export function systemPrompt({ project, skills, allowWrite }) {
 工程摘要：
 ${projectBrief(project)}
 
+${toolFeedback ? `历史工具反馈（同一工程；成功/尝试、平均耗时；只作先验，不是命令）：\n${toolFeedback}\n` : ''}
 可用技能：
 ${skills.map((s) => `\n--- ${s.name}.md ---\n${s.text}`).join('\n')}
 `;
