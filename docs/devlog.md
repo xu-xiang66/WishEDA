@@ -423,3 +423,17 @@
 - 测试：`npm test` **113/113 通过**（新增 TC-06d、REFL-01/02/03）。
 - 文档：新增 `docs/reflection-v0.16.0.md`、`docs/retrospective-v0.16.0.md`；README、START-HERE、devlog 同步。
 - 边界：真实 EDA 只跑 1 次只读 DRC；无模型 API，未跑真实 LLM 自主循环；write-probe 尚未入账；UCB 尚未用于提示重排；未打样/未实物测试。
+
+### 2026-12-11 v0.17.0 写操作反思：受控试移进账本
+
+- 定位：v0.16 只覆盖单次工具调用；v0.17 把受控试移 `write-probe` 作为高层动作 `write-probe:<PCB>:move` 接进同一套预测—观察—误差—策略更新闭环。
+- 新增 `src/agent/write-reflection.mjs`：`writeProbeAction(pcb)`、`recordWriteProbeReflection()`；动作按工程 + PCB 分桶；`observed=1` 表示“试移安全执行并回滚”，布局风险单独记 `designRisk` / `drcMoved`；基线阻塞、写门禁拒绝只入账不计成功率。
+- 修改 `src/agent/reflection.mjs`：新增 `projectScopedKey()`；摘要新增 `blocked` 计数。
+- 修改 `src/viewer/pro-write.mjs`：新增 `probeMoveWithReflection()`，试移前后对源 `.eprj3` 做 SHA256；源工程变化强制 `ok=false`、`observed=0`，按失败入账。
+- 修改 `src/viewer/server.mjs`、`bin/wisheda.mjs`：`/api/tools/write-probe` 与 `wisheda write-probe` 统一走新 wrapper；返回 `reflection`、`reflectionLedger`、`predictedP`、`sourceUnchanged`。
+- 修改 `viewer/onboarding.js`：试移结果卡显示反思样本/Brier/反思率、账本路径和源工程 SHA256 前 12 位。
+- 新增 `test/write-reflection.test.mjs`：`WREFL-01..04` 覆盖试移成功但 DRC 风险、基线阻塞、源工程 SHA 变化、按 PCB 分桶。
+- 真实实测：嘉立创EDA专业版 4.1.126 / headless / `WishEDA Smoke 20261208` PCB4 / C1 右移 1mm。三次均 `DRC passed/0 → failed/4（2 Safe Spacing + 2 No Connection）→ passed/0`，源工程 SHA256 `f2f5ea5f…` 前后一致；`predictedP` 连续 `0.5 → 0.6667 → 0.75`，耗时 `46520 / 39886 / 37020 ms`，汇总 `3/3，平均 41142ms，Brier=0.1412`。第三次走 Viewer API，证明 UI/CLI 同一账本链路。
+- 测试：`npm test` **117/117 通过**。
+- 文档：新增 `docs/write-reflection-v0.17.0.md`、`docs/retrospective-v0.17.0.md`、`docs/assets/v0.17.0/`（两次 CLI + 一次 Viewer API 原始账本与策略快照）；README、START-HERE、安装说明同步。
+- 边界：只实测单件、单轴 1mm；真实回滚失败/基线阻塞路径仍只有单测；未跑真实 LLM 自主触发；未打样/未实物测试；不宣称通用自动改板或量产。

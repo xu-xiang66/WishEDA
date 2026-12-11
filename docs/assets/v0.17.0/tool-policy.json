@@ -1,0 +1,13 @@
+{
+  "schema": "wisheda.tool-policy.v1",
+  "updatedAt": "2026-12-11T03:01:14.088Z",
+  "tools": {
+    "WishEDA Smoke 20261208|write-probe:PCB4:move": {
+      "calls": 3,
+      "successes": 3,
+      "totalMs": 123426,
+      "lastOk": true,
+      "updatedAt": "2026-12-11T03:01:14.088Z"
+    }
+  }
+}

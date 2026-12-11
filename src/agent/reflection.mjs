@@ -40,8 +40,12 @@ export function actionKey(name, args = {}) {
   return base;
 }
 
+export function projectScopedKey(projectName, action) {
+  return `${String(projectName || 'project')}|${String(action || 'unknown')}`;
+}
+
 export function projectActionKey(projectName, name, args = {}) {
-  return `${String(projectName || 'project')}|${actionKey(name, args)}`;
+  return projectScopedKey(projectName, actionKey(name, args));
 }
 
 function parseJsonl(file) {
@@ -155,6 +159,7 @@ export function summarizeReflection(rows = []) {
 
   const totalCostMs = all.reduce((s, r) => s + Math.max(0, num(r.costMs, 0)), 0);
   const denied = all.filter((r) => r.executed === false && r.denied === true).length;
+  const blocked = all.filter((r) => r.blocked === true).length;
 
   const buckets = new Map();
   for (const r of executed) {
@@ -206,6 +211,7 @@ export function summarizeReflection(rows = []) {
     totalCostMs: Math.round(totalCostMs),
     verifiedPerSecond: totalCostMs > 0 ? round(n / (totalCostMs / 1000), 3) : null,
     denied,
+    blocked,
     calibration,
     byAction
   };

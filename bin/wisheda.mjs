@@ -14,7 +14,7 @@ import { checkHandoff, renderHandoff } from '../src/handoff/check.mjs';
 import { export3d } from '../src/lceda/export3d.mjs';
 import { unpack3dZip, summarizeObj, makeScene, writeSceneJson, sha256File } from '../src/viewer/obj.mjs';
 import { startViewer } from '../src/viewer/server.mjs';
-import { probeMove } from '../src/viewer/pro-write.mjs';
+import { probeMoveWithReflection } from '../src/viewer/pro-write.mjs';
 import { applyWish } from '../src/cad/apply.mjs';
 import { buildProduct } from '../src/product/build.mjs';
 import { defaultSelection } from '../src/product/catalog.mjs';
@@ -896,7 +896,7 @@ async function reflection() {
     console.log(JSON.stringify(out, null, 2));
     return;
   }
-  console.log(`认知账本：${summary.samples} 次已执行工具调用（成功 ${summary.successes} / 失败 ${summary.failures}，拒绝 ${summary.denied}）`);
+  console.log(`认知账本：${summary.samples} 次已执行工具调用（成功 ${summary.successes} / 失败 ${summary.failures}，拒绝 ${summary.denied}，阻塞 ${summary.blocked ?? 0}）`);
   console.log(`Brier：${summary.brier ?? '-'}；基线：${summary.baselineBrier ?? '-'}；Brier skill：${summary.brierSkill ?? '-'}`);
   console.log(`反思率：${summary.reflectionRate == null ? '-' : summary.reflectionRate}（失败后下一次同动作降预测或转成功的比例）`);
   console.log(`耗时：${summary.totalCostMs}ms；已验证调用/秒：${summary.verifiedPerSecond ?? '-'}`);
@@ -947,7 +947,7 @@ async function writeProbe() {
     return;
   }
   try {
-    const r = await probeMove(VIEWER_ROOT, project, {
+    const r = await probeMoveWithReflection(VIEWER_ROOT, project, {
       pcb: valueOf('--pcb'),
       ref: valueOf('--ref') || 'C1',
       dxMm: Number(valueOf('--dx') || 1),

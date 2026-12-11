@@ -1,0 +1,98 @@
+{
+  "version": "0.17.0",
+  "realEda": {
+    "project": "WishEDA Smoke 20261208",
+    "pcb": "PCB4",
+    "ref": "C1",
+    "dxMm": 1,
+    "sourceSha256": "f2f5ea5f715b99e28f4662ea251343b9960afe6524a3c8b243acfa4cf18d185e",
+    "runs": [
+      {
+        "channel": "cli",
+        "predictedP": 0.5,
+        "costMs": 46520,
+        "brier": 0.25,
+        "verdict": "found-layout-risk",
+        "drcBefore": "passed/0",
+        "drcMoved": "failed/4",
+        "drcRestored": "passed/0",
+        "sourceUnchanged": true
+      },
+      {
+        "channel": "cli",
+        "predictedP": 0.6667,
+        "costMs": 39886,
+        "brier": 0.1111,
+        "verdict": "found-layout-risk",
+        "drcBefore": "passed/0",
+        "drcMoved": "failed/4",
+        "drcRestored": "passed/0",
+        "sourceUnchanged": true
+      },
+      {
+        "channel": "viewer-api",
+        "predictedP": 0.75,
+        "costMs": 37020,
+        "brier": 0.0625,
+        "verdict": "found-layout-risk",
+        "drcBefore": "passed/0",
+        "drcMoved": "failed/4",
+        "drcRestored": "passed/0",
+        "sourceUnchanged": true
+      }
+    ],
+    "aggregate": {
+      "schema": "wisheda.reflection.v1",
+      "samples": 3,
+      "successes": 3,
+      "failures": 0,
+      "baseRate": 1,
+      "meanPredicted": 0.6389,
+      "brier": 0.1412,
+      "baselineBrier": 0,
+      "brierSkill": 0,
+      "reflectionRate": null,
+      "correctedFailures": 0,
+      "totalCostMs": 123426,
+      "verifiedPerSecond": 0.024,
+      "denied": 0,
+      "blocked": 0,
+      "calibration": [
+        {
+          "bucket": "0.4-0.6",
+          "samples": 1,
+          "meanPredicted": 0.5,
+          "observedRate": 1
+        },
+        {
+          "bucket": "0.6-0.8",
+          "samples": 2,
+          "meanPredicted": 0.7084,
+          "observedRate": 1
+        }
+      ],
+      "byAction": [
+        {
+          "action": "write-probe:PCB4:move",
+          "calls": 3,
+          "successes": 3,
+          "successRate": 1,
+          "meanCostMs": 41142
+        }
+      ]
+    }
+  },
+  "policy": {
+    "schema": "wisheda.tool-policy.v1",
+    "updatedAt": "2026-12-11T03:01:14.088Z",
+    "tools": {
+      "WishEDA Smoke 20261208|write-probe:PCB4:move": {
+        "calls": 3,
+        "successes": 3,
+        "totalMs": 123426,
+        "lastOk": true,
+        "updatedAt": "2026-12-11T03:01:14.088Z"
+      }
+    }
+  }
+}

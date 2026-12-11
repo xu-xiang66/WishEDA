@@ -91,10 +91,16 @@
       ? issues.map((f) => `<div>${f.severity === 'error' ? '✕' : '!'} ${esc(f.code)}：${esc(f.message)}</div>`).join('')
       : '<div>回滚后未发现新问题。</div>';
     const sandbox = r.sandboxDir ? String(r.sandboxDir).split(/[\\/]/).filter(Boolean).pop() : '';
+    const refl = r.reflection
+      ? `<div>反思：${r.reflection.samples} 次试移动作；Brier ${r.reflection.brier ?? '-'}；反思率 ${r.reflection.reflectionRate ?? '-'}；账本 ${esc(r.reflectionLedger || '')}</div>`
+      : '';
+    const source = r.sourceUnchanged === false
+      ? '<div>✕ 源工程 SHA256 在试移前后不一致，已按失败记录</div>'
+      : `<div>源工程 SHA256 未变${r.sourceSha256Before ? `（${esc(String(r.sourceSha256Before).slice(0, 12))}…）` : ''}</div>`;
     return `<div><b>${esc(r.summary || '受控试移完成')}</b></div>` +
       `<div>DRC：试移前 ${drc(r.drcBefore)}；试移后 ${drc(r.drcMoved)}；回滚后 ${drc(r.drcRestored)}</div>` +
       `<div>${esc(r.move?.designator || fallbackRef)}：${fmt(r.before)} → ${fmt(r.moved)} → ${fmt(r.restored)}</div>` +
-      `<div>源工程未动</div>` +
+      source + refl +
       `<details class="nv-write-details"><summary>副本与问题详情</summary>` +
       (sandbox ? `<div>副本：${esc(sandbox)}</div>` : '') + issueHtml + `</details>`;
   }

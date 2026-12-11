@@ -19,7 +19,7 @@ import {
 } from './guide-api.mjs';
 import { proStatus, proOpen, proDrc, proAgent, proPcbs } from './pro-tools.mjs';
 import { proRender } from './pro-render.mjs';
-import { probeMove } from './pro-write.mjs';
+import { probeMoveWithReflection } from './pro-write.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -183,7 +183,7 @@ export function createViewerServer(rootDir, opts = {}) {
       if (req.method === 'POST' && url.pathname === '/api/tools/write-probe') {
         try {
           const input = await readJsonBody(req, 64 * 1024);
-          const result = await probeMove(root, input.projectPath, {
+          const result = await probeMoveWithReflection(root, input.projectPath, {
             pcb: input.pcb,
             ref: input.ref,
             dxMm: input.dxMm,
